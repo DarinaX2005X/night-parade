@@ -4,7 +4,7 @@ Overpay's [inference service](https://overpay.com/docs/services/inference) does 
 
 ## The outage of 20 December 2026
 
-As of 16:05 (UTC+5) on 20 December, Overpay accepts our orders and refuses every one of them. The clearest evidence is one request sent twice:
+From 15:37 to our last check at 20:14 (UTC+5) on 20 December, Overpay accepted our orders and refused every one of them. The clearest evidence is one request sent twice:
 
 | | 07:07 | 16:04 |
 | --- | --- | --- |
@@ -15,7 +15,7 @@ As of 16:05 (UTC+5) on 20 December, Overpay accepts our orders and refuses every
 
 When the second one was sent, the key was accepted, the account held $49.999876 and the public listing was open and allowed 1 to 500 cents for this model.
 
-Overpay's records show 66 orders from this project that day. One was delivered. The other 65 were rejected with the same code and cost nothing. 64 of those fall between 15:37 and 16:05, across 11 models from 7 makers, and include prompts of only a few words. The message reads "The model provider could not serve this request", and [Overpay's documentation](https://overpay.com/docs/reference/errors) describes the code as a service it depends on being down or switched off. We do not know the cause.
+Overpay's records show 93 orders from this project by then. One was delivered. The other 92 were rejected with the same code and cost nothing. 91 of those came after 15:37, for 11 models from 7 makers, and many were prompts of only a few words. The message reads "The model provider could not serve this request", and [Overpay's documentation](https://overpay.com/docs/reference/errors) describes the code as a service it depends on being down or switched off. We do not know the cause.
 
 So no serenade has been composed by a live model yet. The ordering, checks and repairs run in tests against a pretend Overpay that answers in the shapes we recorded.
 
@@ -90,7 +90,7 @@ Every order holds its highest possible cost before it is sent, and the real char
 
 Connection addresses are counted as salted hashes, and the salt expires after two days.
 
-**Real charges so far:** $0.000124 for one delivered reply. The other 65 orders cost $0.
+**Real charges so far:** $0.000124 for one delivered reply. The other 92 orders cost $0.
 
 ## What Overpay receives
 
