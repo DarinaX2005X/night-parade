@@ -72,4 +72,4 @@ A local SQLite ledger under `.data` holds the chapter and request references. It
 
 [Play locally](http://127.0.0.1:4212/) · [Open the story](http://127.0.0.1:4212/?story) · [Compare motion](http://127.0.0.1:4212/?motion)
 
-No public demo or submission has been made. The initial Low Moon study and the production work began on December 20, 2026. The first repository revision preserved that study. Later revisions added the tour, voices, physics, server and checks. Illustrations and synthesized music were made for this game. No third-party recordings. Barlow Condensed and DM Sans are distributed under their respective [Barlow](art/barlow-condensed-LICENSE.txt) and [DM Sans](art/dm-sans-LICENSE.txt) licenses.
+No public demo or submission has been made. The initial Low Moon study and the production work began on December 20, 2026. The first repository revision preserved that study. Later revisions added the tour, voices, physics, server and checks. Illustrations and synthesized music were made for this game. No third-party recordings. Barlow Condensed is distributed under [its licence](art/barlow-condensed-LICENSE.txt).

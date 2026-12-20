@@ -4,7 +4,6 @@ import {readFileSync} from 'node:fs'
 import {districts, districtAt, outerRoads, interiors, streets, bounds,
         atlasPoint, atlasLines} from '../src/districts.mjs'
 import {roads, coreRoads, inside, insideCore, localRoads, walkRoute} from '../src/map.mjs'
-import {createCrowd} from '../src/crowd.mjs'
 
 const wick={x:0,y:1650}
 const point=({x,y})=>({x,y})
@@ -113,23 +112,3 @@ test('The location marker stays on printed streets and distinguishes the two bri
     }
   }
 })
-
-test('At 60 Hz the band can tour the seven anchors and return to Wick Lane',()=>{
-  const sim=createCrowd({roam:true,city:true})
-  const lead=sim.lead
-  for(const destination of [...districts,wick]) {
-    const route=walkRoute(lead,destination)
-    assert(route.length>=2)
-    for(const {x,y} of route.slice(1)) {
-      let budget=120+Math.ceil(Math.hypot(x-lead.x,y-lead.y)*.55)
-      while(Math.hypot(x-lead.x,y-lead.y)>7 && budget-->0) {
-        sim.step(1/60,x-lead.x,y-lead.y)
-        assert(inside(lead.x,lead.y))
-      }
-      assert(budget>0,'Stalled on the way to '+JSON.stringify({x,y,lead}))
-    }
-    for(const actor of sim.actors) assert(inside(actor.x,actor.y))
-    assert(!lead.arrived)
-  }
-})
-

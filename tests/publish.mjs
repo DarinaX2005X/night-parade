@@ -23,7 +23,7 @@ const traps = ['.env','.env.production','.data/parade.sqlite','.data/probe-1.jso
   'backup.sqlite','README.md','server/api.mjs','server/.env','server/shop.sqlite','tests/api.mjs','tools/Overpay.ps1','tools/books.mjs',
   'docs/PAYMENT.md','private/merchant.seed','new-folder/new-file.json','src/.env','src/.cache/a.mjs','src/shop.sqlite','src/shop.sqlite-wal',
   'src/key.pem','src/notes.md','src/a/b/c/d/e/too-deep.mjs','art/.DS_Store','art/wallet.key','art/LICENSE.txt']
-const wanted = ['art/cover.svg','art/ui/seal.png','index.html','src/game/index.mjs','src/main.mjs','src/vendor/three.module.mjs','style.css']
+const wanted = ['art/cover.svg','art/ui/seal.png','index.html','src/game/index.mjs','src/run/start.mjs','src/vendor/three.module.mjs','style.css']
 const plant = folder => {
   for (const path of [...traps,...wanted,'vercel.json','api/[route].mjs','tools/publish.mjs']) {
     mkdirSync(dirname(join(folder,path)),{recursive:true})
@@ -35,7 +35,7 @@ test('the published folder of this checkout holds game files and nothing else',(
   const out = join(folder,'dist'), files = publish(root,out)
   assert.deepEqual(list(out),[...files].sort())
   assert.deepEqual(files.filter(path => secret.test(path) || !isPublic(path)),[])
-  assert.ok(files.includes('index.html') && files.includes('src/main.mjs') && files.includes('art/cover.svg'))
+  assert.ok(files.includes('index.html') && files.includes('src/run/start.mjs') && files.includes('art/cover.svg'))
 }))
 
 test('a checkout full of private files still publishes only the game, and old builds do not linger',() => temporary(folder => {
