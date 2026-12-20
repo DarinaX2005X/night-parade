@@ -126,7 +126,7 @@ export function title(ctx,{at=null}={}) {
   function undress() { ctx.cast?.hero?.(null); for(const i of rack) { const on=itemById.get(p.equipped?.[i.kind]??defaults[i.kind]); if(on) ctx.cast?.dress?.(on.slot,on.id) } }
   // Whoever was won over further up goes home, so that two people can talk.
   function alone() {
-    other.state.crowd.length=0; other.tools.p.members.length=0
+    other.state.echo=null; other.state.crowd.length=0; other.tools.p.members.length=0
     const b=other.state.band.find(m=>m.kind==='bass'); Object.assign(b,{joined:false,way:null,x:0,y:1370})
   }
   // The camera goes where the reader is.
@@ -135,22 +135,29 @@ export function title(ctx,{at=null}={}) {
     scene=name; el.dataset.scene=name; jump?.run(name==='title')
     if(name==='title') { lead.dx=.32; lead.dy=.95; ctx.world?.shot?.('title') }
     if(name==='drum') { other.close?.(); if(lead.y<1300) other.tools.parade.jump({x:0,y:1560},[]); ctx.world?.shot?.(null) }
-    if(name==='inez') { const k=other.state.band.find(m=>m.kind==='brass'); if(!k.joined&&!other.state.talk) { alone(); other.tools.parade.jump({x:k.x+72,y:k.y+40},[]); for(let i=0;i<4;i++) other.step(.016,{x:0,y:0,beat:beatNow}); other.call() } ctx.world?.shot?.('talk') }
+    if(name==='inez') { const k=other.state.band.find(m=>m.kind==='brass'); if(!k.joined&&!other.state.talk) { alone(); other.tools.parade.jump({x:k.x+72,y:k.y+40},[]); for(let i=0;i<90&&(i<4||other.state.prompt?.kind!=='talk');i++) other.step(.016,{x:0,y:0,beat:beatNow}); other.call() } ctx.world?.shot?.('talk') }
     if(name==='wardrobe') { other.close?.(); ctx.world?.shot?.('wardrobe'); wear(rack[0]) }
     if(name!=='wardrobe') undress()
   }
-  const eye=new IntersectionObserver(list=>{ for(const e of list) if(e.isIntersecting) stage(e.target.dataset.scene) },{root:scroller,rootMargin:'-49% 0px -49% 0px'})
-  for(const s of scroller.children) eye.observe(s)
+  // Read on the next frame after a scroll, so a fast flick or a jump still ends at the right scene.
+  let moved=true
+  scroller.addEventListener('scroll',()=>{ moved=true },{passive:true})
+  function look() {
+    moved=false
+    const middle=scroller.getBoundingClientRect().top+scroller.clientHeight/2
+    for(const s of scroller.children) { const r=s.getBoundingClientRect(); if(r.top<=middle&&r.bottom>middle) return stage(s.dataset.scene) }
+  }
 
   let page=null, plain=null
   // Sizes are read once, and again only when the window changes.
   let tall=innerHeight
-  const fit=()=>{ tall=innerHeight; const w=Math.round(clamp(innerWidth*.3,236,390)); canvas.style.width=canvas.style.height=w+'px'; drum.layout(w,w,true) }
+  const fit=()=>{ moved=true; tall=innerHeight; const w=Math.round(clamp(innerWidth*.3,236,390)); canvas.style.width=canvas.style.height=w+'px'; drum.layout(w,w,true) }
   fit(); addEventListener('resize',fit)
   const jump=bounce(opening,ctx.settings.still)
   return {el,show,attach() { const now=scene; scene=''; stage(now) },shot:'title',focus:start,back:()=>{},
     key(e) { if(e.code==='Space'&&!e.target.closest('button')) { e.preventDefault(); if(scene==='drum') stickIt(e); else if(scene==='title') go() } },
     update(_,f) {
+      if(moved) look()
       if(scene==='title') jump.at(f.beat,f.t)
       if(scene==='drum') { drum.draw({beat:f.beat,dt:f.dt,groove:other.state.groove,tier:other.state.tier,reduced:ctx.settings.still}); if(++ticked%12===0) put(woken,'text',String(other.state.awake.reduce((n,a)=>n+(a>=1?1:0),0))) }
       if(scene==='inez') {
@@ -160,5 +167,5 @@ export function title(ctx,{at=null}={}) {
       }
       if(scene==='away') { const r=ending.getBoundingClientRect(), k=clamp(1-r.top/tall); put(colour,'--open',(k*105).toFixed(0)+'%') }
     },
-    close() { eye.disconnect(); removeEventListener('resize',fit); jump.stop(); undress() }}
+    close() { removeEventListener('resize',fit); jump.stop(); undress() }}
 }
