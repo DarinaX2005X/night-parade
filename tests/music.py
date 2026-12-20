@@ -1,5 +1,5 @@
-"""Isolated browser DSP checks. Run python tests/music.py with Playwright, Chrome, numpy.
-Optional --listen writes evidence/music-route.wav for local listening. No server."""
+"""Isolated Web Audio checks. Run with Playwright, Chrome and numpy.
+--listen writes ignored WAVs beside the test for local audition. No server."""
 import argparse
 import base64
 import wave
@@ -13,6 +13,7 @@ parser = argparse.ArgumentParser()
 parser.add_argument('--listen', action='store_true')
 parser.add_argument('--mix', action='store_true', help='Also test with adjacent Foley module')
 parser.add_argument('--letters', action='store_true', help='Run only the two Night Letters tests')
+parser.add_argument('--tour', action='store_true', help='Test districts, commitments, rehearsal and collapse')
 args = parser.parse_args()
 js = """
 async ({musicSrc,fxSrc,mode,rate,save}) => {
@@ -26,9 +27,21 @@ async ({musicSrc,fxSrc,mode,rate,save}) => {
     const ctx=new AudioContext();
     const g=ctx.createGain(); g.gain.value=0; g.connect(ctx.destination);
     const m=createMusic(ctx,g);
-    await ctx.resume(); m.start(); for(let i=0;i<30 && m.beat()<.23;i++) await wait(80); await ctx.suspend();
+    await ctx.resume();
+    // A headless Chrome audio sink may not tick on its first cold resume.
+    // Start the test interval only after the hardware clock advances.
+    for(let i=0;i<50 && !ctx.currentTime;i++){
+      await wait(80);
+      if(i===15 && !ctx.currentTime){await ctx.suspend(); await ctx.resume();}
+    }
+    if(!ctx.currentTime) throw Error('Chrome audio clock did not start');
+    m.start();
+    for(let i=0;i<30 && m.beat()<.23;i++) await wait(80);
+    await ctx.suspend();
     const before=m.beat(); await wait(200); const paused=m.beat();
-    await ctx.resume(); await wait(155); const after=m.beat();
+    await ctx.resume();
+    for(let i=0;i<30 && m.beat()<=paused;i++) await wait(80);
+    const after=m.beat();
     m.stop(); await ctx.close();
     return {before,paused,after};
   }
@@ -47,6 +60,7 @@ async ({musicSrc,fxSrc,mode,rate,save}) => {
   let finish, joined=0, reset=false, muted=false;
   function tick() {
     const beat = m.beat();
+    const tour=mode.startsWith('tour-');
     const full=mode==='full'||mode==='restart', alone=mode==='drum', reed=mode==='reed';
     const s={
       bass:full||(!alone && !reed && beat>=4),
@@ -61,6 +75,22 @@ async ({musicSrc,fxSrc,mode,rate,save}) => {
       s.letter=mode;
       if(beat<4) Object.assign(s,{bass:false,brass:mode==='brass',keys:mode==='keys',crowd:0,previews:{}});
       if(beat>=6) Object.assign(s,{bass:true,brass:true,keys:true,crowd:30,previews:{}});
+    }
+    if(tour) {
+      const part=mode.split('-')[1];
+      const east=['rail','ferry','salt','moon'], west=['glass','rain','rope','moon'];
+      const route=part==='keys'||part==='bass' ? west : east;
+      const opener=part==='missing'||part==='rehearsal'||part==='broken'?'brass':part;
+      // Return to Low Moon before the show. Freeze the commitment even
+      // when the external promise is cleared on entering the stage.
+      Object.assign(s,{opener:beat<31?opener:undefined,rehearsal:part==='rehearsal',
+        district:route[Math.min(3,Math.floor(beat/8))],bass:true,keys:true,
+        brass:part!=='missing'||beat<30,crowd:22,previews:{},zone:'lane'});
+      if(part==='broken') {
+        s.danger=beat>6?1:0;
+        s.broken=beat>10.45;
+        muted=s.broken;
+      }
     }
     m.update(s);
     fx?.update(s);
@@ -107,7 +137,13 @@ async ({musicSrc,fxSrc,mode,rate,save}) => {
       }
     }
   }
-  return {finish,jobs:jobs.size,stats,audio:btoa(binary)};
+  const trace=[];
+  if(mode.startsWith('tour-')) {
+    // Sparse samples from the same clock positions in each take. Equal
+    // loudness can hide different notes, so compare the waveforms too.
+    for(let i=0;i<50*256;i++) trace.push(Math.round(channels[0][Math.floor(i*rate*B/256)]*32767));
+  }
+  return {finish,jobs:jobs.size,stats,trace,audio:btoa(binary)};
 }
 """
 def check_letter(mode,rate,audio):
@@ -132,8 +168,14 @@ with sync_playwright() as p:
     print('Chrome',b.version)
     page=b.new_page()
     modes=['pause','route','full','drum','reed','restart']+(['mix'] if args.mix else [])
-    for mode in ['brass','keys'] if args.letters else modes:
-        save=args.letters or (args.listen and mode in ['route','mix','reed'])
+    if args.letters:
+        modes=['brass','keys']
+    if args.tour:
+        modes=['tour-'+s for s in ('brass','keys','bass','drum','missing','rehearsal','broken')]
+    levels={}
+    trace={}
+    for mode in modes:
+        save=args.letters or (args.listen and (args.tour or mode in ['route','mix','reed']))
         rate=44100 if mode=='full' else 48000
         data=page.evaluate(js, dict(musicSrc=(root/'src/music.mjs').read_text(encoding='utf-8-sig'),
             fxSrc=(root/'src/foley.mjs').read_text(encoding='utf-8-sig') if mode=='mix' else '',
@@ -149,17 +191,36 @@ with sync_playwright() as p:
             'bar RMS',np.round(np.sqrt(np.mean(rms[:48].reshape(12,4)**2,axis=1)),3),'tail %.6f'%peaks[-1])
         assert max(peaks)<(.99 if mode=='mix' else .76)
         assert data['jobs']==0
-        if mode=='restart':
+        levels[mode]=rms
+        if args.tour:
+            trace[mode]=np.array(data['trace']).reshape(50,256)/32767
+        if mode=='tour-broken':
+            assert peaks[10]>.02 and max(peaks[11:])<.0001
+        elif mode=='restart':
             assert max(peaks[16:])<1e-6 and peaks[13]>.06
         else:
             assert data['finish']==49 and min(peaks[:46])>.055
             if mode!='mix':
                 assert peaks[-1]<.001
-        if args.letters:
+        if mode in ('brass','keys'):
             check_letter(mode,rate,base64.b64decode(data['audio']))
         if save and args.listen:
-            folder='tests' if args.letters else 'evidence'
-            with wave.open(str(root/f'{folder}/music-{mode}.wav'),'wb') as out:
+            with wave.open(str(root/f'tests/music-{mode}.wav'),'wb') as out:
                 out.setparams((2,2,rate,0,'NONE',''))
                 out.writeframes(base64.b64decode(data['audio']))
+    if args.tour:
+        # Check four contrasting opening bars and an absent player falling
+        # back to the drum, plus the rehearsed response and danger attenuation.
+        diff=lambda a,b:np.mean((a-b)**2)**.5
+        solos=[trace['tour-'+n][33:36] for n in ('brass','keys','drum','bass')]
+        for i,a in enumerate(solos):
+            for b2 in solos[:i]:
+                assert diff(a,b2)>.02
+        assert diff(trace['tour-missing'][34:36],solos[2][1:])<.0001
+        east,west=trace['tour-brass'],trace['tour-keys']
+        for start in (5,13,21):
+            assert diff(east[start:start+3],west[start:start+3])>.02
+        assert diff(east[28:31],west[28:31])<.0001
+        assert diff(east[37:40],trace['tour-rehearsal'][37:40])>.01
+        assert np.allclose(levels['tour-broken'][7:10]/levels['tour-brass'][7:10],.4,atol=.001)
     b.close()

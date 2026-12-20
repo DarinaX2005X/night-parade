@@ -62,6 +62,36 @@ const lastComp = [[0,2,.94],[3,1,.68],[4,2,1],[8,8,1.22]];
 const roll = [.19,.26,.33,.42,.54,.65,.78,.91];
 const room = {lane:.13,market:.24,copper:.32,quay:.10,stage:.39};
 
+// One unaccompanied bar for the player who was promised the opening.
+// Sol's left hand joins at the octave turn. Kai plays a high double stop.
+const openings = {
+  bass: [[0,38,3],[3,45,2],[6,50,2],[8,48,1],[9,45,1],[10,41,1],[12,38,4],[12,50,3,.62]],
+  brass: [[0,69,1],[2,74,1],[3,77,5,1,'lift'],[9,81,1],[10,79,1],[11,77,2,1,'fall']],
+  keys: [[0,65,1],[1,69,1],[2,72,2],[4,76,2],[6,77,3],[10,76,1],[11,72,1],[12,69,4]]
+};
+const drumBreak = [
+  [0,'foot',.30,1],[0,'skin',.18,.81],[2,'skin',.20,1.29],[3,'wire',.19,1],
+  [5,'wire',.095,1.12],[6,'skin',.19,.84],[7,'skin',.13,.78],[8,'foot',.27,.94],
+  [10,'skin',.18,.93],[11,'skin',.16,1.25],[12,'wire',.20,1.03],
+  [13,'wire',.124,1.18],[14,'wire',.178,1.1],[15,'wire',.196,.98]
+];
+// An eight-note pitch palette per chord. Lower the line two octaves for Kai.
+const colors = [
+  [62,65,69,72,74,76,77,81], [62,65,67,70,74,77,79,81],
+  [62,65,69,70,74,76,77,81], [61,64,67,69,73,76,79,81]
+];
+// Each district trades two beats of call for two beats of reply.
+// [sixteenth, color, length]. Mara traces the rhythm on the drum shell.
+const districts = {
+  moon: {lead:'brass', line:[[0,2,2],[2,4,1],[3,6,4],[8,5,2],[10,4,3],[14,2,2]]},
+  rail: {lead:'bass', line:[[0,0,1],[1,0,1],[4,2,1],[5,4,2],[8,2,1],[9,2,1],[12,4,1],[13,6,2]]},
+  ferry:{lead:'keys', line:[[0,0,5],[5,1,1],[6,2,2],[8,4,4],[12,2,1],[14,1,2]]},
+  salt: {lead:'bass', line:[[0,0,3],[3,2,4],[8,4,3],[11,2,2],[14,0,2]]},
+  glass:{lead:'keys', line:[[0,1,1],[2,2,1],[4,4,1],[6,6,2],[8,7,4],[12,6,1],[13,4,3]]},
+  rain: {lead:'brass', line:[[0,6,2],[2,5,1],[3,4,1],[4,2,2],[6,1,1],[8,4,2],[10,2,1],[11,1,1],[12,0,4]]},
+  rope: {lead:'bass', line:[[0,0,2],[3,2,2],[6,0,2],[8,1,2],[11,4,2],[14,2,2]]}
+};
+
 // All transients and the reflecting walls are synthesized once per context.
 // Fixed noise makes identical takes reproducible, including offline renders.
 const kits = new WeakMap();
@@ -124,8 +154,10 @@ export function createMusic(ctx, destination) {
     return f;
   }
   const master = gain(destination,.94);
-  const mix = gain(master);
-  const send = gain(master,.13);
+  // The collapse must silence the reflections along with the stage.
+  const safety = gain(master);
+  const mix = gain(safety);
+  const send = gain(safety,.13);
   const hall = ctx.createConvolver();
   hall.buffer = kit.hall;
   hall.connect(send);
@@ -142,9 +174,27 @@ export function createMusic(ctx, destination) {
   const playing = new Set();
   let origin, timer, stopped = false, next = 0, curtain = Infinity;
   let zone = 'lane', lift = 0, crossing, letter;
+  let district, lastVisit, opener, soloist, rehearsal = false, strain = 0, broken = false;
   const beat = () => origin == null ? 0 : (ctx.currentTime-origin)/B;
   function update(s) {
     if (stopped) return;
+    if (s.broken && !broken) {
+      broken = true;
+      safety.gain.setTargetAtTime(0,ctx.currentTime,.022);
+      clearInterval(timer);
+    }
+    if (broken) return;
+    const danger = limit(s.danger);
+    if (Math.abs(danger-strain)>.01 || (danger===0 && strain>0)) {
+      safety.gain.setTargetAtTime(1-.6*danger,ctx.currentTime,danger>strain ? .042 : .18);
+      strain = danger;
+    }
+    if (curtain===Infinity) {
+      district = Object.hasOwn(districts,s.district) ? s.district : undefined;
+      if (district && district!=='moon') lastVisit = district;
+      opener = s.opener==='drum' || names.includes(s.opener) ? s.opener : undefined;
+      rehearsal = !!s.rehearsal;
+    }
     letter = s.letter==='brass' || s.letter==='keys' ? s.letter : undefined;
     if (s.crowd!=null) lift = limit(s.crowd/22);
     const now = ctx.currentTime;
@@ -280,13 +330,79 @@ export function createMusic(ctx, destination) {
     if (zone==='market' && [2,5,8,11,14].includes(i)) play('wood',.089,i%2?1.08 : .84,.01);
     if ((lift>.25 || zone==='stage') && [2,7,11,14].includes(i)) play('wood',.065,1.17,.013);
   }
+  function openShow(soloist,i,t,dur) {
+    if (soloist==='drum') {
+      for (const [step,sound,level,rate] of drumBreak) {
+        if (step!==i) continue;
+        hit(drums,sound,t,level,rate);
+        if (i>=12) hit(drums,'wire',t+dur(1)*.51,level*.78,rate*1.12);
+      }
+      return;
+    }
+    for (const [step,key,n,v=1,art] of openings[soloist]) {
+      if (step!==i) continue;
+      if (soloist==='bass') pluck(t,key,dur(n),v*1.2);
+      if (soloist==='brass') trumpet(t,key,dur(n),v*1.24,art);
+      if (soloist==='keys') squeeze(t,key,dur(n),v*1.1,true);
+    }
+    if (soloist==='keys' && (i===6 || i===12))
+      for (const key of [50,57,60]) squeeze(t+.009,key,dur(3),.91);
+  }
+  function trade(i,t,bar,dur,place,afterSolo) {
+    const {lead,line} = districts[place];
+    const present = name=>band[name].last>0;
+    // The next player answers the solo. Rehearsing swaps the order on
+    // the road and brings both higher voices together on the show answer.
+    const available = [...names].sort((a,b)=>band[b].last-band[a].last).filter(present);
+    const choose = (role,except) =>
+      available.find(n=>n===role && n!==except && band[n].last>=.16) ||
+      available.find(n=>n!==except) || available[0];
+    let first = choose(afterSolo ? (soloist==='brass' ? 'keys' : 'brass') : lead);
+    let second = choose(afterSolo ? soloist : first==='brass' ? 'keys' : 'brass',first);
+    if (rehearsal && !afterSolo) [first,second] = [second,first];
+    const voice = i<8 ? first : second;
+    const chord = bar%4;
+    if (voice!=='bass' && present('bass')) {
+      for (const [step,key,n,v=1] of bassLine[bar])
+        if (step===i) pluck(t+.004,key,dur(Math.min(n,8-i%8)),v*.86);
+    }
+    if (voice!=='keys' && present('keys') && (i===2 || i===10))
+      for (const key of chords[chord].slice(0,3)) squeeze(t+.006,key,dur(2),.74);
+    for (const [step,c,n] of line) {
+      if (step!==i) continue;
+      const key = colors[chord][c];
+      hit(drums,'wood',t+.004,voice ? .06 : .148,.68+c*.085);
+      if (!voice) {
+        hit(drums,'skin',t,.132,.71+c*.093);
+        continue;
+      }
+      if (voice==='bass') pluck(t+.004,key-24,dur(n),1.1);
+      if (voice==='keys') squeeze(t+.007,key,dur(n),1.08,true);
+      if (voice==='brass') trumpet(t+.012,key,dur(n),1,n>=3 ? 'lift' : undefined);
+      if (afterSolo && rehearsal && i>=8) {
+        const harmony = colors[chord][c>=2 ? c-2 : c+2];
+        if (voice!=='keys' && present('keys')) squeeze(t+.014,harmony,dur(n),.72,true);
+        else if (voice!=='brass' && present('brass')) trumpet(t+.009,harmony,dur(n),.74);
+      }
+    }
+  }
   function writeStep(step,time) {
     const show = step>=curtain;
     const i = step%16;
     const bar = show ? Math.floor((step-curtain)/16) : Math.floor(step/16)%8;
     const last = show && bar===3;
     const dur = n => (offset(i+n)-offset(i))*B;
+    const place = district || 'moon';
+    if (show && soloist && bar===0) return openShow(soloist,i,time,dur);
     parade(time,i,bar,show);
+    if (show && soloist && bar===1) return trade(i,time,bar,dur,lastVisit || place,true);
+    if (!show && !letter) {
+      if (rehearsal && opener && bar%4===0 && (opener==='drum' || band[opener].last===1)) {
+        // Rehearse the actual D minor entrance, with Mara keeping time.
+        return openShow(opener,i,time,dur);
+      }
+      if ((place!=='moon' || rehearsal) && bar%2===1) return trade(i,time,bar,dur,place,false);
+    }
     // A distant part is on the same chart and clock as its close counterpart.
     for (const [s,key,n,v=1] of (show?endBass:bassLine)[bar])
       if (s===i && band.bass.last>0) pluck(time+.004,key,dur(n),v);
@@ -325,7 +441,7 @@ export function createMusic(ctx, destination) {
     if (last && !solo && i===8) squeeze(time+.014,74,dur(8),.87,true);
   }
   function pump() {
-    if (stopped || origin==null) return;
+    if (stopped || broken || origin==null) return;
     const now = ctx.currentTime;
     for (const note of playing) if (note.time<=now) playing.delete(note);
     // Skip missed steps after a long stalled frame. Phase comes from audio time.
@@ -341,19 +457,20 @@ export function createMusic(ctx, destination) {
   function start() {
     if (origin!=null || stopped) return;
     origin = ctx.currentTime;
-    timer = setInterval(pump,38);
+    if (!broken) timer = setInterval(pump,38);
     pump();
   }
   function finale() {
-    if (curtain===Infinity && !stopped) {
+    if (curtain===Infinity && !stopped && !broken) {
       if (origin==null) start();
+      if (opener) soloist = opener==='drum' || band[opener].last===1 ? opener : 'drum';
       curtain = 16*(1+Math.floor(beat()/4));
       const at = origin+curtain*B/4;
       if (next>curtain) {
         for (const note of playing) if (note.time>=at) note.src.stop(ctx.currentTime);
         next = curtain;
       }
-      update({letter,...Object.fromEntries(names.map(name=>[name,band[name].last===1]))});
+      update({letter,danger:strain,...Object.fromEntries(names.map(name=>[name,band[name].last===1]))});
       pump();
     }
     return curtain/4 + 17;
