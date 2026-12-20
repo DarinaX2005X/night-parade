@@ -4,7 +4,7 @@ import * as T from '../three.mjs'
 import {houses,landmarkPlots} from './layout.mjs'
 import {districts,districtAt} from '../districts.mjs'
 
-const tau=Math.PI*2, turn=a=>((a+Math.PI)%tau+tau)%tau-Math.PI
+const pi=Math.PI, tau=pi*2, turn=a=>((a+Math.PI)%tau+tau)%tau-Math.PI
 const ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2
 const boxes=houses.map(h=>{ const s=Math.abs(Math.sin(h.side))>.5, x=h.x-Math.sin(h.side)*h.d/2,y=h.y-Math.cos(h.side)*h.d/2,a=(s?h.d:h.w)/2+40,b=(s?h.w:h.d)/2+40; return [x-a,y-b,x+a,y+b,h.h+46] })
 
@@ -61,9 +61,10 @@ export function createLens() {
       const a=Math.sin(t*.11)*.34, r=aspect>1?610:900
       o.p.set(plot.x+Math.sin(a)*r,142+Math.sin(t*.07)*26,plot.y+90+Math.cos(a)*r); o.l.set(plot.x,128,plot.y+20); o.fov=36
     },
+    // From the sill of the window that is being sung to, down at the band.
     serenade(o,state,dt,t) {
-      const w=state.window??{x:state.lead.x,y:state.lead.y-150,z:240,side:0}, nx=Math.sin(w.side),ny=Math.cos(w.side), k=Math.min(1,t/9), e=ease(k)
-      const r=470-e*150; o.p.set(w.x+nx*r+ny*(90-e*60),70+e*70,w.y+ny*r-nx*(90-e*60)); o.l.set(w.x+nx*50,96+e*66,w.y+ny*50); o.fov=38-e*6
+      const w=state.window??{x:state.lead.x,y:state.lead.y+165,side:pi}, nx=Math.sin(w.side),ny=Math.cos(w.side), e=ease(Math.min(1,t/11)), out=26+e*26, side=54-e*54+Math.sin(t*.13)*7*e, tall=aspect>1?0:1
+      o.p.set(w.x+nx*out+ny*side,164-e*34,w.y+ny*out-nx*side); o.l.set(w.x+nx*205,30-e*4+tall*10,w.y+ny*205); o.fov=(tall?56:44)-e*6
     },
     wardrobe(o,state) {
       const L=state.lead,a=Math.atan2(L.dx||0,-(L.dy??-1))+Math.PI-.42,w=aspect>1, fx=Math.sin(a),fy=-Math.cos(a), s=w?46:0
