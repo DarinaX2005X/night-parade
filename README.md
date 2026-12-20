@@ -174,6 +174,16 @@ In the running game, **Settings → Service status** shows whether payments and 
 - **Hear a serenade.** Choose **Send a serenade**, then **Hear what Inez made of that line**. That song was really paid for. You can also set your own words to a tune the band knows, for free.
 - **Buy one.** Write a line for someone and pay 0.01 TAZ from a Zcash testnet wallet with shielded funds. TAZ are free test coins, for example from [this faucet](https://faucet.testnet.valargroup.dev/). After three blocks the song is written and you get the link.
 
-**Settings → Service status** shows whether payments and AI are working at this moment. The [two purchases above](docs/PAYMENT.md#two-real-payments) were made while the shop still ran on the operator's computer. Their orders and the gift link moved to the public shop and work there.
+**Settings → Service status** shows whether payments and AI are working at this moment.
+
+We tried the whole way through the public page on December 20. The line was "Thank you for driving four hours just to fix my terrible shelf". The payment was confirmed two and a half minutes after the shop saw it, the song was written in 21 seconds, and its link opened for somebody else without a key. Then we stopped the shop's container. The new one had the order and the song, and nothing was charged twice.
+
+> **Four Hours for a Shelf**<br>
+> Four hours of road for a shelf<br>
+> Long way for something so small<br>
+> Four hours of road for my shelf<br>
+> Thank you. You fixed it all.
+
+The [two earlier purchases](docs/PAYMENT.md#two-real-payments) were made while the shop still ran on the operator's computer. Their orders and the gift link moved to the public shop and work there.
 
 [Rules, state and events of the game](docs/GAME.md) · [How the song works](docs/SOUND.md) · [Payments and privacy](docs/PAYMENT.md) · [AI through Overpay](docs/INFERENCE.md)

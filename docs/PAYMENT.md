@@ -40,6 +40,12 @@ What we checked on the real orders:
 
 Wrong amounts, wrong memos, double payments, expired payments and reorganisations have only been tested with made-up replies in the wallet's format.
 
+### And one on the public page
+
+The same evening a serenade was ordered at [night-parade-zec.vercel.app](https://night-parade-zec.vercel.app/) and paid from another testnet wallet. The shop on its always-on host saw the payment in the mempool. One block took 111 seconds, the third came at 151, longer than the two before. The song was written live in 21 seconds and cost $0.0264 of AI.
+
+Every check in the list above that concerns a serenade passed there too. We then stopped the container. A new one answered after 11 seconds with the paid order, the song and the same link, and asking for the song again cost nothing.
+
 ## Why three confirmations
 
 We recorded 78 testnet blocks on 20 December 2026 through our own wallet. They came every 22 seconds on average, and we saw none replaced. From those times we estimated the wait of a buyer who pays at a random moment.
