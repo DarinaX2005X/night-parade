@@ -101,3 +101,6 @@
 /* The sheet of paper sets the width, never the longest button on it. */
 #np .letterpaper{grid-template-columns:minmax(0,1fr)}
 @media(max-width:480px){#np .letterpaper .ticket{font-size:20px;padding-inline:14px}}
+/* The answer hangs from the bottom of the whole page, wherever its holder sits in it. */
+#np .window .reply{position:absolute;inset:0;z-index:3;pointer-events:none} #np .window .reply .answer{pointer-events:auto}
+#np .window:has(.answer:not([hidden])) .banner{opacity:0;transition:opacity .2s}
