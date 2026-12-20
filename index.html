@@ -17,6 +17,7 @@
 <main>
 <section id="walk" hidden aria-label="Low Moon">
   <canvas id="city" aria-label="Lead Mara north with arrow keys or drag. The narrow bridge is west and the wide quay east."></canvas>
+  <canvas id="routeNames" aria-hidden="true" hidden></canvas>
   <div id="hud">
     <div id="goal"><strong id="task"></strong><span id="progress"></span></div>
     <div id="countbox"><div id="clock"></div><div id="lightsBeat" aria-hidden="true"><i></i><i></i><i></i><i></i></div></div>
@@ -46,7 +47,7 @@
       <div id="lineup" class="choices" aria-label="Performer"></div>
       <p id="about"></p>
       <div class="choices" id="suits"><button data-skin="street">Ferry Shift</button><button data-skin="stage">Copper Eclipse</button></div>
-      <div class="choices"><button id="stride">March</button><button id="shade">Silhouette</button><button id="relief">2.5D</button><button id="face">Turn</button></div>
+      <div class="choices"><button id="stride">March</button><button id="shade">Silhouette</button><button id="relief">3D</button><button id="face">Turn</button></div>
       <h2>Build the groove</h2><p class="small">Mara keeps the beat. Tap to add or mute a part.</p>
       <div id="tracks" class="choices" aria-label="Accompaniment"></div>
       <div class="choices" id="arrangement" hidden aria-label="Learned answers"><button data-song="">Original</button><button data-song="brass">Two Knocks</button><button data-song="keys">Home Tide</button></div>
@@ -105,7 +106,7 @@
   <div id="settings">
     <label for="score"><span>Music</span><input id="score" type="range" min="0" max="100" value="85"><output for="score" id="scoreOut">85</output></label>
     <label for="fx"><span>Street sounds</span><input id="fx" type="range" min="0" max="100" value="80"><output for="fx" id="fxOut">80</output></label>
-    <label><span>Street view<small id="viewName">2.5D · Layered</small></span><input id="layer" type="checkbox" checked aria-label="2.5D view"></label>
+    <label><span>Street view<small id="viewName">3D · Street camera</small></span><input id="layer" type="checkbox" checked aria-label="Use 3D street camera"></label>
     <label><span>Reduce motion<small id="calmName">Follow the band</small></span><input id="calm" type="checkbox"></label>
   </div>
   <div id="responses"></div>

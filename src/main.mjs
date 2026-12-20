@@ -1,3 +1,4 @@
+import {loadBand,closeLayer} from './live.mjs'
 import {setupChapter} from './chapter.mjs'
 import {journey,companyFor} from './journey.mjs'
 import {demoLetter} from './dedication.mjs'
@@ -33,7 +34,7 @@ function dressControls(){
    $(id).style.setProperty('--level',$(id).value+'%')
    $(id+'Out').value=$(id).value
  }
- $('viewName').textContent=$('layer').checked?'2.5D · Layered':'2D · Paper cut'
+ $('viewName').textContent=$('layer').checked?'3D · Street camera':'2D · Paper cut'
  $('calmName').textContent=$('calm').checked?'Steady camera':'Follow the band'
 }
 dressControls()
@@ -68,6 +69,7 @@ function play(mix){
 }
 const room=studio(play,stop,()=>!!music,best)
 function show(next){
+ closeLayer()
  if(panel.open)panel.close()
  if($('mail').open)$('mail').close()
  paused=false;turn=null;frozen=false
@@ -429,6 +431,7 @@ function frame(now){
  requestAnimationFrame(frame)
 }
 home()
+loadBand()
 if(location.search==='?motion')motion()
 else if(location.search==='') {
    // Do expensive static painting once while the menu is idle.

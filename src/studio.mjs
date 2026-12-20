@@ -1,3 +1,4 @@
+import {layer,closeLayer,contact} from './live.mjs'
 import {createVolume} from './volume.mjs'
 import {drawPerson} from './cast.mjs'
 import {fit} from './scene.mjs'
@@ -73,7 +74,14 @@ export function studio(onPlay,onStop,alive,learned) {
    c.fillStyle='#0b1326';c.beginPath();c.ellipse(0,1,50,7,0,0,Math.PI*2);c.fill()
    if(shade)c.filter='brightness(0.12)'
    const render=relief?closeup.draw:drawPerson
-   render(c,{x:0,y:0,dx:facing,dy:0,dt:Math.min(.05,t-previous),zoom:s,kind:solo,id:1,scale:1,skin:solo==='drum'?skin:'street',playing:true,cheer:false,walk:march?1:0,stride:beat,t,beat,reduced})
+   const pose={x:0,y:0,dx:facing,dy:0,dt:Math.min(.05,t-previous),zoom:s,kind:solo,id:1,scale:1,skin:solo==='drum'?skin:'street',playing:true,cheer:false,walk:march?1:0,stride:beat,t,beat,reduced}
+   const band=relief&&!shade?layer($('spot'),w,h):null
+   if(band){
+     contact(c,0,1,1)
+     const spin=reduced?0:.13*Math.sin(t*.7)
+     band.add({...pose,x:w*.5,y:y,scale:s,pitch:.12,dx:facing*.62+spin,dy:.89})
+     band.end()
+   }else{closeLayer();render(c,pose)}
    previous=t
    c.restore()
    c.font='800 '+Math.min(30,h*.075)+'px Barlow,sans-serif'

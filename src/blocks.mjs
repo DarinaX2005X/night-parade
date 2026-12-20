@@ -6,10 +6,10 @@ import {streets,districtAt,districts} from './districts.mjs'
 const ink='#0e152c', tar='#101a31', cream='#ffecbf', brass='#ffba58', mint='#8ce2c7'
 // Lettering, masonry, canvas, stripe, cornice, shop display.
 const paint={
-  cafe:['COFFEE','#2b6170','#ae4138','#ff9964','#813a3f','cup'],
-  flora:['FLORA','#884657','#167977','#a2e7c2','#354662','leaf'],
-  disc:['45 RPM','#494972','#9b4153','#f9b67e','#324368','disc'],
-  pier:['PIER 6','#305972','#16747d','#abe6c5','#254659','fish'],
+  cafe:['COFFEE','#347e89','#e85034','#ffb650','#813a3f','cup'],
+  flora:['FLORA','#a55070','#18a591','#bdffcb','#354662','leaf'],
+  disc:['45 RPM','#685595','#ca4765','#ffce72','#324368','disc'],
+  pier:['PIER 6','#247797','#208b97','#abe6c5','#254659','fish'],
   club:['CLUB 9','#763e52','#b3363f','#ffb35a','#27395c','disc'],
   hill:['CUT GLASS','#267978','#268783','#abe9d2','#337590','glass'],
   seed:['NURSERY','#375365','#267a6f','#f2cf86','#127578','leaf'],
@@ -57,9 +57,9 @@ build(-813,391,-579,507,298,'ferry','e')
 build(716,391,986,505,241,'pier','w')
 build(-812,-100,-580,209,280,'net','e')
 build(740,-82,980,217,294,'cafe','w')
-for(const [x,y] of [[-161,1530],[165,1400],[-160,1165],[163,1754],[-166,1760],
+for(const [x,y] of [[-161,1530],[165,1400],[-160,1165],[163,1754],[-164,1760],
     [-559,1185],[700,1450],[-548,481],[690,479],[690,844],[-555,844]]) lamp(x,y)
-for(const [x,y,size] of [[164,1618,1.3],[165,1647,.72],[166,1697,1.1],
+for(const [x,y,size] of [[164,1586,1.3],[165,1647,.72],[166,1697,1.1],
     [-172,1617,.94],[-170,1643,.78],[168,1373,.96],[-164,1375,1.14]])
   planters.push({x,y,size})
 
@@ -613,8 +613,9 @@ function fixture(c,scale,x,y,beat,bake=false){
 // A nearer opaque facade hides both the road behind it and other
 // low rooflines. Conservative horizontal spans avoid issuing their paint.
 let paintedX,paintedY,paintedYaw
+export const wickHouses=houses.slice(0,4)
 const painted=[]
-function visibleBuildings(candidates,lens,add,beat){
+function visibleBuildings(candidates,lens,add,beat,geometry){
   const {w,horizon,height,focal}=lens
   painted.length=0
   paintedX=lens.x;paintedY=lens.y;paintedYaw=lens.yaw
@@ -645,6 +646,7 @@ function visibleBuildings(candidates,lens,add,beat){
       cover.push({left,right,far,top:horizon+(height-b.h)*focal/far})
     }
     painted.push(b)
+    if(geometry?.shops&&b.id<4){geometry.houses.push(b);continue}
     add(depth,c=>paintHouse(c,lens,b,k))
     if(b.special && k>.35) {
       const right=b.front==='w'
@@ -702,13 +704,14 @@ export function blocks(lens,env,add){
     }
     candidates.push({b,depth,offset})
   }
-  const hidden=visibleBuildings(candidates,lens,add,beat)
+  const hidden=visibleBuildings(candidates,lens,add,beat,env.geometry)
   for(const plant of planters){
     const p=lens.project(plant.x,plant.y)
     if(p.d<head*.58 || p.d>1020 || p.x < -30*p.k || p.x>w+30*p.k ||
        hidden(p.x-20*p.k,p.x+20*p.k,p.y-70*p.k,p.d))continue
     const onAxis=Math.abs(p.x-w/2)<44*p.k
     if(onAxis && p.d<head)continue
+    if(env.geometry){env.geometry.planters.push(plant);continue}
     add(onAxis?p.d:p.d-85,c=>planter(c,p,plant.size))
   }
   for(const {x,y} of lights) {
@@ -718,6 +721,7 @@ export function blocks(lens,env,add){
     if(hidden(p.x-p.k*10,p.x+p.k*10,p.y-p.k*148,p.d))continue
     // Wall decorations project toward the street. A post on the curb
     // sits in front of that wall even at the rear of its footprint.
+    if(env.geometry){env.geometry.lights.push({x,y});continue}
     add(p.d-75,c=>fixture(c,p.k,p.x,p.y,beat))
   }
 }

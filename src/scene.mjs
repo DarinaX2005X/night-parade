@@ -1,3 +1,4 @@
+import {layer,contact,closeLayer} from './live.mjs'
 import {street} from './street.mjs'
 import {sample} from './turn.mjs'
 import {drawHarbor,drawFront} from './harbor.mjs'
@@ -68,7 +69,21 @@ export function paintWorld(canvas,g,cam,beat,t,dt,reduced,skin,stick,depth=true,
  const {c,w,h}=fit(canvas)
  const lead=sample(g.lead,depth?f:1),actors=depth?g.actors.map(a=>sample(a,f)):g.actors, final=g.phase==='finale', playing=final&&lead.arrived
  const collapse=g.phase==='breaking'||g.phase==='lost', concert=!!g.concert
- if(g.street&&g.city&&!concert&&!g.study&&depth)return street(c,w,h,g,lead,actors,t,beat,dt,skin,reduced,stick)
+ // The final approach is a wider theatrical shot. Copper is framed from
+ // above before anyone reaches the loaded span so every falling bay is visible.
+ const bridgeShot=!g.city&&lead.x< -155&&lead.y<870&&lead.y>432
+ const useStreet=g.street&&g.phase==='play'&&(g.city||(!bridgeShot&&lead.y>435))&&!concert&&!g.study&&depth
+ const spray=depth&&g.bridge&&g.bridge.state!=='safe'
+ const tags=document.getElementById('routeNames')
+ tags.hidden=!useStreet&&!spray
+ if(!g.city&&!useStreet)document.getElementById('lensDock').hidden=true
+ if(useStreet){
+   street(c,w,h,g,lead,actors,t,beat,dt,skin,reduced,stick)
+   if(g.clock&&!g.city&&!g.lesson)radar(c,g,w,h)
+   return
+ }
+ const troupe=depth&&!g.study?layer(canvas,w,h):null
+ if(!troupe)closeLayer()
  const view=cam.update({lead,actors,width:w,height:h,dt:dt*(g.fast?2.6:1),phase:g.phase,reduced,tour:g.city},depth)
  if(collapse){
    const u=reduced?1:Math.min(1,g.bridge.age/.65)
@@ -125,13 +140,26 @@ export function paintWorld(canvas,g,cam,beat,t,dt,reduced,skin,stick,depth=true,
    const draw=depth?cam.volume.draw:drawPerson
    const pose=g.bridge?.pose(a)
    if(pose){c.save();c.globalAlpha*=pose.alpha;c.translate(pose.x,pose.y);c.rotate(pose.angle);c.translate(-a.x,-a.y)}
-   draw(c,{...a,dt,zoom:z,dx:Math.abs(a.dx)>.02?a.dx:Math.sign(real.turn||1)*.001,scale:fan?(.84+(a.id%5)*.055):1,skin:hero?skin:'street',
+   const actor={...a,dt,zoom:z,dx:Math.abs(a.dx)>.02?a.dx:Math.sign(real.turn||1)*.001,scale:fan?(.84+(a.id%5)*.055):1,skin:hero?skin:'street',
      beat,t,walk:collapse||concert||final&&!hero?0:Math.min(1,a.speed/112),playing:!fan&&!collapse&&(!final||hero||a.arrived),
-     cheer:playing&&a.arrived||concert&&a.joined||fan&&(a.queued||collapse&&a.joined),reduced})
+     cheer:playing&&a.arrived||concert&&a.joined||fan&&(a.queued||collapse&&a.joined),reduced}
+   if(troupe){
+     const feet=pose||a
+     contact(c,a.x,a.y,fan?.64:1)
+     const faceFront=concert||final||collapse||a.arrived||!a.joined
+     if(!pose||pose.alpha>.2)troupe.add({...actor,x:sx(feet.x),y:sy(feet.y),roll:pose?.angle||0,pitch:.19,dx:faceFront?.30:actor.dx,dy:faceFront?1:actor.dy,scale:z*actor.scale*(.7+.3*(pose?.alpha??1)),distance:Math.max(0,h-sy(feet.y))})
+   }else draw(c,actor)
    if(pose)c.restore()
  }
+ troupe?.end()
  if(depth)drawFront(c,{...opts,replaceCopper:g.bridge && g.bridge.state!=='safe'})
- g.bridge?.front(c,opts)
+ if(spray){
+   const {c:front}=fit(tags)
+   front.save()
+   front.translate(w/2-x*z,h/2-y*z);front.scale(z,z)
+   g.bridge.front(front,opts)
+   front.restore()
+ }else g.bridge?.front(c,opts)
  c.restore()
  if(!final&&!collapse&&!concert){
    const size=w<650?15:18

@@ -5,7 +5,7 @@ import {districts,districtAt,outerRoads} from './districts.mjs'
 const tau=2*Math.PI, ink='#101629', night='#182542', deep='#0a1729',
   gold='#ffb547', ivory='#ffe6a7', mint='#7be5c4'
 const materials={
-  moon:['#314d69','#b7cee4','#92becc'],
+  moon:['#376e91','#c7e5ff','#92becc'],
   glass:['#2e5663','#7de8cd','#78ccb1'],
   rail:['#404e6a','#efaa54','#91abcc'],
   ferry:['#294b63','#71d1e5','#66b9c7'],
@@ -102,10 +102,10 @@ function painter(c,lens){
   }
   function pool(x,y,r,col,z=0,ratio=.85){
     if(!visible(x,y,r,1080))return
-    const count=distance(x,y)>540||r<85?2:5
+    const count=distance(x,y)>580||r<65?6:20
     for(let j=0;j<count;j++){
-      const u=r*(1-j*.91/count)
-      oval(col+(count===2?'18':j<2?'0e':'19'),x,y,u,u*ratio,z,count===2?10:16)
+      const u=r*(1-j*.96/count)
+      oval(col+(count===6?'0b':j<6?'03':'07'),x,y,u,u*ratio,z,count===6?14:30)
     }
   }
   function wall(a,b,u,v,depth,color){

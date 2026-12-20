@@ -258,7 +258,7 @@ function river(c,t) {
     reflection.height=508
     const texture=reflection.getContext('2d',{willReadFrequently:true})
     texture.scale(2,2)
-    texture.translate(120,1-NORTH)
+    texture.translate(120-X,1-NORTH)
     paintWater(texture,0)
   }
   c.drawImage(reflection,X-120,NORTH-1,240,254)

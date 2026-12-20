@@ -3,15 +3,15 @@ const step=Math.PI/2
 export function stageControls(g){
  const box=$('lensDock')
  let facing=0,angle=0
- let street=g.city
+ let street=true
  try{if(localStorage.getItem('parade.lens')==='high')street=false}catch{}
  function set(){
    g.street=!!street&&$('layer').checked
    g.yaw=angle
    if(!box)return
-   box.hidden=!g.city||!!g.concert||!$('layer').checked
+   box.hidden=g.phase!=='play'||!!g.concert||!$('layer').checked||!g.city&&(g.lead.y<=435||g.lead.x< -155&&g.lead.y<870)
    $('toSky').textContent=street?'Overhead':'Street view'
-   $('orbitL').hidden=$('orbitR').hidden=!street
+   $('orbitL').hidden=$('orbitR').hidden=!street||!g.city
  }
  function switchView(){
    street=!street
@@ -20,10 +20,10 @@ export function stageControls(g){
    set()
  }
  function key(e){
-   if(!g.city||e.repeat||g.concert||document.querySelector('dialog[open]'))return
+   if(e.repeat||g.concert||document.querySelector('dialog[open]'))return
    if(e.code==='KeyC')switchView()
-   if(street&&e.code==='KeyQ')facing--
-   if(street&&e.code==='KeyF')facing++
+   if(g.city&&street&&e.code==='KeyQ')facing--
+   if(g.city&&street&&e.code==='KeyF')facing++
  }
  if(box){
    $('orbitL').onclick=()=>facing--

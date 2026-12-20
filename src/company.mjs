@@ -1,3 +1,4 @@
+import {layer,contact} from './live.mjs'
 import {createVolume} from './volume.mjs'
 
 // Scripted story facts are the source of truth for dialogue, music and replay.
@@ -294,8 +295,15 @@ function portrait(canvas,kind,reduced) {
     const dt=Math.max(0,Math.min(.05,(ts-now)/1000))
     now=ts
     c.drawImage(scenic,0,0)
-    player.draw(c,{kind,x:width*(wide?.474:kind==='brass'?.401:kind==='bass'?.41:.49),y:height*(wide?.938:.855),
-      scale:k,dx:.55,dy:0,t,beat:t*112/60,dt,walk:0,playing:true,cheer:ts<gesture,reduced:still})
+    const pose={kind,x:width*(wide?.474:kind==='brass'?.401:kind==='bass'?.41:.49),y:height*(wide?.938:.855),
+      scale:k,dx:.55,dy:0,t,beat:t*112/60,dt,walk:0,stride:0,playing:true,cheer:ts<gesture,reduced:still}
+    const band=layer(canvas,canvas.clientWidth,canvas.clientHeight)
+    if(band){
+      const r=canvas.clientWidth/width
+      contact(c,pose.x,pose.y,pose.scale)
+      band.add({...pose,x:pose.x*r,y:pose.y*r,scale:k*r,dx:.56+.17*Math.sin(t),dy:.85,expression:ts<gesture?'answer':''})
+      band.end()
+    }else player.draw(c,pose)
     if(!still)frame=requestAnimationFrame(paint)
   }
   function resize(){

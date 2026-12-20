@@ -136,7 +136,20 @@ export function createCrowd({roam=false,fragile=false,city=false,canJoin=()=>tru
   // The players make room on the street for a call. Work in world space,
   // independent of camera rotation. Original corner positions remain fixed.
   const waiting=city?actors.slice(0,members.length).map(actor=>({actor,u:0,v:0,offset:0})):[]
+  const localsOnFoot=city?actors.filter(a=>a.kind==='fan').map(a=>({actor:a,x:a.x,y:a.y,u:0,v:0})):[]
   function makeRoom(dt){
+    // Port workers drift between shifts. Near the music they turn to listen
+    // before joining. Walk each segment through the normal collision test.
+    for(const p of localsOnFoot){
+      const a=p.actor
+      if(a.joined||dist(lead,p)>1280)continue
+      const n=a.id
+      const amount=Math.min(1,Math.max(0,(dist(lead,p)-125)/175))
+      const dx=p.x+amount*(26+n%5*4)*Math.sin(.85*time+n*2.1)-a.x
+      const dy=p.y+amount*21*Math.cos(.71*time+n*3.4)-a.y
+      steer(p,Math.max(-34,Math.min(34,dx*2.5)),Math.max(-26,Math.min(26,dy*2)),dt*150)
+      walk(p,slide(a,p.u*dt,p.v*dt),dt)
+    }
     for(const p of waiting){
       const a=p.actor
       if(a.joined)continue

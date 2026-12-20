@@ -2,10 +2,10 @@
 // carries starlight and the far shore, the lower one the working waterfront.
 const TAU = 2 * Math.PI
 const W = 4096, H = 224, units = W / TAU
-const moonBearing=.065
+const moonBearing=.16
 const ink = '#182542', gilt = '#ffb43f', paper = '#ffe9b1', mist = '#72e0c0'
 const watches = [
-  {zenith:'#10162f', high:'#1d355d', low:'#25888d', hill:'#276579', far:'#224566', roof:'#1d3152', edge:'#47768b'},
+  {zenith:'#282358', high:'#345ca3', low:'#20bfcb', hill:'#278599', far:'#264e80', roof:'#213767', edge:'#5d9eb2'},
   {zenith:'#151c39', high:'#354673', low:'#689da8', hill:'#426287', far:'#304666', roof:'#203555', edge:'#547688'},
   {zenith:'#272444', high:'#705378', low:'#ffae73', hill:'#b16a6c', far:'#684664', roof:'#363354', edge:'#bf746c'}
 ]

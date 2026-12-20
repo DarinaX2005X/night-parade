@@ -549,6 +549,7 @@ export function landmarks(lens,env,add){
   for(const part of pieces){
     const {x,y,r}=part
     const phase=part.moving&&!env.reduced?env.t||0:0
+    if(env.geometry&&part.moving)continue
     const dx=part.moving?12*sin(phase*.38):0,dz=part.moving?-22+2*sin(phase*1.7):0
     const p=lens.project(x+dx,y,dz)
     if(p.d+r<lens.near || p.d-r>lens.far || (p.d<lens.near&&!part.side))continue

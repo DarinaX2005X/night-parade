@@ -1,3 +1,4 @@
+import {layer,contact} from './live.mjs'
 import {createLens} from './lens.mjs'
 import {backdrop} from './horizon.mjs'
 import {ground} from './pavement.mjs'
@@ -77,7 +78,7 @@ function cue(c,l,g){
  for(const a of g.players){
    if(a.joined||obscured(l,a))continue
    const dist=Math.hypot(a.x-lead.x,a.y-lead.y)
-   if(dist>620||dist<65)continue
+   if(dist>540||dist<95||g.lesson&&g.lead.y<1170)continue
    const p=l.project(a.x,a.y,94)
    const side=p.x<16?-1:p.x>w-16?1:0
    if(p.d<l.near||p.y>h*.71)continue
@@ -99,24 +100,32 @@ function drawActor(c,l,g,a,p,env,dt,skin){
    if(p.y>l.h*.96)c.globalAlpha*=clamp(1-(p.y-l.h*.96)/(scale*24),0,1)
    if(!a.joined&&!fan)dot(c,p,25*scale,colors[a.kind])
  }
- g.figures.draw(c,{...a,street:true,dx:dx*l.right.x+dy*l.right.y,dy:-(dx*l.forward.x+dy*l.forward.y),x:p.x,y:p.y,
+ const model={...a,street:true,dx:dx*l.right.x+dy*l.right.y,dy:-(dx*l.forward.x+dy*l.forward.y),x:p.x,y:p.y,
     walk:Math.min(1,a.speed/112),dt,zoom:p.k,scale,beat,t,reduced,skin:hero?skin:'street',
-    cheer:fan&&a.queued,playing:!fan&&!(a.silentUntil>beat)})
+    cheer:fan&&(a.queued||rel<255&&g.exchange?.phase==='answer'),playing:!fan&&!(a.silentUntil>beat)}
+ if(env.troupe){
+   if(fan&&a.joined&&p.y>l.h*.73&&Math.abs(p.x-l.w*.5)<26*p.k){c.restore();return}
+   if(p.y>l.h*1.12){c.restore();return}
+   contact(c,p.x,p.y,fan?scale*.71:scale,fan?.78:1)
+   env.troupe.add({...model,pitch:0,x:a.x,y:0,z:a.y,dx,dy,scale:scale/p.k})
+ }else g.figures.draw(c,model)
  c.restore()
 }
 export function street(c,w,h,g,lead,actors,t,beat,dt,skin,reduced,stick){
  g.figures??=createVolume({detail:true})
  const l=lensRig.update({lead,w,h,actors,dt,beat,reduced,yaw:g.yaw||0})
- const env={lead,actors,t,beat,reduced,district:g.district||districtAt(lead.x,lead.y),shift:g.tour?.shift||0,chapter:g.mode==='chapter'}
+ const env={lead,actors,t,beat,reduced,troupe:layer(c.canvas,w,h),district:g.district||districtAt(lead.x,lead.y),shift:g.tour?.shift||0,chapter:g.mode==='chapter'}
  const queue=[],add=(d,paint)=>queue.push({d,paint})
  // A held shot leaves the frame budget to the band and its rhythm cues.
  // Bake a single plate once the camera stops. Moving shots retain full depth sorting.
  const shot=g.shot??={still:0,valid:false}
- const key=[w,h,l.x,l.y,l.yaw,l.height,env.shift,c.canvas.width].join(',')
+ const key=[!!env.troupe,w,h,l.x,l.y,l.yaw,l.height,env.shift,c.canvas.width].join(',')
  shot.still=key===shot.key?shot.still+1:0
  shot.key=key
  if(!shot.still)shot.valid=false
  const hold=shot.still>2
+ if(!hold||!shot.valid)shot.geometry=env.troupe?{houses:[],lights:[],planters:[],shops:env.troupe.shops}:null
+ env.geometry=shot.geometry
  function scenery(ctx){
    backdrop(ctx,l,env)
    ground(ctx,l,env)
@@ -139,6 +148,7 @@ export function street(c,w,h,g,lead,actors,t,beat,dt,skin,reduced,stick){
    }
    c.drawImage(shot.canvas,0,0,w,h)
  }else scenery(c)
+ env.troupe?.town(l,env,shot.geometry)
  guide(c,l,g,beat,reduced)
  for(const a of [lead,...actors]){
    const p=l.project(a.x,a.y)
@@ -156,7 +166,46 @@ export function street(c,w,h,g,lead,actors,t,beat,dt,skin,reduced,stick){
    }
    c.stroke()
  }
+ env.troupe?.end()
+ const overlay=document.getElementById('routeNames')
+ if(overlay.width!==c.canvas.width||overlay.height!==c.canvas.height){
+   overlay.width=c.canvas.width;overlay.height=c.canvas.height
+ }
+ c=overlay.getContext('2d')
+ c.setTransform(overlay.width/w,0,0,overlay.height/h,0,0)
+ c.clearRect(0,0,w,h)
  cue(c,l,g)
+ if(!g.city&&g.guide){
+   const sy=y=>l.project(lead.x,y).y
+   const sx=x=>l.project(x,lead.y).x
+   g.guide.paint(c,{w,h,sx,sy,beat,reduced})
+ }else if(!g.city&&lead.y<1190&&lead.y>830){
+   const marker=target=>{
+     const point=l.project(target,784,40)
+     c.fillStyle=ink
+     const u=clamp(point.x,61,w-61),v=clamp(point.y,118,h*.48)
+     c.fillRect(u-57,v-15,114,30)
+     c.fillStyle=target>0?'#72e0c0':gold
+     c.font='800 16px Barlow, sans-serif';c.textAlign='center'
+     c.fillText(target>0?'Wide quay':g.bridge?'Weak span':'Copper',u,v+5)
+   }
+   if(lead.x<215)marker(-235)
+   if(lead.x> -170)marker(440)
+ }
+ if(!reduced&&g.exchange?.phase==='answer'){
+   const u=(beat-g.exchange.start)/2.9
+   if(u>0&&u<1){
+     c.save();c.globalAlpha=Math.sin(Math.PI*Math.sqrt(u))
+     for(let i=0;i<19;i++){
+       c.save()
+       const a=i*1.82
+       c.translate(w*.5+Math.sin(a)*u*h*.36,h*(.59-u*.48+.26*u*u)+Math.cos(a)*u*h*.14)
+       c.rotate(u*8+a);c.fillStyle=[gold,paper,'#66eada','#ff6742'][i%4]
+       c.fillRect(-2,-6,4,12);c.restore()
+     }
+     c.restore()
+   }
+ }
  if(stick){
    c.save()
    c.beginPath();c.arc(stick.x,stick.y,44,0,Math.PI*2)
