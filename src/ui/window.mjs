@@ -87,7 +87,7 @@ export function window(ctx,{id=null,song:given=null,preview=false}={}) {
     fill(after,h('div.keepsake.cut.b.on-paper',h('h2',song.title),h('ol',song.lines.map(l=>h('li',l))),
         h('p.unsigned',preview?song.for+' will not be told who sent it.':'Whoever sent this did not sign it, and we do not know who they are either.')),
       h('div.row',h('button.ticket.red',{onclick:sing},icon('horn'),'Play it again'),
-        preview?h('button.strip',{onclick:()=>ctx.close()},'Back to the link')
+        preview?h('button.strip',{onclick:()=>ctx.close()},preview==='sample'?'Write one of your own':'Back to the link')
         :[h('button.strip',{onclick:()=>{ clean(); ctx.open('serenade',{instead:true}) }},icon('letter'),'Send one to somebody'),h('button.strip',{onclick:into},icon('drum'),'Walk these streets yourself')]))
     after.hidden=false
   }

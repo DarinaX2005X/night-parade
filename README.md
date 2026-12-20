@@ -142,7 +142,7 @@ npm ci
 node --test tests/*.mjs
 ```
 
-All 236 tests should pass in under a minute. They need no wallet, key, network or money.
+All 237 tests should pass in under a minute. They need no wallet, key, network or money.
 
 | What they cover | Where |
 |---|---|
@@ -167,6 +167,8 @@ In the running game, **Settings → Service status** shows whether payments and 
 
 ## 8. Demo
 
-[Play Night Parade](https://night-parade-zec.vercel.app/)
+[Play Night Parade](https://night-parade-zec.vercel.app/). The public page has the whole free game, a try-out that sets your own words to a tune the band knows, and the real paid serenade to listen to. Choose **Send a serenade**, then **Hear what Inez made of that line**.
+
+Buying and live AI are switched off there, because the payment wallet and the keys stay on the operator's machine. The [two real purchases](docs/PAYMENT.md#two-real-payments) and [live replies](docs/INFERENCE.md) were made on that machine, and [section 5](#5-running-the-project) turns both on in your own copy.
 
 [Rules, state and events of the game](docs/GAME.md) · [How the song works](docs/SOUND.md) · [Payments and privacy](docs/PAYMENT.md) · [AI through Overpay](docs/INFERENCE.md)

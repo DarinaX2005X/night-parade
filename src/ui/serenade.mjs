@@ -97,7 +97,8 @@ export function serenade(ctx,{order:known=null}={}) {
     if(!song) {
       fill(stand,h('h1.plate','Send the parade to somebody’s window'),
         h('p.lead','Write one line to someone real. Inez turns it into a song, the band plays it in their street, and you get a private link to send.'),
-        mini)
+        mini,shop?.sample&&h('div.offer.heard',h('p','“'+shop.sample.line+'”'),
+          h('button.strip',{onclick:()=>{ stopPlaying(); ctx.open('window',{song:shop.sample.song,preview:'sample'}) }},icon('window'),'Hear what Inez made of that line')))
       return
     }
     const sheet=notation(song), button=h('button.strip.playbutton',{onclick:()=>play(sheet,button)},icon('play'),h('span','Play it'))
@@ -120,7 +121,7 @@ export function serenade(ctx,{order:known=null}={}) {
     if(gone) return
     const changedShop=!shop||shop.ready!==next.ready||shop.ai!==next.ai
     shop=next
-    if(stage==='write'&&song&&changedShop&&!playing) write()
+    if(stage==='write'&&changedShop&&!playing) write()
     if(stage==='away'&&shop.ai) return compose()
     timer=setTimeout(visit,shop.ready&&shop.ai?60000:15000)
   }

@@ -88,3 +88,7 @@
   #np .servicepaper{padding:24px 20px} .servicerow{grid-template-columns:40px 1fr;gap:4px 13px} #np .servicerow .icon{width:38px;height:38px} .servicerow>div{grid-template-columns:minmax(0,1fr)}
   .casement{--ch:52vh;top:11vh} .sill{top:calc(63vh + 18px)} #np .envelope{top:37vh} .night{background-position:78% 50%;background-size:auto 100%} .afterwards .row{flex-direction:column}
 }
+
+/* The sheet of paper sets the width, never the longest button on it. */
+#np .letterpaper{grid-template-columns:minmax(0,1fr)}
+@media(max-width:480px){#np .letterpaper .ticket{font-size:20px;padding-inline:14px}}
