@@ -1,0 +1,109 @@
+/* Night Parade, printed matter. Inks, stocks, type and the shared pieces. */
+@font-face{font-family:Ranchers;src:url(../../art/ui-ranchers.woff2) format('woff2');font-display:swap}
+@font-face{font-family:Sansita;src:url(../../art/ui-sansita.woff2) format('woff2');font-display:swap;font-weight:400}
+@font-face{font-family:Sansita;src:url(../../art/ui-sansita-bold.woff2) format('woff2');font-display:swap;font-weight:700}
+@font-face{font-family:Sansita;src:url(../../art/ui-sansita-ext.woff2) format('woff2');font-display:swap;font-weight:400;unicode-range:U+0100-02BA,U+1E00-1E9F,U+1EF2-1EFF}
+@font-face{font-family:"Band Hand";src:url(../../art/ui-hand.woff2) format('woff2');font-display:swap}
+@font-face{font-family:"Band Hand";src:url(../../art/ui-hand-cyrillic.woff2) format('woff2');font-display:swap;unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+
+:root{
+  --ink:#101629; --night:#182542; --dusk:#304068; --petrol:#16777b; --deep:#0f4854;
+  --mint:#72e0c0; --coral:#f4523f; --brick:#b02a35; --wine:#7c1f3c; --gold:#ffb43f; --amber:#e8872f;
+  --butter:#ffe9b1; --cream:#fff3d6; --violet:#5a3fa0; --plum:#3a1f5c; --slate:#1d4248;
+
+  --shout:Ranchers,Impact,"Arial Narrow",sans-serif;
+  --say:Sansita,"Trebuchet MS",Georgia,sans-serif;
+  --hand:"Band Hand","Segoe Print",cursive;
+
+  --s1:4px; --s2:8px; --s3:12px; --s4:18px; --s5:28px; --s6:44px; --s7:68px;
+
+  /* A light thing arrives fast, a heavy one takes its time and stops hard. */
+  --light:cubic-bezier(.2,1.2,.4,1); --heavy:cubic-bezier(.6,.02,.12,1); --slip:cubic-bezier(.3,.7,.2,1);
+  --paper:url(../../art/ui-paper.png); --wear:url(../../art/ui-wear.png); --dust:url(../../art/ui-chalk.png);
+  --edge:max(16px,env(safe-area-inset-left)); --edger:max(16px,env(safe-area-inset-right));
+  --edget:max(14px,env(safe-area-inset-top)); --edgeb:max(0px,env(safe-area-inset-bottom));
+}
+
+#np,#np *{box-sizing:border-box}
+#np{position:fixed;inset:0;overflow:hidden;font:400 17px/1.42 var(--say);color:var(--cream);
+  -webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%;user-select:none;-webkit-user-select:none;touch-action:none;pointer-events:none}
+#np [hidden]{display:none!important}
+:where(#np) button, :where(#np) input, :where(#np) textarea{font:inherit;color:inherit;letter-spacing:inherit}
+:where(#np) button{background:none;border:0;padding:0;margin:0;cursor:pointer;text-align:inherit}
+:where(#np) a{color:inherit}
+#np h1,#np h2,#np h3,#np p,#np ul,#np ol,#np dl,#np dd,#np figure{margin:0;padding:0}
+#np ul,#np ol{list-style:none}
+#np h1,#np h2,#np h3{font:400 1em/1 var(--shout);text-wrap:balance}
+#np .said{user-select:text;-webkit-user-select:text}
+#np :focus{outline:none}
+#np :focus-visible{outline:3px solid var(--mint);outline-offset:4px;border-radius:3px}
+#np .on-mint :focus-visible,#np .on-paper :focus-visible{outline-color:var(--petrol)}
+#np .icon{width:1.5em;height:1.5em;display:block;flex:none}
+.sr{position:absolute!important;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+/* Cut paper. One plane of stock, one hard shadow plane to the lower right,
+   because the moon of Bellwater always hangs in the upper left. */
+.cut{position:relative;isolation:isolate;--stock:var(--butter);--lift:5px;
+  --clip:polygon(0 3px,calc(100% - 4px) 0,100% calc(100% - 4px),3px 100%)}
+.cut::before,.cut::after{content:'';position:absolute;inset:0;clip-path:var(--clip);pointer-events:none}
+.cut::before{z-index:-2;background:#0a0f20;opacity:.5;transform:translate(var(--lift),calc(var(--lift)*1.25))}
+.cut::after{z-index:-1;background:var(--stock) var(--paper);background-blend-mode:multiply}
+.cut.b{--clip:polygon(4px 0,100% 4px,calc(100% - 3px) 100%,0 calc(100% - 3px))}
+.cut.c{--clip:polygon(0 0,100% 3px,calc(100% - 5px) calc(100% - 2px),4px 100%)}
+.on-paper{color:var(--ink);--i2:var(--coral);--i3:var(--butter)}
+.coral{--stock:var(--coral);color:var(--cream)} .gold{--stock:var(--gold)} .mint{--stock:var(--mint)}
+.petrol{--stock:var(--petrol);color:var(--cream)} .night{--stock:var(--night);color:var(--cream)}
+
+/* Second plate. A title is printed twice, and the coral plate never lands
+   exactly. On the beat, and under the hand, it does. */
+.plate{position:relative;text-shadow:.045em .05em 0 var(--plate,var(--coral));transition:text-shadow .16s var(--slip)}
+
+/* The ticket: the one thing on a screen that moves you on. */
+.ticket{position:relative;isolation:isolate;display:inline-flex;align-items:center;justify-content:center;gap:.5em;min-height:56px;padding:10px 34px 11px!important;
+  color:var(--ink)!important;font:400 25px/1 var(--shout)!important;text-align:center!important;--stock:var(--gold);--i2:var(--brick);--i3:var(--gold);white-space:nowrap;
+  transition:transform .14s var(--slip)}
+.ticket::before,.ticket::after{content:'';position:absolute;inset:0;pointer-events:none;
+  -webkit-mask:radial-gradient(circle at 0 50%,#0000 8px,#000 8.6px) left/51% 100% no-repeat,radial-gradient(circle at 100% 50%,#0000 8px,#000 8.6px) right/51% 100% no-repeat;
+  mask:radial-gradient(circle at 0 50%,#0000 8px,#000 8.6px) left/51% 100% no-repeat,radial-gradient(circle at 100% 50%,#0000 8px,#000 8.6px) right/51% 100% no-repeat}
+.ticket::before{z-index:-2;background:#0a0f20;opacity:.55;transform:translate(4px,6px);transition:transform .14s var(--slip)}
+.ticket::after{z-index:-1;background:
+   repeating-linear-gradient(var(--ink) 0 4px,#0000 4px 8px) 15px 0/2px 100% no-repeat,
+   repeating-linear-gradient(var(--ink) 0 4px,#0000 4px 8px) calc(100% - 15px) 0/2px 100% no-repeat,
+   var(--paper),var(--stock);background-blend-mode:normal,normal,multiply,normal}
+.ticket.red{--stock:var(--coral);color:var(--cream)!important;--i2:var(--ink);--i3:var(--coral)}
+.ticket.pale{--stock:var(--butter);--i3:var(--butter)}
+.ticket.wide{width:100%}
+.ticket[aria-disabled=true],.ticket:disabled{--stock:#b9a98a;cursor:default}
+@media(hover:hover){.ticket:not(:disabled):not([aria-disabled=true]):hover{transform:translate(-2px,-3px)}.ticket:not(:disabled):not([aria-disabled=true]):hover::before{transform:translate(8px,11px)}}
+.ticket:not(:disabled):not([aria-disabled=true]):active{transform:translate(4px,5px)!important;transition-duration:.05s}
+.ticket:not(:disabled):not([aria-disabled=true]):active::before{transform:translate(0,1px)!important;transition-duration:.05s}
+
+/* A quiet action is a word on a strip that darkens under the hand. */
+.strip{display:inline-flex;align-items:center;gap:.5em;min-height:44px;padding:8px 14px!important;font:700 17px/1.15 var(--say)!important;position:relative;isolation:isolate}
+.strip::after{content:'';position:absolute;inset:4px 0;z-index:-1;background:currentColor;opacity:.1;clip-path:polygon(0 2px,100% 0,calc(100% - 3px) 100%,3px calc(100% - 2px));transition:opacity .14s}
+@media(hover:hover){.strip:not(:disabled):hover::after{opacity:.22}}
+.strip:active::after{opacity:.32}
+.strip[aria-pressed=true]::after,.strip[aria-checked=true]::after{opacity:1}
+.word{display:inline-flex;align-items:center;gap:.4em;min-height:44px;font:700 17px/1.2 var(--say)!important;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px;text-decoration-color:color-mix(in srgb,currentColor 45%,transparent);transition:text-decoration-color .14s}
+@media(hover:hover){.word:hover{text-decoration-color:currentColor}}
+
+/* Wax. */
+.wax{position:relative;display:grid;place-items:center;width:84px;height:84px;color:var(--cream)}
+
+.round{position:relative;isolation:isolate;display:grid!important;place-items:center;width:48px;height:48px;color:var(--ink)!important;--stock:var(--butter);--i3:var(--butter);--i2:var(--coral);transition:transform .14s var(--slip)}
+.round::before,.round::after{content:'';position:absolute;inset:2px;pointer-events:none;clip-path:polygon(12% 4%,92% 0,100% 86%,84% 100%,6% 95%,0 18%)}
+.round::before{z-index:-2;background:#0a0f20;opacity:.5;transform:translate(3px,4px);transition:transform .14s var(--slip)}
+.round::after{z-index:-1;background:var(--stock) var(--paper);background-blend-mode:multiply}
+.round .icon{width:26px;height:26px}
+@media(hover:hover){.round:hover{transform:translate(-1px,-2px)}.round:hover::before{transform:translate(6px,8px)}}
+.round:active{transform:translate(3px,4px)!important}.round:active::before{transform:none!important}
+
+kbd{font:700 13px/1 var(--say);display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 6px;color:var(--ink);background:var(--cream);clip-path:polygon(0 2px,100% 0,calc(100% - 1px) 100%,2px calc(100% - 2px))}
+@media(hover:none){#np kbd{display:none}}
+
+.field{display:block;width:100%;border:0;border-radius:0;background:transparent;font:400 28px/1.3 var(--hand)!important;color:var(--ink)!important;padding:6px 2px!important;resize:none;outline-offset:2px!important;
+  background-image:linear-gradient(color-mix(in srgb,var(--dusk) 55%,transparent),color-mix(in srgb,var(--dusk) 55%,transparent))!important;background-size:100% 2px!important;background-repeat:no-repeat!important;background-position:0 100%!important;user-select:text;-webkit-user-select:text}
+.field::placeholder{color:color-mix(in srgb,var(--dusk) 62%,transparent);opacity:1}
+
+@media(prefers-reduced-motion:reduce){#np *,#np *::before,#np *::after{animation-duration:.01ms!important;animation-delay:0s!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+#np.still *,#np.still *::before,#np.still *::after{animation-duration:.01ms!important;animation-delay:0s!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
