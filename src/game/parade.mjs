@@ -1,5 +1,6 @@
 // Feet. Mara walks, leaves a trail, and everyone else has a place along it.
 // Nobody can be lost: a person who loses sight of the parade takes the streets.
+import {round} from '../input/corners.mjs'
 import {clamp, dist, inside, settle, slide, visible, walkRoute} from './geo.mjs'
 
 const WALK = 150, HURRY = 250
@@ -9,6 +10,7 @@ for (let row = 0; row < 7; row++) for (let j = 0, n = 7 + row * 3; j < n; j++) R
 const BAND = {bass: [58, -50], brass: [58, 50], keys: [98, 0]}
 
 export function createParade({x, y, rnd, bridgeBlocks}) {
+  const bent = {x: 0, y: 0}
   const lead = {x, y, z: 0, dx: 0, dy: -1, speed: 0, stride: 0, hurry: false, mood: 'walk'}
   const crowd = [], band = []
   let u = 0, v = 0, serial = 1, still = 0, gather = false
@@ -22,8 +24,10 @@ export function createParade({x, y, rnd, bridgeBlocks}) {
   function drive(dt, ix, iy, hurry) {
     const push = Math.hypot(ix, iy)
     const pace = (hurry ? HURRY : WALK) / Math.max(1, push)
-    const gx = ix * pace, gy = iy * pace
-    const grip = dt * (push ? 900 : 1300)
+    // A turn pressed a step early or late still finds its corner.
+    round(lead.x, lead.y, ix, iy, u, v, bent)
+    const gx = bent.x * pace, gy = bent.y * pace
+    const grip = dt * (!push ? 1300 : gx * u + gy * v < 0 ? 2000 : 900)
     const f = Math.min(1, grip / (Math.hypot(gx - u, gy - v) || 1))
     u += (gx - u) * f
     v += (gy - v) * f
@@ -50,19 +54,21 @@ export function createParade({x, y, rnd, bridgeBlocks}) {
     a.speed = d / dt
     a.stride += d / step
     if (a.speed > 6) {
-      // Turn toward the walk instead of snapping to it.
-      const k = Math.min(1, dt * 11)
-      const nx = a.dx + (dx / d - a.dx) * k, ny = a.dy + (dy / d - a.dy) * k
-      const n = Math.hypot(nx, ny)
-      if (n > .05) { a.dx = nx / n; a.dy = ny / n } else { a.dx = dx / d; a.dy = dy / d }
+      turn(a, dx, dy, dt * 14)
     }
   }
   function face(a, p, dt) {
-    const d = dist(a, p) || 1, k = Math.min(1, dt * 7)
-    const nx = a.dx + ((p.x - a.x) / d - a.dx) * k, ny = a.dy + ((p.y - a.y) / d - a.dy) * k
-    const n = Math.hypot(nx, ny) || 1
-    a.dx = nx / n
-    a.dy = ny / n
+    if (dist(a, p) > 1) turn(a, p.x - a.x, p.y - a.y, dt * 7)
+  }
+  // By angle, so that a full about-turn goes round instead of staying put.
+  function turn(a, x, y, share) {
+    const from = Math.atan2(a.dx, -a.dy)
+    let gap = Math.atan2(x, -y) - from
+    if (gap > Math.PI) gap -= Math.PI * 2
+    else if (gap < -Math.PI) gap += Math.PI * 2
+    const to = from + gap * Math.min(1, share)
+    a.dx = Math.sin(to)
+    a.dy = -Math.cos(to)
   }
 
   function along(s) {

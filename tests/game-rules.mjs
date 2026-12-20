@@ -75,6 +75,15 @@ test('the introduction can be skipped and never comes back', () => {
   assert(b.state.objective.target, 'there is still somewhere to go')
 })
 
+test('an about-turn turns all the way round', () => {
+  const b = player({drum: 0, save: done}), {lead} = b.state
+  for (const [x, y] of [[0, -1], [0, 1], [0, -1], [1, 0], [-1, 0]]) {
+    b.state.lead.x = 0
+    for (let i = 0; i < 40; i++) b.game.step(1 / 60, {x, y, beat: b.beat += 1 / 32})
+    assert(lead.dx * x + lead.dy * y > .99, x + ',' + y + ' faces ' + lead.dx.toFixed(2) + ',' + lead.dy.toFixed(2))
+  }
+})
+
 test('a ring follows the street and stops at a corner', () => {
   const b = player({drum: 0, save: done})
   put(b, 0, 985)
@@ -443,6 +452,32 @@ test('nonsense from outside never breaks the night', () => {
     else if (i % 17 === 0) { game.book(pick(), pick()); game.openSet(pick()); game.buy(pick(), pick()); game.equip(pick(), pick()); game.grant(pick()); game.track(pick()) }
     const {x, y} = game.state.lead
     assert(inside(x, y), i + ': ' + x + ',' + y)
+  }
+})
+
+test('wandering and pressing everything never gets stuck', () => {
+  for (const seed of [1, 2]) {
+    const b = player({seed, frame: 1 / 30, hurry: true, drum: .8, care: .12, save: {...done, seals: 5, marks: 60, flags: {tram: true}}}), {game, state} = b
+    const rnd = random(seed * 31), stops = [...districts, ...Object.values(spots)]
+    const night = state.night
+    for (let i = 0; i < 24; i++) {
+      const to = rnd.pick(stops)
+      const there = b.walk(to, {within: 40, limit: 130})
+      assert(there || state.set, 'could not walk to ' + Math.round(to.x) + ',' + Math.round(to.y) + ' from ' + Math.round(state.lead.x) + ',' + Math.round(state.lead.y))
+      for (let k = 0; k < 5; k++) {
+        game.call()
+        if (state.talk) game.choose(rnd.pick(state.talk.options).id)
+        game.power(rnd.pick(band), b.beat)
+        b.wait(2)
+      }
+      if (state.set) assert(b.until(s => !s.set, 60), 'a set that never ends')
+      game.close()
+      for (const a of state.crowd) assert(inside(a.x, a.y) && Number.isFinite(a.z))
+      const p = game.save()
+      assert(p.marks >= 0 && p.seals >= 0)
+      assert(state.objective.target === null || state.objective.path.length, state.objective.title)
+    }
+    assert(state.night > night)
   }
 })
 

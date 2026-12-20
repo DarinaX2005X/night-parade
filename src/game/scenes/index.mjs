@@ -41,6 +41,7 @@ export function createScenes(game) {
   }
   function drop(i) {
     if (state.talk?.scene === live[i].id) game.talks.close()
+    if (live[i].id === 'lamplighter') live[i].$.hint(null)
     live.splice(i, 1)
   }
 
