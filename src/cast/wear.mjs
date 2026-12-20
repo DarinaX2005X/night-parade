@@ -232,6 +232,6 @@ export function star(c, r, o = {}) {
   c.grid(c.q(32, 8), 2, (u, v) => {
     const a = u * tau, q = Math.abs(Math.cos(a * 2)), k = r * mix(tip, 1, q ** 6)
     return v < .25 ? [Math.sin(a) * k, Math.cos(a) * k, 0] : v < .75 ? [Math.sin(a) * k * .55, Math.cos(a) * k * .55, r * .13] : [0, 0, r * .2]
-  }, {paint: o.paint, skin: o.skin, wrap: true, flip: false})
+  }, {paint: o.paint, skin: o.skin, wrap: true, flip: true})
 }
 export {sides, mass, span}

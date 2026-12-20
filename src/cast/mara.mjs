@@ -3,6 +3,7 @@ import {plan, J} from './rig.mjs'
 import {ink, head, neck, hands, mass} from './face.mjs'
 import {dye, trousers, boots, torso, bust, collar, sleeves, epaulettes, button, ribbon, skirt, belt, plume, wearHat, visor, hoop, crescent, star, onto, sides} from './wear.mjs'
 import {spring} from './act.mjs'
+import {closet} from './closet.mjs'
 import {paint, blend, ball, egg, clamp, mix, ease, add, sub, mul, unit, tau, span} from './clay.mjs'
 
 export const maraSkin = '#b2643e', curlTone = '#2c1736'
@@ -129,6 +130,7 @@ export function strap(c, s, t, o = {}) {
   const band = pts => { for (const [tone, w, l] of [[edge, 1.85, 0], [dark, 1.45, .16]]) c.tube(pts.map(p => add(p, p.n, l)), w, {nv: 30, nu: 8, flat: .2, square: 3, face: (q, p) => [p[0], .2, p[2]], paint: tone, skin: t.skin}) }
   const at = (a, v) => t.on(a, t.y0 + H * v, .3)
   band(Array.from({length: 11}, (_, i) => at(mix(Math.PI * .5, -Math.PI * .5, i / 10), mix(.9, .2, ease(0, 1, i / 10)))))
+  if (o.back === false) return
   for (const d of [1, -1]) band(Array.from({length: 11}, (_, i) => at(Math.PI - d * mix(-.5, .5, i / 10) * Math.PI, mix(.9, .2, i / 10))))
   const m = at(Math.PI, .55)
   c.at(c.pose(m[0], m[1], m[2] - .5, 0, Math.PI, 0), () => {
@@ -161,20 +163,26 @@ export function feather(c, s, root, path, size, o = {}) {
 }
 const p3 = (c, p) => { const e = c.matrix.elements; return [e[0] * p[0] + e[4] * p[1] + e[8] * p[2] + e[12], e[1] * p[0] + e[5] * p[1] + e[9] * p[2] + e[13], e[2] * p[0] + e[6] * p[1] + e[10] * p[2] + e[14]] }
 
+Object.assign(looks, closet)
+
 export function mara(c, s, id = 'mara-ferry') {
-  const bare = looks[id] || looks['mara-ferry']
+  const cut = looks[id]
+  if (!cut) throw new Error('Mara owns nothing called ' + id)
   maraHead(c, s)
-  curls(c, s)
+  curls(c, s, {crown: id === 'mara-copper-moon'})
   hands(c, s, {skin: maraSkin, size: 1.12})
-  bare(c, s)
+  cut(c, s)
   s.hold = 'drum'
-  const at = s.at('hair')
+  // What swings: the hair always, and whichever of these the look is sewn to.
+  // `tips` says which way a piece hangs when it is not the usual one.
+  const used = new Set(), tip = (bone, way) => add(s.at(bone), s.tips?.[bone] || way), hair = s.at('hair')
+  for (let i = 0; i < c.si.length; i++) if (c.sw[i] > .02) used.add(c.si[i])
   s.springs = [
-    spring(s, 'hair', [at[0], at[1] - 5, at[2] - 4], {k: 130, damp: 9, lim: .3}),
-    spring(s, 'plumeA', 'plumeB', {k: 170, damp: 8, lim: .42}), spring(s, 'plumeB', add(s.at('plumeB'), [-2, 3, -15]), {k: 80, damp: 5.5, lim: .6}),
+    spring(s, 'hair', add(hair, [0, -5, -4]), {k: 130, damp: 9, lim: .3}),
+    spring(s, 'plumeA', 'plumeB', {k: 170, damp: 8, lim: .42}), spring(s, 'plumeB', tip('plumeB', [-2, 3, -15]), {k: 80, damp: 5.5, lim: .6}),
     spring(s, 'scarfA', 'scarfB', {k: 60, damp: 6, g: 60, lim: .8}), spring(s, 'scarfB', 'scarfC', {k: 46, damp: 5, g: 70, lim: .9}),
-    spring(s, 'scarfC', add(s.at('scarfC'), [-1.4, -3, -5.5]), {k: 36, damp: 4.4, g: 70, lim: 1}),
-    spring(s, 'tailL', add(s.at('tailL'), [0, -10, -2]), {k: 90, damp: 7, lim: .7}), spring(s, 'tailR', add(s.at('tailR'), [0, -10, -2]), {k: 90, damp: 7, lim: .7})
-  ]
+    spring(s, 'scarfC', tip('scarfC', [-1.4, -3, -5.5]), {k: 36, damp: 4.4, g: 70, lim: 1}),
+    spring(s, 'tailL', tip('tailL', [0, -10, -2]), {k: 90, damp: 7, lim: .7}), spring(s, 'tailR', tip('tailR', [0, -10, -2]), {k: 90, damp: 7, lim: .7})
+  ].filter(g => used.has(g.bone))
 }
 export {looks, shako, rosette}
