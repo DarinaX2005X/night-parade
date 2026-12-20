@@ -38,7 +38,7 @@ export function skyline(seed=3,{w=190,height=54,count=8}={}) {
 
 export function createHud({act,open,project,yaw}) {
   const canvas=h('canvas',{'aria-hidden':'true'})
-  const press=verb=>({onpointerdown:e=>{ if(e.button>0) return; e.preventDefault(); act(verb) },onclick:e=>{ if(e.detail===0) act(verb) }})
+  const press=verb=>({onpointerdown:e=>{ if(e.button>0) return; e.preventDefault(); act(verb,e) },onclick:e=>{ if(e.detail===0) act(verb,e) }})
   const drumButton=h('button.drum',{'aria-label':'Hit the drum',...press('hit')},canvas)
   const drum=createDrum(canvas)
   const powers=players.map(([kind,label],i)=>({kind,
@@ -111,8 +111,7 @@ export function createHud({act,open,project,yaw}) {
 
     const p=s.profile??{}
     put(rank,'text',String(p.rank??1))
-    const lo=p.floor??0
-    const xp=typeof p.progress==='number'?p.progress:p.next?clamp((p.xp-lo)/Math.max(1,p.next-lo)):1
+    const xp=p.next?clamp((p.xp-p.from)/Math.max(1,p.next.xp-p.from)):1
     put(level,'--xp',(xp*100).toFixed(0)+'%')
     put(ticket,'aria-label',`Rank ${p.rank??1}. ${s.objective?.title??''}. Open the journal`)
     put(job,'hidden',!s.objective)

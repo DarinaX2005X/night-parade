@@ -1,0 +1,241 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1680 1200" width="1680" height="1200" role="img" aria-labelledby="title desc">
+<title>Bellwater</title>
+<defs>
+<style>
+text{fill:#ffe9b1;text-anchor:middle;font-family:Georgia,serif;font-style:italic}
+.cap{font-family:Impact,"Arial Narrow",sans-serif;font-weight:400;font-style:normal;letter-spacing:2.4px;font-size:43px}
+.type{font-family:"Arial Narrow",Arial,sans-serif;font-size:22px;font-style:normal;letter-spacing:3px;font-weight:700}
+.venue{font-size:28px}
+.sign{paint-order:stroke fill;stroke:#101629;stroke-width:9;stroke-linejoin:round}
+.gold{fill:#ffb43f}.sea{fill:#72e0c0}.paper{fill:#ffe9b1}.red{fill:#f4523f}.ink{fill:#101629}.blue{fill:#304068}.aqua{fill:#16777b}
+</style>
+<pattern id="water" width="164" height="96" patternUnits="userSpaceOnUse" patternTransform="rotate(-5)">
+ <path fill="#347b82" d="M1 5l34 -1 -25 3zM15 19l53 1 -45 1zM90 15l22 -2 -6 3zM53 52l82 -2 -72 4zM42 61l38 1 -35 1zM4 44l18 -2 -5 3zM113 87l41 -3 -2 3z"/>
+ <path fill="#0d293e" d="M0 73l44 -1 -29 4zM16 80l49 -2 -37 4zM124 29l29 3 -22 -1zM86 38l34 -2 -16 4zM74 7l9 -2 3 2z"/>
+</pattern>
+<pattern id="cross" patternUnits="userSpaceOnUse" width="8" height="8" patternTransform="rotate(23)"><path stroke="#101629" stroke-width="3" d="M2 0V8"/></pattern>
+<pattern id="brick" width="89" height="65" patternUnits="userSpaceOnUse" patternTransform="rotate(-18)">
+ <path fill="none" stroke="#182542" stroke-width="5" d="M0 1H89M1 0V65M0 38H89M56 0V38M23 38V65M64 38V65"/>
+ <path fill="#42527b" d="M6 5h37l-37 6zM60 8l20 2 -15 11zM29 44h10v15H29z"/>
+ <path fill="#ffb43f" opacity=".5" d="M6 24h4v4H6zm9 0h4v4h-4zM62 6h9v3h-9zM28 44h10v2H28z"/>
+</pattern>
+<path id="shore" d="M64 511L88 482 125 481 138 454 116 408 186 365 241 358 280 328 345 330 403 290 468 290 511 262 547 208 579 201 597 121 661 129 705 92 782 89 815 60 901 69 954 99 1035 100 1088 143 1155 126 1261 151 1330 212 1393 214 1436 241 1464 318 1532 358 1563 432 1522 454 1470 448 1443 484 1388 481 1359 518 1274 509 1258 536 1189 511 1161 480 1077 530 1015 518 963 544 870 529 783 547 730 535 688 545 636 524 569 541 519 528 465 560 394 554 395 578 281 603 250 575 211 584 183 565 123 583Z
+ M98 792L115 752 182 751 198 715 254 721 277 679 309 682 341 654 452 663 503 629 608 640 647 627 684 634 727 609 803 607 856 617 891 610 1017 613 1059 640 1142 618 1175 671 1141 726 1153 773 1092 811 1107 860 1164 907 1116 954 1147 1002 1043 1083 992 1087 946 1132 854 1124 824 1145 740 1109 696 1113 662 1071 583 1060 546 1020 499 1030 416 998 360 1019 314 982 247 987 209 946 144 940 121 901 152 886Z
+ M1223 646 L1294 628 1321 575 1381 589 1433 558 1499 568 1531 616 1573 617 1606 697 1570 727 1614 749 1588 806 1529 819 1474 880 1400 887 1375 858 1328 861 1301 816 1254 828 1214 753 1242 725Z"/>
+<g id="star"><path d="M0 -27L4 -4 18 0 4 4 0 26 -3 4 -17 0 -3 -4Z"/></g>
+<g id="light">
+ <path d="M-12 0h5v9h-5zM-5 0h5v9h-5zM2 0h5v9H2zM9 0h5v9H9z"/>
+</g>
+<g id="homes">
+ <path class="ink" d="M-59 0l2 -31 13 -16 22 7 12 -23 28 6 7 21 10 -9 22 10 5 29 -69 15Z"/>
+ <path class="aqua" d="M-56 -28l12 -14 8 12 2 27 -20 -1Z"/>
+ <path class="blue" d="M-32 -31l14 -2 -1 30 -11 2zM-13 -39l14 -19 8 18 2 37 -23 4zM23 -24l10 -16 9 11 4 21 -21 5z"/>
+ <path fill="#b25d4f" d="M-56 -30l12 -14 20 7 -13 3 -7 -7zM-16 -40l15 -21 18 5 6 16 -13 -1 -9 -15zM22 -25l11 -18 21 9 -13 2 -8 -7z"/>
+ <use href="#light" class="gold" transform="translate(-1 -32) scale(.6 .93)"/>
+ <use href="#light" class="paper" transform="translate(-1 -15) scale(.6 .8)"/>
+ <use href="#light" class="gold" transform="translate(-45 -24) scale(.55 .8)"/>
+ <use href="#light" class="paper" transform="translate(34 -24) scale(.57 .8)"/>
+</g>
+<g id="pine"><path class="ink" d="M0 0L2 -29 13 -23 8 -42 12 -40 2 -83 -12 -37 -6 -41 -16 -17 -4 -23 -3 0Z"/><path fill="#339892" d="M0 -77l-10 33 7 -5 -10 26 7 -4 4 -19Z"/></g>
+<g id="trees"><use href="#pine" x="-20" transform="scale(.8)"/><use href="#pine" x="3" y="-4"/><use href="#pine" x="35" y="-4" transform="scale(.6)"/></g>
+<g id="ship">
+ <path class="ink" d="M-38 -16L-12 -17 -13 -31 9 -31 13 -17 41 -19 28 -1 -25 0Z"/>
+ <path class="paper" d="M-37 -17L40 -19 37 -14 -31 -12ZM-10 -28h16l3 10h-19Z"/>
+ <path class="red" d="M-29 -6l59 -3 -4 6 -48 1zM-4 -39h6v12h-6Z"/>
+ <path class="sea" d="M-67 2L57 -1 15 4 -27 6ZM-31 9l51 -2 -24 5Z"/>
+</g>
+<g id="gull"><path fill="#ffe9b1" d="M-28 -8Q-8 -10 0 1Q6 -12 28 -14Q6 -7 1 8Q-7 -3 -28 -8"/></g>
+<g id="node"><circle r="12" class="ink"/><circle r="8" class="paper"/><circle r="4" class="ink"/></g>
+<path id="ring" d="M281 475L288 475 389 370 444 352 462 350 502 303 581 272 666 243M794 240L974 227 985 180 1145 168 1140 241 1395 274 1366 396 1281 374M1366 396L1410 398 1440 522 1495 754 1433 740 1342 807 1209 862 1147 940 1069 951 1026 1005 984 1012M756 1019L604 953 588 894 503 911 455 890 326 917 304 848 345 863M288 475L288 728 288 838 304 848M288 475L300 475M779 240L794 240M1281 374L1263 379M1433 740L1399 741M913 1020L890 1020M367 857L345 863"/>
+<path id="spokes" d="M681 503L615 497 530 496 525 431 418 477 354 469 300 475M681 463L645 393 638 322 683 281 715 255 794 240M944 503L995 494 1099 489 1087 421 1192 458 1192 407 1231 391 1263 379M944 650L1022 645 1173 691 1167 751 1303 742 1399 741M818 767L818 812 935 834 989 885 984 1012 913 1020M681 650L583 652 498 665 504 723 502 805 418 829 367 857M681 463V503H751M818 759V767"/>
+<path id="shorts" d="M615 497L603 448 580 440 567 408 525 431M418 477L412 432 368 431 354 469M645 393L619 387 625 301 666 243 779 240M625 301L715 255M1087 421L1077 371 1069 304 1140 312 1218 334 1231 391M995 494L994 364 1077 371M1173 691L1301 699 1303 742M1022 645L1054 732 1167 751M818 812L785 900 778 950 746 957 756 1019 890 1020M785 900L989 885M583 652L572 731 609 810 502 805M572 731L504 723M368 431L444 352M581 272L572 336 625 301M1069 304L1058 233 974 227M1140 241L1140 312M1192 458L1343 476 1339 524 1323 695 1301 699M1339 524L1440 522M1167 751L1132 834 1209 862M989 885L1111 873 1132 834M609 810L673 929 588 894M455 890L498 862 502 805M418 477L418 693 418 829M418 693L367 708 363 737 288 728"/>
+<path id="gig" d="M818 759V650H751V503H944V650H818M751 650H681V721H944V650"/>
+</defs>
+<!-- The estuary • ink, then three overprinted seawalls -->
+<path class="ink" d="M0 0H1680V1200H0Z"/>
+<path fill="#12465a" d="M0 417L521 216 624 0H1226L1680 306V1200H0Z"/>
+<path fill="url(#water)" opacity=".76" d="M0 417L521 216 624 0H1226L1680 306V1200H0Z"/>
+<g stroke-linejoin="round">
+ <use href="#shore" class="aqua" stroke="#16777b" stroke-width="54"/>
+ <use href="#shore" class="ink" stroke="#72e0c0" stroke-width="24" opacity=".45" transform="translate(3 2)"/>
+ <use href="#shore" class="ink" stroke="#0e273c" stroke-width="20" transform="translate(0 9)"/>
+ <use href="#shore" fill="#233357" stroke="#92dcbe" stroke-width="3"/>
+ <use href="#shore" fill="url(#brick)" stroke="#101629" stroke-width="10" opacity=".54"/>
+</g>
+<path fill="none" stroke="#288484" stroke-width="13" d="M498 333L616 161 813 100 982 128 1082 177 975 172 844 127 665 168 581 252 577 283M654 965L809 862 892 875 848 936 705 1003Z M757 995L911 907 963 944 896 1034 962 1085 1106 973"/>
+<path fill="url(#cross)" d="M429 337L601 192 711 130 615 364 562 413 413 435Z M942 126L1065 174 1158 164 1111 276 961 229Z M512 776L544 977 684 1032 759 837 731 813Z"/>
+<!-- rails and salt beds -->
+<g fill="none" stroke="#101629">
+ <defs><path id="track" d="M1014 150C1143 131 1102 302 1349 264C1460 245 1411 370 1520 404"/></defs><use href="#track" stroke-width="15"/>
+ <use href="#track" stroke-width="9" stroke="#8b8492"/><use href="#track" stroke-width="6" stroke="#101629"/>
+ <use href="#track" stroke-width="16" stroke="#101629" stroke-dasharray="3 9"/>
+</g>
+<g fill="#286377" stroke="#608c96" stroke-width="2">
+ <path d="M978 997l59 -63 39 13 -59 60Z M1010 1019l-51 -11 -33 29 39 19Z M1086 951l18 23 -39 44 -33 -8Z M700 913l74 -47 18 11 -50 55ZM829 873l41 26 -45 24 -22 -28Z M882 840l-35 24 43 21 42 -21Z"/>
+</g>
+<!-- Concrete bridges and timber piers -->
+<g stroke="#101629" stroke-width="26">
+ <path id="decks" d="M288 583V700M418 540V695 M1440 522L1465 624 M1173 691L1301 699 M1167 751L1303 742 M1209 862L1342 807 M1132 834L1209 862 M1339 524L1323 695 M751 496V643"/>
+ <use href="#decks" stroke="#725557" stroke-width="16"/><use href="#decks" stroke="#924f44" stroke-width="21" stroke-dasharray="4 9"/>
+ <path d="M914 501V642H974V501Z" class="blue" stroke-width="8"/>
+ <path d="M914 527V618M974 527V618" stroke-width="9" stroke="#ffb43f" stroke-dasharray="7 7"/>
+ <path stroke="none" class="ink" d="M1466 786l88 98 9 -9 -83 -95zM1445 836l65 66 13 -8 -67 -70Z M197 886L63 922 70 932 208 899z M206 910L96 951 113 958 220 921Z"/>
+</g>
+<!-- The outer walk, radials and short cuts -->
+<g stroke-linejoin="bevel" fill="none">
+ <g stroke="#101629" stroke-width="15"><use href="#ring"/><use href="#spokes"/></g>
+ <g stroke="#ffe9b1" stroke-width="6"><use href="#ring"/><use href="#spokes"/></g>
+ <use href="#shorts" stroke="#101629" stroke-width="10"/>
+ <use href="#shorts" stroke="#72e0c0" stroke-width="5" stroke-dasharray="8 6"/>
+ <use href="#gig" stroke="#101629" stroke-width="20"/>
+ <use href="#gig" stroke="#ffe9b1" stroke-width="10"/>
+</g>
+<use href="#node" x="444" y="352"/><use href="#node" x="615" y="497"/><use href="#node" x="645" y="393"/>
+<use href="#node" x="1087" y="421"/><use href="#node" x="1192" y="458"/><use href="#node" x="1410" y="398"/>
+<use href="#node" x="1342" y="807"/><use href="#node" x="1167" y="751"/><use href="#node" x="1209" y="862"/>
+<use href="#node" x="572" y="731"/><use href="#node" x="418" y="477"/><use href="#node" x="418" y="693"/>
+<use href="#node" x="588" y="894"/>
+<!-- Working streets -->
+<use href="#trees" transform="translate(159 444) scale(.72)"/><use href="#homes" transform="translate(474 515) scale(.56)"/>
+<use href="#trees" x="597" y="239"/><use href="#trees" x="666" y="201"/>
+<use href="#trees" x="956" y="183"/>
+<use href="#trees" x="901" y="172"/><use href="#trees" transform="translate(1022 279) scale(.62)"/><use href="#trees" transform="translate(975 437) scale(.72)"/>
+<use href="#homes" transform="translate(1205 236) scale(-.7 .7)"/>
+<path d="M1451 424L1452 397 1476 376 1515 398 1520 427 1483 435Z" class="ink"/>
+<use href="#light" x="1487" y="411" class="gold"/><path class="red" d="M1450 399L1476 374 1517 398 1477 383Z"/>
+
+<use href="#trees" transform="translate(1051 848) scale(.66)"/><use href="#homes" transform="translate(598 1020) scale(-.63 .63)"/>
+<use href="#trees" transform="translate(194 850) scale(.84)"/>
+
+<use href="#homes" transform="translate(755 709) scale(.72)"/><use href="#homes" transform="translate(887 706) scale(-.63 .63)"/>
+<!-- Spindle • timber wheel house, rope stretched along west wharf -->
+<g transform="translate(288 475)">
+ <path d="M-151 -21L-63 -76 45 -64 85 -16 57 -4 -127 -1Z" class="ink"/>
+ <path d="M-148 -24L-64 -75 -25 -62 -113 -16Z" fill="#bc5f47"/>
+ <path d="M-140 -24L-61 -70 -126 -23Z" class="gold"/>
+ <path fill="#16777b" d="M-145 -20L-111 -15 -111 -3 -144 -3Z M-104 -19L-59 -43 -64 -35 -102 -10Z"/>
+ <use href="#light" transform="translate(-128 -14) scale(.95 .9)" class="paper"/>
+ <circle cx="-8" cy="-65" r="55" class="ink" stroke="#ffb43f" stroke-width="4"/>
+ <circle cx="-8" cy="-65" r="45" class="red" stroke="#ffb43f" stroke-width="6"/>
+ <g transform="translate(-8 -65)" stroke="#101629" stroke-width="7"><path id="spoke" d="M0 -47V47M-47 0H47"/><use href="#spoke" transform="rotate(30)"/><use href="#spoke" transform="rotate(60)"/><circle r="13" class="paper"/></g>
+ <path class="ink" d="M-32 -1L-13 -68 -5 -69 13 -4Z M16 -34L26 -145 50 -150 64 -30Z"/>
+ <path class="aqua" d="M20 -16L28 -142 38 -147 34 -7Z"/>
+ <path d="M11 -140L39 -176 64 -150Z" class="gold"/>
+ <path d="M38 -175L64 -150 37 -147Z" class="red"/>
+ <use href="#light" transform="translate(38 -130) scale(.8 1.4)" class="paper"/>
+ <path d="M45 -132Q80 -73 142 -117M49 -118Q82 -65 127 -95" fill="none" stroke="#ffcf6b" stroke-width="2"/>
+ <path d="M61 -104L75 -96 67 -79Z M105 -103L123 -109 120 -97Z" class="red"/>
+</g>
+<!-- Skylight • faceted greenhouse with roof walk -->
+<g transform="translate(794 229) scale(.93)">
+ <path class="ink" d="M-116 -22L-94 -67 -61 -58Q-58 -131 -3 -136Q58 -128 62 -63L93 -74 119 -25 90 -3 -86 0Z"/>
+ <path class="aqua" d="M-101 -27L-90 -63 -64 -55 -67 -13Z M101 -22L92 -66 64 -56 68 -11Z"/>
+ <path fill="#67c9aa" d="M-55 -61Q-51 -123 -3 -130Q45 -122 54 -65L-10 -48Z"/>
+ <path class="gold" d="M-55 -57L-6 -45 52 -58 50 -20 -6 -9 -55 -21Z"/>
+ <path d="M-40 -60L-31 -99 -4 -131 -17 -96 -22 -54 -9 -50 -4 -128 14 -87 19 -55 33 -60 28 -88 -4 -130 40 -89 53 -64 -6 -48Z M-3 -46L54 -59 53 -26 -3 -10Z" class="aqua"/>
+ <path stroke="#101629" fill="none" stroke-width="5" d="M-55 -82L-3 -71 53 -83M-38 -110L-5 -105 31 -111M-45 -60V-16 M-28 -55V-13M-8 -52V-8M12 -53V-10M31 -58V-13M45 -58V-15 M-70 -55V-8M70 -54V-10"/>
+ <path d="M-94 -57L-74 -51 -84 -28Z M-51 -81L-36 -106 -19 -104 -36 -98Z M-17 -125L-2 -130 -25 -111Z M8 -44L43 -53 8 -39Z M65 -57L91 -68 93 -60Z" class="paper"/>
+ <use href="#light" transform="translate(-88 -33) scale(.9)" class="gold"/>
+ <use href="#light" transform="translate(85 -34) scale(.92)" class="gold"/>
+ <path d="M-13 -132L-13 -151 -2 -161 11 -150 11 -132Z" class="ink"/>
+ <use href="#light" class="paper" transform="translate(-2 -148) scale(.62 1.26)"/>
+ <path class="red" d="M-1 -158L-1 -178 50 -168 3 -165 3 -157Z"/>
+</g>
+<!-- Bay Nine • freight shed, signal mast and shunter -->
+<g transform="translate(1271 374)">
+ <path class="ink" d="M-137 -46L-134 -93 -86 -123 -82 -99 -31 -127 -28 -104 17 -130 17 -96 43 -101 73 -45 68 -5 -53 -8Z"/>
+ <path class="red" d="M-137 -93L-88 -121 -87 -96 -119 -79Z M-84 -93L-34 -123 -33 -101 -67 -85Z M-29 -99L14 -127 14 -109 -11 -89Z"/>
+ <g fill="#ffb43f"><use href="#light" x="-100" y="-79"/><use href="#light" x="-50" y="-81"/><use href="#light" x="2" y="-83"/></g>
+ <path class="ink" d="M-80 -43L-53 -72 15 -51 23 -69 82 -54 114 -31 112 -10 88 -3 16 -7 -80 -24Z"/>
+ <path class="aqua" d="M-72 -51L-54 -67 16 -47 14 -24 -72 -39Z M26 -63L84 -51 83 -20 25 -27Z"/>
+ <path class="red" d="M-74 -36L110 -12 91 -5 -74 -28Z M85 -50L108 -30 107 -16 85 -19Z"/>
+ <use href="#light" transform="translate(-49 -56) rotate(10) scale(1.2)" class="paper"/>
+<use href="#light" transform="translate(-11 -49) rotate(10) scale(1.2)" class="paper"/>
+<path d="M36 -54L74 -46 74 -32 36 -39Z" class="gold"/>
+ <path class="ink" d="M81 -49L77 -88 91 -88 89 -39Z M40 -47L40 -166 46 -166 46 -46Z"/>
+ <path class="red" d="M34 -165L98 -137 86 -126 34 -152Z"/>
+ <path class="paper" d="M68 -149L77 -145 72 -133 63 -138Z"/>
+ <circle cx="43" cy="-158" r="7" class="gold"/>
+ <circle cx="97" cy="-26" r="5" class="paper"/>
+ <path fill="#83bfba" d="M81 -96Q103 -108 73 -118Q105 -122 98 -157Q121 -129 99 -117Q114 -99 81 -96"/>
+ <text x="-110" y="-44" style="font:32px Impact,sans-serif">9</text>
+</g>
+<!-- Chain Pier • mooring chains and striped channel light -->
+<g transform="translate(1417 740)">
+ <path class="ink" d="M-100 -1L40 -37 160 -33 154 -24 84 -22 86 -4 80 -3 74 -21 49 -18 46 0 40 -1 40 -16 -69 5Z"/>
+ <path class="gold" d="M-56 -12L72 -39 160 -33 158 -29 59 -29Z"/>
+ <path class="ink" d="M-52 -13L-28 -129 -40 -133 -41 -143 -24 -142 -24 -166 -34 -165 -6 -190 22 -164 12 -165 14 -143 31 -143 31 -134 18 -130 36 -28Z"/>
+ <path class="paper" d="M-42 -14L-25 -127 1 -128 4 -23Z"/>
+ <path class="red" d="M-28 -112L0 -94 1 -69 -33 -88Z M-36 -67L4 -46 4 -23 -39 -44Z M-32 -135H23L14 -130Z M-27 -166L-5 -187 15 -166Z"/>
+ <path class="gold" d="M-19 -162L7 -160 6 -142 -18 -142Z"/>
+ <path class="paper" d="M-13 -161H-4V-141H-13Z"/>
+ <path fill="#ffe9b1" opacity=".45" d="M17 -158L211 -193 207 -127 17 -146Z"/>
+ <path fill="none" stroke="#101629" stroke-width="4" d="M-27 -116L-103 -5M13 -108L93 -23 M46 -34Q62 5 87 -50Q105 -6 132 -47"/>
+ <use href="#ship" transform="translate(161 128) scale(1.12)"/>
+ <use href="#gull" transform="translate(46 -188) scale(.75)"/>
+ <use href="#gull" transform="translate(87 -174) scale(.5)"/>
+</g>
+<!-- Brine Organ • salt settling works and wind pipes -->
+<g transform="translate(903 1020)">
+ <path class="ink" d="M-147 -10L-65 -54 -48 -50 -50 -111 -29 -115 -27 -161 -4 -169 1 -109 10 -139 30 -146 35 -99 56 -103 63 -66 83 -74 93 -30 137 -13 -8 3Z"/>
+ <path fill="#16777b" d="M-139 -11L-69 -45 -55 -36 -21 -40 12 -47 69 -36 122 -16 -6 -3Z"/>
+ <path class="sea" d="M-139 -11L-68 -47 -88 -24 -66 -25 -105 -17Z M22 -23L48 -31 102 -18 66 -19 32 -12Z"/>
+ <path class="gold" d="M-44 -106L-31 -109 -30 -28 -41 -31Z M-22 -154L-8 -158 -4 -24 -17 -25Z M9 -130L23 -138 25 -34 9 -29Z M40 -94L50 -98 54 -38 41 -41Z M68 -64L80 -67 86 -30 73 -36Z"/>
+ <path class="red" d="M-20 -109L-7 -116 -5 -69 -19 -60Z M9 -116L24 -124 24 -83 9 -75Z M40 -81L51 -86 52 -68 41 -60Z"/>
+ <path d="M-60 -79L-23 -95 67 -91 M-75 -63L-22 -84 78 -81" fill="none" stroke="#101629" stroke-width="3"/>
+ <path class="paper" d="M-21 -153L-15 -155 -15 -115 -20 -122Z M10 -132L14 -134 16 -92 10 -98Z M-116 -24L-68 -47 -78 -37Z M-93 -6L-1 -13 -8 -9Z M-66 -8L-15 -3 -5 -6Z"/>
+ <use href="#star" x="-38" y="-130" class="paper" transform="scale(.8) translate(-27 -19)"/>
+</g>
+<!-- Cloth Hall • painted tile and scalloped awnings -->
+<g transform="translate(355 867)">
+ <path class="ink" d="M-124 -71L-76 -108 29 -124 96 -106 122 -64 113 -23 9 0 -120 -14Z"/>
+ <path class="aqua" d="M-117 -71L-73 -100 22 -119 -12 -82 -10 -14 -113 -23Z M27 -116L93 -102 112 -62 62 -69Z"/>
+ <path class="gold" d="M-117 -71L-17 -87 24 -119 -8 -78Z M-5 -76L23 -107 58 -71 57 -30 3 -22Z"/>
+ <path class="ink" d="M4 -14L4 -53Q19 -86 43 -59L50 -14Z"/>
+ <use href="#light" transform="translate(-88 -65) scale(1.4)" class="gold"/>
+ <use href="#light" transform="translate(-42 -68) scale(1.4)" class="gold"/>
+ <path class="red" d="M-112 -53L-18 -55 -5 -23Q-11 -11 -23 -21Q-33 -12 -43 -21Q-53 -12 -63 -22Q-73 -12 -84 -23Q-94 -14 -106 -24Q-122 -16 -128 -28Z M56 -66L109 -70 135 -40Q128 -25 113 -35Q106 -24 93 -31Q84 -23 71 -31Q58 -22 53 -31Z"/>
+ <path class="paper" d="M-97 -53L-84 -53 -85 -22Q-98 -14 -106 -24Z M-68 -54L-56 -54 -43 -21Q-53 -12 -63 -22Z M-33 -55L-18 -55 -5 -23Q-11 -11 -23 -21Z M65 -66L80 -68 93 -31Q82 -21 71 -31Z M97 -69L109 -70 135 -40Q128 -25 113 -35Z"/>
+ <path class="ink" d="M-21 -103V-135H-18V-102M85 -101V-148H88V-100"/>
+ <path class="red" d="M-21 -136L-53 -130 -21 -121Z M86 -149L50 -144 86 -132Z"/>
+ <path fill="none" stroke="#ffc468" stroke-width="2" d="M-21 -120Q23 -99 86 -128"/>
+</g>
+<!-- Moon Shell • the stage above the two crossings -->
+<g transform="translate(818 503)">
+ <path class="ink" d="M-95 -12L-119 -59 -96 -75 -82 -99 -67 -99 -44 -117 -25 -117 -8 -132 18 -128 29 -117 53 -113 66 -96 87 -89 94 -72 115 -60 90 -10Z"/>
+ <path class="red" d="M-87 -17L-110 -58 -87 -68 -66 -44 -86 -82 -70 -94 -59 -92 -36 -57 -53 -103 -29 -111 -12 -67 -18 -118 0 -126 21 -117 14 -67 33 -110 54 -102 36 -56 66 -93 82 -79 64 -44 88 -66 106 -54 86 -16Z"/>
+ <path class="gold" d="M-86 -17L-109 -58 -81 -39 -63 -22 -84 -82 -40 -39 -53 -101 -15 -48 -17 -118 9 -55 33 -109 27 -46 66 -93 50 -27 88 -66 74 -17Z"/>
+ <path class="ink" d="M-70 -10Q0 -117 70 -10Z"/>
+ <path class="paper" d="M14 -58A25 25 0 1 0 28 -33Q2 -31 14 -58Z"/>
+ <path class="gold" d="M-97 -18L97 -18 84 -9 -76 -6Z"/>
+ <use href="#light" transform="translate(0 -15) scale(2.15 .75)" class="paper"/>
+ <use href="#star" x="-85" y="-115" class="paper"/>
+ <use href="#star" x="92" y="-106" class="paper"/>
+</g>
+<path d="M805 759L818 746 831 759 818 772Z" class="paper" stroke="#101629" stroke-width="4"/>
+<use href="#ship" transform="translate(162 641) scale(-1 1)"/>
+<use href="#ship" transform="translate(847 592) scale(.72)"/>
+
+<use href="#ship" transform="translate(1271 94) scale(-.82 .82)"/>
+<use href="#ship" transform="translate(494 1125) scale(-1.2 1.2)"/>
+<use href="#gull" transform="translate(245 1077)"/>
+<use href="#gull" transform="translate(284 1103) scale(.6)"/>
+<use href="#gull" transform="translate(369 1089) scale(.7)"/>
+<use href="#gull" transform="translate(1110 92) scale(.72)"/>
+<use href="#gull" transform="translate(1149 70) scale(.54)"/>
+<g transform="translate(1531 149)">
+ <circle r="55" fill="none" stroke="#4eb4a5" stroke-width="2"/>
+ <path class="sea" d="M0 -63L13 -11 82 0 12 9 0 87 -13 11 -83 0 -12 -10Z"/>
+ <path class="paper" d="M0 -68L18 2 0 39 -18 2Z"/>
+ <path class="red" d="M0 -68L18 2 0 -9Z"/>
+ <path class="ink" d="M0 -9L0 39 -18 2Z"/>
+ 
+</g>
+<defs>
+ <pattern id="paper-fiber" patternUnits="userSpaceOnUse" width="73" height="52" patternTransform="rotate(-11)">
+   <path fill="none" stroke="#ffe9b1" stroke-width="1" stroke-linecap="round" stroke-dasharray="1 7 3 11 .2 14 .8 3 .2 7 .3 14" d="M0 1H73 M64 6H2 M3 13H73 M52 17H0 M7 20H65 M71 24H8 M4 33H69 M65 40H0 M8 43H73 M72 50H0"/>
+   <path fill="none" stroke="#071027" stroke-width="1.3" stroke-dasharray="1.5 9 1 4 3 10 5 7 .8 2 .5 9" d="M9 2H73 M51 8H0 M0 12H59 M47 16H0 M0 21H73 M72 29H0 M7 35H64 M64 39H0 M6 46H69 M71 51H1"/>
+ </pattern>
+</defs>
+<path d="M0 0H1680V1200H0Z" fill="url(#paper-fiber)" opacity=".11"/>
+</svg>

@@ -25,6 +25,7 @@ export function createServer({base='/api/',wait=30000}={}) {
     compose:ask=>post('compose',ask,{key:true,timeout:90000}),
     withdraw:order=>post('withdraw',{order},{key:true}),
     song:id=>post('song',{id},{timeout:12000}),
+    health:()=>post('health',{},{timeout:9000}),
     talk:ask=>post('talk',ask,{key:true,timeout:9000})
   }
 }

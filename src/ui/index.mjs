@@ -18,7 +18,7 @@ const sheets={
   title:()=>import('./title.mjs'), pause:()=>import('./settings.mjs'), settings:()=>import('./settings.mjs'),
   journal:()=>import('./journal.mjs'), map:()=>import('./map.mjs'), wardrobe:()=>import('./wardrobe.mjs'),
   booking:()=>import('./booking.mjs'), lineup:()=>import('./booking.mjs'), bow:()=>import('./booking.mjs'),
-  serenade:()=>import('./serenade.mjs'), order:()=>import('./order.mjs'), orders:()=>import('./order.mjs'),
+  serenade:()=>import('./serenade.mjs'), order:()=>import('./order.mjs'), orders:()=>import('./order.mjs'), service:()=>import('./order.mjs'),
   window:()=>import('./window.mjs'), trouble:()=>import('./settings.mjs')
 }
 const shots={title:'title',wardrobe:'wardrobe',window:'serenade'}
@@ -30,20 +30,21 @@ export function mount(root,{game=null,world=null,cast=null,sound=null,server=cre
 
   const project=(x,y,z)=>world?.project?.(x,y,z)??null
   const street=()=>!current&&!state?.talk
-  const beatNow=()=>(sound?.beat?.()??frame.beat)-settings.nudge/1000*112/60
+  // The sound module knows which beat was in the player's ears at that moment.
+  const beatNow=e=>(e?.timeStamp&&sound?.beatAt?.(e.timeStamp)||sound?.beat?.()||frame.beat)-settings.nudge/1000*112/60
 
-  function act(verb) {
+  function act(verb,e) {
     if(current) return
     if(verb==='hit') {
       if(state?.talk||!game) return
-      const r=game.hit(beatNow())
+      const r=game.hit(beatNow(e))
       if(r) hud.hit(r.quality,r.tier)
-      sound?.drum?.(r)
+      sound?.hit?.({...r,stamp:e?.timeStamp})
       if(navigator.vibrate&&settings.buzz&&r?.quality==='perfect') navigator.vibrate(9)
       tally.hits++
     } else if(verb==='call') game?.call()
     else {
-      const r=game?.power(verb,beatNow())
+      const r=game?.power(verb,beatNow(e))
       r?.ok===false?hud.refuse(verb):hud.flash(verb)
     }
   }
@@ -70,7 +71,7 @@ export function mount(root,{game=null,world=null,cast=null,sound=null,server=cre
         else if(name==='call') game?.call()
         return
       }
-      if(['hit','call','bass','brass','keys'].includes(name)) act(name)
+      if(['hit','call','bass','brass','keys'].includes(name)) act(name,e)
       else if(name==='left'||name==='right') world?.orbit?.(name==='left'?-Math.PI/8:Math.PI/8)
       else open(name)
     }
