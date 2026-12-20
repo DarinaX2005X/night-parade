@@ -25,7 +25,7 @@ export function createPost(renderer) {
       c*=1.-.34*smoothstep(.18,1.15,v); c*=lift;
       c=curve(c);
       float l=dot(c,vec3(.25,.6,.15));
-      c=mix(vec3(l),c,1.10); c+=vec3(.010,.006,.028)*(1.-l)*(1.-l); c=mix(c,c*tint,.5);
+      c=mix(vec3(l),c,1.20); c+=vec3(.010,.006,.028)*(1.-l)*(1.-l); c=mix(c,c*tint,.5);
       c*=dim;
       if(iris<1.){ float d=length(q); c*=smoothstep(iris*1.2+.012,iris*1.2,d); }
       c=mix(c*12.92,1.055*pow(max(c,0.),vec3(1./2.4))-.055,step(.0031308,c));

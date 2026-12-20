@@ -32,7 +32,7 @@ const build={
       for(let t=0;t<T;t++) for(let m=0;m<M;m++) {
         const q=(u,v)=>{ const a=a0+(a1-a0)*u, g=bulge(u); return at(a,v,g*.055*(1-v)) }
         const A=q(m/M,t/T*.96),b=q((m+1)/M,t/T*.96),C=q((m+1)/M,(t+1)/T*.96),E=q(m/M,(t+1)/T*.96)
-        f.act(s,FX.lamp,t/T*.3).ink(mix(c,'#5a1f4e',.10+t/T*.62),.42,.62*(1-t/T*.6)).flat(A,b,C,E).still()
+        f.act(s,FX.lamp,t/T*.3).ink(mix(c,'#4a1848',t/T*.66),.5,.95*(1-t/T*.6)).flat(A,b,C,E).still()
         const o=(v)=>[v[0]*1.04,B+(v[1]-B)*1.04,v[2]-9]
         f.ink(mix(key.roof[2],'#16777b',.5),.4).flat(o(A),o(E),o(C),o(b))
       }

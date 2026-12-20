@@ -6,25 +6,36 @@ import {districts,districtAt} from '../districts.mjs'
 
 const tau=Math.PI*2, turn=a=>((a+Math.PI)%tau+tau)%tau-Math.PI
 const ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2
-const boxes=houses.map(h=>{ const s=Math.abs(Math.sin(h.side))>.5, x=h.x-Math.sin(h.side)*h.d/2,y=h.y-Math.cos(h.side)*h.d/2,a=(s?h.d:h.w)/2+9,b=(s?h.w:h.d)/2+9; return [x-a,y-b,x+a,y+b] })
+const boxes=houses.map(h=>{ const s=Math.abs(Math.sin(h.side))>.5, x=h.x-Math.sin(h.side)*h.d/2,y=h.y-Math.cos(h.side)*h.d/2,a=(s?h.d:h.w)/2+40,b=(s?h.w:h.d)/2+40; return [x-a,y-b,x+a,y+b,h.h+46] })
 
 export function createLens() {
   const camera=new T.PerspectiveCamera(36,1.6,9,9000)
-  let yaw=0, manual=0, aspect=1.6, shot=null, from=null, since=9, span=1.4, crowd=0, near=boxes, scan=0
+  let yaw=0, manual=0, back=false, view={yaw:0,pitch:0,zoom:.3}, zoom=.3, pitch=0, auto=true, reach=0, lift=0, lean=.165, aspect=1.6, shot=null, from=null, since=9, span=1.4, crowd=0, near=boxes, scan=0
   const now={p:new T.Vector3(0,110,2000),l:new T.Vector3(0,70,1600),fov:36}, focus=new T.Vector3(), speed=new T.Vector3(), seen=new T.Vector3(1e9,0,0)
   const goal={p:new T.Vector3(),l:new T.Vector3(),fov:36}
-  const inside=(x,y)=>near.some(b=>x>b[0]&&x<b[2]&&y>b[1]&&y<b[3])
+  const inside=(x,y,z)=>near.some(b=>z<b[4]&&x>b[0]&&x<b[2]&&y>b[1]&&y<b[3])
+  // Close, street and high are one curve. At the near end she is 38 per cent
+  // of the frame, at the far end 18, and the lens climbs as it backs away. It
+  // stands off her right shoulder, so she keeps to one side of the picture and
+  // the street opens on the other.
   function follow(o,state,dt) {
-    const L=state.lead, n=crowd
-    const tall=Math.max(0,Math.min(1,1.15/aspect-.35)) // portrait steps back a little
-    let dist=322+n*150+tall*120, high=86+n*178+tall*20, side=34+n*8
-    const fx=Math.sin(yaw),fy=-Math.cos(yaw)
-    const place=d=>[focus.x-fx*d-fy*side*(d/330),focus.z-fy*d+fx*side*(d/330)]
-    let free=dist
-    for(let d=90;d<=dist;d+=24) { const [x,y]=place(d); if(inside(x,y)) { free=Math.max(150,d-26); break } }
-    if(free<dist) { high+=(dist-free)*.42; dist=free }
-    const [x,y]=place(dist)
-    o.p.set(x,high,y); o.l.set(focus.x+fx*150-fy*22,64+n*8+(328-Math.min(328,dist))*-.05,focus.z+fy*150+fx*22); o.fov=36
+    const n=crowd, tall=Math.max(0,Math.min(1,1.2/aspect-.55)), far_=Math.pow(zoom,1.2)
+    const want=(316+351*far_)*(1+.22*n)*(1+.26*tall), up=Math.max(.06,Math.min(1.15,.20+.40*far_+.17*n+pitch))
+    const fx=Math.sin(yaw),fy=-Math.cos(yaw), off=.165*(1-.6*tall)*(1-.2*far_)
+    const place=(d,e,q)=>[focus.x-(fx*Math.cos(q)+fy*Math.sin(q))*d*Math.cos(e),48+Math.sin(e)*d,focus.z-(fy*Math.cos(q)-fx*Math.sin(q))*d*Math.cos(e)]
+    // A wall in the way: try the other shoulder, then look over it, then close in.
+    let best=0,angle=up,turned=off
+    search: for(const e of [0,.16,.34,.55]) for(const q of lean<0?[-off,0,off]:[off,0,-off]) {
+      let d=80; for(;d<want;d+=22) { const [x,h,y]=place(d,up+e,q); if(inside(x,y,h)) break }
+      const free=Math.min(want,d-22); if(free>best+40) { best=free; angle=up+e; turned=q }
+      if(free>=want*.94) break search
+    }
+    best=Math.max(150,best)
+    reach=reach?reach+(best-reach)*(1-Math.exp(-dt*(best<reach?7:1.6))):best
+    lift+=((angle-up)-lift)*(1-Math.exp(-dt*(angle-up>lift?4:1.2)))
+    lean+=(turned-lean)*(1-Math.exp(-dt*2.2))
+    const e=Math.min(1.2,up+lift), [x,h,y]=place(reach,e,lean), aim=e-(.142-.04*far_), a=yaw
+    o.p.set(x,h,y); o.l.set(x+Math.sin(a)*Math.cos(aim)*600,h-Math.sin(aim)*600,y-Math.cos(a)*Math.cos(aim)*600); o.fov=36
   }
   const shots={
     follow,
@@ -60,7 +71,16 @@ export function createLens() {
   return {
     camera,focus,
     get yaw() { return yaw }, set yaw(v) { yaw=v },
-    orbit(dx) { yaw=turn(yaw+dx); manual=1.6 },
+    orbit(dx) { yaw=turn(yaw+dx); manual=2.4 },
+    // The player's view. yaw and pitch arrive as running totals, so what counts
+    // is how far they moved since the last frame.
+    setView(v) {
+      const y=v.yaw??view.yaw, dy=y-view.yaw
+      if(v.recenter) { back=true; manual=0 } else if(Math.abs(dy)>1e-5) { yaw=turn(yaw+dy); manual=2.4; back=false }
+      if(v.pitch!==undefined&&v.pitch!==view.pitch) manual=Math.max(manual,1.2)
+      auto=v.follow!==false
+      view={yaw:y,pitch:Math.max(-.3,Math.min(.85,v.pitch??view.pitch)),zoom:Math.max(0,Math.min(1,v.zoom??view.zoom))}
+    },
     resize(a) { aspect=a; camera.aspect=a },
     shot(name,time=1.5) { const next=name&&shots[name]?name:null; if(next===shot) return; from={p:now.p.clone(),l:now.l.clone(),fov:now.fov}; since=0; span=time; shot=next; this.t0=null },
     get name() { return shot??'follow' },
@@ -71,7 +91,9 @@ export function createLens() {
       const k=1-Math.exp(-dt*9); focus.x+=(L.x-focus.x)*k; focus.z+=(L.y-focus.z)*k
       crowd+=(Math.min(1,(state.crowd?.length??0)/60)-crowd)*(1-Math.exp(-dt*.7))
       manual=Math.max(0,manual-dt)
-      if(!manual&&L.speed>14) { // swing round behind her, slower the further it is
+      const soft=1-Math.exp(-dt*9); zoom+=(view.zoom-zoom)*soft; pitch+=(view.pitch-pitch)*soft
+      if(back) { const d=turn(Math.atan2(L.dx,-L.dy)-yaw); yaw=turn(yaw+d*(1-Math.exp(-dt*6))); if(Math.abs(d)<.03) back=false }
+      else if(auto&&!manual&&L.speed>14) { // swing round behind her, slower the further it is
         const want=turn(Math.atan2(L.dx,-L.dy)-yaw), a=Math.abs(want)
         yaw=turn(yaw+Math.sign(want)*Math.min(a,dt*(a>2.4?.35:Math.min(1.5,a*1.9))))
       }

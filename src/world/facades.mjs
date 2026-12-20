@@ -59,7 +59,7 @@ export function windowUnit(f,p,x,y,w,h,o) {
     for(let i=0;i<4;i++) {
       f.act(0,FX.leaf,(seed*7+i*.23)%1).fine(i%2===1)
       f.weight=.35
-      f.ink(i%2?'#2f8f62':'#4fae6a',.25).ball(x-w/2+6+i*(w-12)/3,y+8,z+14,6.4,9,.85)
+      f.ink(i%2?'#2f8f62':'#4fae6a',.25).leaves(x-w/2+6+i*(w-12)/3,y+6,z+14,6.2,random(seed*9999+i),['#2f8f62','#4fae6a','#1f6f5c'],11,.9)
       f.ink(cloth,.3).ball(x-w/2+8+i*(w-12)/3,y+13,z+17,3,5)
       f.still()
     }
@@ -202,7 +202,10 @@ export function house(f,p,h) {
     const dx=(r()<.5?-1:1)*w*.2*(w>130?1:0), dw=38
     door(f,p,dx,dw,80,shutterC,trim,state,r(),{arch:r()<.5})
     lantern(f,dx+dw/2+14,66,8,.72,state,key.lamp,.05)
-    if(w>120) { const x=-Math.sign(dx||1)*w*.23; windowUnit(f,p,x,34,Math.min(44,w*.24),42,{state,phase:.2,seed:r(),trim,shutter:shutterC,hood:1,box:r()<.6,cloth:pick(r,key.cloth)}) }
+    const q=-Math.sign(dx||1)
+    if(w>120) { const x=q*w*.23; windowUnit(f,p,x,34,Math.min(44,w*.24),42,{state,phase:.2,seed:r(),trim,shutter:shutterC,hood:1,box:r()<.6,cloth:pick(r,key.cloth)}) }
+    else if(w>90) finds(f,p,q>0?dx+30:-w/2+8,q>0?w/2-8:dx-30,state,r,key)
+    const o0=dx-q*(dw/2+28),o1=-q*(w/2-8); if(Math.abs(o1-o0)>34&&w>130) finds(f,p,Math.min(o0,o1),Math.max(o0,o1),state,r,key)
   }
   // upper floors
   const bays=Math.max(1,Math.round(w/(r()<.5?74:62))), bw=(w-14)/bays, ww=Math.min(37,bw*.45), arched=r()<.28, hood=r()<.5?1:2
@@ -229,6 +232,8 @@ export function house(f,p,h) {
       f.back()
     }
   }
+  // at street level the side walls carry most of the finds
+  if(d>70) for(const q of [-1,1]) { f.save().move(q*(w/2-1.4),0,-d/2).turn(q*pi/2); finds(f,p,-d/2+8,d/2-8,state,r,key); f.back() }
   // a flag or a banner that drops when the street wakes
   if(r()<.4&&st>1) {
     const x=(r()<.5?-1:1)*(w/2-7), y=body-22, c=pick(r,key.cloth)
@@ -248,6 +253,28 @@ export function house(f,p,h) {
   f.fine(); for(let i=0;i<Math.floor(w/15);i++) f.box(-w/2+9+i*15,top-13,F+3,6,8,7,1.2); f.fine(false)
   roofs(f,p,h,{top:top+3,w,d:d+F,z:F/2-d/2,F,r,wall,trim,roofC,key,state})
   f.back()
+}
+
+// What people leave on a wall: bills, pipes, ivy, a ladder, a cat flap. Each
+// stretch gets its own few, so there is always something to notice.
+function finds(f,p,x0,x1,state,r,key,night=true) {
+  const w=x1-x0, n=Math.max(1,Math.round(w/64)), list=['bills','pipe','ivy','bills','meter','flap','ladder','arrow','bills','broom','vent']
+  let last=''
+  for(let i=0;i<n;i++) {
+    const x=x0+(i+.5)*w/n+(r()-.5)*10; let k; do k=list[Math.floor(r()*list.length)]; while(k===last); last=k
+    if(k==='bills') { const m=1+Math.floor(r()*3); for(let j=0;j<m;j++) { f.save().move(x+(j-(m-1)/2)*23,42+r()*9,.9+j*.15).roll((r()-.5)*.11); p.add(f,0,0,0,20,39,{state,seed:r(),kind:PANE.bill,arg:Math.floor(r()*16)}); f.back() } }
+    if(k==='pipe') { f.ink('#3a4478',.6).rod([[x,0,5],[x,97,5]],2.8,7).rod([[x,62,5],[x+16,56,5],[x+16,0,5]],2,6); for(const y of [14,50,88]) f.box(x,y,3,9,3.4,8,1) }
+    if(k==='ivy') { f.weight=.3; let X=x,Y=0; const c=['#1f6f5c','#2f8f62','#4fae6a','#8a3a4a']; for(let j=0;j<9;j++) { f.act(0,FX.leaf,r()).ink(c[0],.3).leaves(X,Y+8,3,8.5+r()*5,r,[c[j%3],c[(j+1)%4]],10,1.1); Y+=10+r()*7; X+=(r()-.5)*19 } f.still() }
+    if(k==='meter') { f.ink(pick(r,key.shutter),.5).box(x,36,4,19,26,8,1.6).ink('#ffe9b1',.6).lathe(x,0,0,[[0,0]],3); f.save().move(x,53,8).tilt(pi/2).lathe(0,0,0,[[6,0],[6,1.4],[6,1.4],[0,1.4]],12).back(); f.ink('#3a4478',.5).rod([[x-5,36,4],[x-5,0,4]],1.6,5).rod([[x+5,62,4],[x+5,98,4]],1.6,5) }
+    if(k==='flap') { // a small door with someone in it
+      f.ink('#ffe9b1',.4).slab([[x-11,2],[x+11,2],...arc(x,17,11,0,pi,10)],0,2.4).ink('#1b1430',.2).slab([[x-8,3],[x+8,3],...arc(x,16,8,0,pi,10)],2.4,.4)
+      f.act(0,FX.lamp).still(); f.ink('#e89a4a',.3).ball(x,11,4,5.4,10).slab([[x-5,14],[x-1,15],[x-4,20]],3,2).slab([[x+1,15],[x+5,14],[x+4,20]],3,2).act(ALWAYS,FX.lamp).ink('#d8ffb0',.3,1.6).ball(x-2,12,9,1.1,6).ball(x+2,12,9,1.1,6).still() }
+    if(k==='ladder') { f.ink('#b98050',.3); f.save().move(x,0,3).tilt(.16).rod([[-8,0,14],[-8,94,14]],1.6,5).rod([[8,0,14],[8,94,14]],1.6,5); for(let y=10;y<92;y+=13) f.rod([[-8,y,14],[8,y,14]],1.2,4); f.back(); f.ink(key.accent,.5).lathe(x+18,0,12,[[6,0],[8,13],[6.6,13],[0,11]],10) }
+    if(k==='arrow') { const s=r()<.5?-1:1; f.ink(key.roof[0],.5).slab((s>0?[[x-20,58],[x+12,58],[x+24,68],[x+12,78],[x-20,78]]:[[x-12,58],[x+20,58],[x+20,78],[x-12,78],[x-24,68]]),1,3).ink(key.lamp,.6).slab(crescent(x-s*4,68,7,x-s*4+3.6,70,5.8,10),4,1.2) }
+    if(k==='broom') { f.ink('#b98050',.3).rod([[x,12,11],[x+7,88,3]],1.6,5).ink('#e8cf9a',.15).lathe(x-1,0,12,[[8,0],[6,10],[2.4,15],[0,15]],9).ink(key.walls[1],.5).lathe(x+20,0,11,[[8,0],[10.5,17],[9,17],[0,14]],11).rod(arc(x+20,17,10,0,pi,8).map(q=>[q[0],q[1],11]),.8,4) }
+    if(k==='vent') { f.ink('#2a3560',.5).box(x,66,2,26,16,5,1.4); f.fine().ink('#141a3a',.3); for(let j=0;j<4;j++) f.box(x,68.5+j*3.4,5,21,1.5,1,.3); f.fine(false) }
+  }
+  f.still()
 }
 
 function roofs(f,p,h,o) {
@@ -324,7 +351,7 @@ function roofs(f,p,h,o) {
     for(const s of [-1,1]) lantern(f,s*(w/2+6),top-22,z+d/2+8,.8,state,pick(r,['#ff8fa0','#ffb470','#ffd88a']),.6)
   } else { // flat, or a shallow house: a parapet with its name day in lamps
     f.ink(wall,.3).box(0,top-2,F-5,w,24,9,2).ink(trim,.45).box(0,top+20,F-5,w+6,6,13,2)
-    const n=Math.max(2,Math.round(w/60)); for(let i=0;i<=n;i++) f.ball(-w/2+6+i*(w-12)/n,top+31,F-5,5.6,8)
+    const n=Math.max(2,Math.round(w/60)); for(let i=0;i<=n;i++) f.lathe(-w/2+6+i*(w-12)/n,top+26,F-5,[[4,0],[3,2],[5.6,6],[6,9],[4.6,13],[0,15]],12)
     if(d>80) { f.ink(shade(wall,.6),.2).box(0,top-2,z,w-8,6,d-8,1); if(r()<.6) tank(f,w*.2,top,z-d*.15,key) ; chimney(f,-w*.32,top,z-d*.2,46,shade(wall,.7)) }
   }
 }

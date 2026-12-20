@@ -34,10 +34,10 @@ export function lamp(f,l) {
   } else { // Low Moon, Glass Hill, Ropewalk: a four-pane lamp, after the windows
     f.lathe(0,0,0,[[11,0],[11,5],[7,9],[6,20],[8,24],[3.6,30],[3,120],[5,124],[5,124],[3,130],[0,132]],8)
     f.rod([[-13,118,0],[13,118,0]],1.6,5)
-    f.ink('#ffb43f',.8).ball(-13,118,0,2.6,6).ball(13,118,0,2.6,6).lathe(0,60,0,[[4.6,0],[5.4,3],[4.6,6]],8).ink(IRON,.6)
+    f.ink('#ffb43f',.8).ball(-13,118,0,2.7,10).ball(13,118,0,2.7,10).lathe(0,60,0,[[4.6,0],[5.4,3],[4.6,6]],8).ink(IRON,.6)
     f.box(0,131,0,15,4,15,1).lathe(0,166,0,[[16,0],[14,3],[5,12],[3,16],[0,17]],4,pi/4,tau+pi/4)
     for(const a of [0,1,2,3]) { const x=Math.cos(a*pi/2+pi/4),z=Math.sin(a*pi/2+pi/4); f.rod([[x*9,134,z*9],[x*14.5,167,z*14.5]],1.3,4) }
-    f.ink('#ffb43f',.8).ball(0,185,0,2.8,6)
+    f.ink('#ffb43f',.8).ball(0,185,0,3,10)
     f.act(s,FX.lamp).ink(c,.4,3.4).lathe(0,135,0,[[8,0],[13,31],[13,31],[0,31]],4,pi/4,tau+pi/4).still()
   }
   f.back()
@@ -64,7 +64,7 @@ export function span(f,s) {
   })
   if(s.type==='vines') each(26,(t,i)=>{
     const x=t*L,k=y(t); f.act(0,FX.leaf,t); f.weight=.5
-    f.ink(LEAF[i%4],.25).ball(x,k-3,0,9,6,.7).ball(x+8,k-9-(i%3)*6,(i%2)*6-3,6,6,1.2)
+    f.ink(LEAF[i%4],.3).leaves(x,k-4,0,9,r,[LEAF[i%4],LEAF[(i+1)%4]],12,.8).leaves(x+8,k-11-(i%3)*6,(i%2)*6-3,6.5,r,[LEAF[(i+2)%4]],9,1.3)
     if(i%3===0) f.ink(key.accent,.3).ball(x+3,k-14,4,3.4,5)
     f.still()
   })
@@ -101,15 +101,15 @@ export function rail(f,e) {
   f.save().move(e.x,0,e.y).turn(e.side)
   if(e.kind==='rail') {
     f.ink(mix(key.ground[1],'#ffe2b0',.25),.3); for(let i=0;i<n;i++) f.box(-L/2+(i+.5)*s,-6,-4,s-1.4,11,14,2)
-    for(let i=0;i<=n;i++) f.ink(IRON,.6).lathe(-L/2+i*s,4,-4,[[5.5,0],[5,6],[3,9],[3,34],[5,36],[5,40],[0,43]],8)
+    for(let i=0;i<=n;i++) f.ink(IRON,.6).lathe(-L/2+i*s,4,-4,[[5.5,0],[5,6],[3,9],[3,34],[5.4,36],[6,40],[4.6,44],[1.6,46.5],[0,47]],10)
     for(const [h,q] of [[36,4],[22,7]]) for(let i=0;i<n;i++) f.ink(h>30?key.accent:'#39427a',.5).rod([0,.25,.5,.75,1].map(t=>[-L/2+(i+t)*s,h-q*4*t*(1-t),-4]),h>30?2.1:1.5,5)
   } else {
     const c=mix(pick(r,key.walls),key.ground[0],.45), H=34+r()*16
     for(let i=0;i<n;i++) f.ink(shade(c,.9+r()*.25),.25).box(-L/2+(i+.5)*s,0,-14,s-1,H,12,2)
     f.ink(key.trim[0],.4).box(0,H-2,-14,L,6,17,2)
-    for(let i=0;i<=n;i++) if(i%2===0) { f.ink(c,.3).box(-L/2+i*s,0,-14,17,H+12,17,2.4).ink(key.trim[0],.45).ball(-L/2+i*s,H+18,-14,7.5,8) }
+    for(let i=0;i<=n;i++) if(i%2===0) { f.ink(c,.3).box(-L/2+i*s,0,-14,17,H+12,17,2.4).ink(key.trim[0],.45).lathe(-L/2+i*s,H+11,-14,[[4.6,0],[3.2,2],[5.4,6],[6,8.5],[5,12],[2.4,14.4],[0,15]],12) }
     // a soft hedge above keeps the yard behind from reading as a hole
-    for(let x=-L/2+14;x<L/2-8;x+=25) { f.weight=.35; f.act(0,FX.leaf,r()).ink(pick(r,LEAF),.2).ball(x,H+6,-30,17+r()*8,18,.9).still() }
+    for(let x=-L/2+14;x<L/2-8;x+=25) { f.weight=.35; f.act(0,FX.leaf,r()).ink(LEAF[0],.3).leaves(x,H+4+r()*7,-30,14+r()*8,r,[pick(r,LEAF),pick(r,LEAF)],26,.95).still(); if(r()<.4) for(let j=0;j<3;j++) f.ink(pick(r,key.cloth),.3).ball(x-9+r()*18,H+13+r()*9,-21+r()*5,2.6,6) }
   }
   f.back()
 }
@@ -151,7 +151,7 @@ export function deck(f,d,id) {
 // --- props, by name -------------------------------------------------------
 const crate=(f,x,y,z,s,c)=>{ f.ink(c,.25).box(x,y,z,s,s*.86,s,1.6); f.fine().ink(shade(c,.6),.25).box(x,y+s*.16,z,s+1.4,s*.1,s+1.4,.6).box(x,y+s*.6,z,s+1.4,s*.1,s+1.4,.6).fine(false) }
 const barrel=(f,x,y,z,s,c)=>{ f.ink(c,.35).lathe(x,y,z,[[10*s,0],[13*s,11*s],[13*s,19*s],[10*s,30*s],[10*s,30*s],[0,30*s]],11).ink('#ffb43f',.6).lathe(x,y+5*s,z,[[11.9*s,0],[12.6*s,3*s]],11).lathe(x,y+22*s,z,[[12.8*s,0],[12*s,3*s]],11) }
-const bush=(f,x,y,z,s,r,c=LEAF)=>{ f.act(0,FX.leaf,r()); f.weight=.6; f.ink(pick(r,c),.22).ball(x,y,z,s,13,.95).ball(x+s*.6,y-s*.2,z+s*.3,s*.7,11).ball(x-s*.65,y-s*.15,z+s*.1,s*.66,11).still() }
+const bush=(f,x,y,z,s,r,c=LEAF)=>{ f.act(0,FX.leaf,r()); f.weight=.6; f.ink(c[0],.3).leaves(x,y,z,s*1.06,r,[pick(r,c),pick(r,c),c[1]],s>15?34:18,.9).still() }
 const hull=(f,L,W,H,c,rim,y=-33)=>{ // an open boat, bow towards +x
   const n=10, ring=(k,h,in_)=>{ const o=[]; for(let i=0;i<=n;i++) { const t=i/n, x=-L/2+L*t, w=W/2*Math.pow(Math.sin(pi*Math.min(1,.16+t*.84)),.6)*(1-in_*.12)*k; o.push([x,h+Math.pow(Math.abs(t-.4)*1.6,2)*H*.36,w]) } return o }
   const A=ring(.62,y,0),B=ring(1,y+H,0)

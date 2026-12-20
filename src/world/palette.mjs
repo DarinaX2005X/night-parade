@@ -39,7 +39,7 @@ export const districts={
     shutter:['#1f9b94','#f4523f','#ffb43f','#304068','#8c2443'],
     cloth:['#f4523f','#ffe9b1','#1f9b94','#ffb43f'],lamp:'#ffc25e',accent:'#f4523f'},
   glass:{
-    sky:['#071a30','#12506a','#3fa08f'],haze:'#2f8088',glow:'#ffc46a',water:'#0b5a5a',
+    sky:['#06152e','#0f4668','#2f8f8c'],haze:'#1f6f80',glow:'#9fd07a',water:'#0b5a5a',
     ground:['#2d5566','#3f7772'],
     walls:['#2f8f7d','#8bcfae','#e8b65a','#3d6f8e','#d86f5c','#5b9a86'],
     trim:['#f2ffe4','#c8f0d0','#ffe2b0'],roof:['#1d5a5e','#2a7a6a','#274a72'],

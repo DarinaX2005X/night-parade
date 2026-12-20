@@ -7,7 +7,7 @@
 import * as T from '../three.mjs'
 import {roads} from '../map.mjs'
 import {bounds,districts} from '../districts.mjs'
-import {waters,decks,houses,backs} from './layout.mjs'
+import {waters,decks,houses,backs,lamps,dressing,rails} from './layout.mjs'
 import {uniforms} from './bend.mjs'
 import {shared} from './surfaces.mjs'
 
@@ -39,6 +39,9 @@ export function bakePlan(renderer) {
   roads.forEach(r=>add(r,64,0))
   houses.forEach(o=>{ const s=Math.abs(Math.sin(o.side))>.5, nx=Math.sin(o.side),ny=Math.cos(o.side),cx=o.x-nx*o.d/2,cy=o.y-ny*o.d/2,a=s?o.d/2:o.w/2,b=s?o.w/2:o.d/2; add([cx-a,cy-b,cx+a,cy+b],46,1) })
   backs.forEach(b=>add([b.x-b.w/2,b.y-b.d/2,b.x+b.w/2,b.y+b.d/2],46,1))
+  lamps.forEach(l=>add([l.x-6,l.y-6,l.x+6,l.y+6],17,1))
+  dressing.forEach(o=>{ if(!o.water) add([o.x-13,o.y-11,o.x+13,o.y+11],22,1) })
+  rails.forEach(o=>{ const a=o.axis==='x'?o.length/2:5,b=o.axis==='x'?5:o.length/2,nx=Math.sin(o.side),ny=Math.cos(o.side); add([o.x-nx*(o.kind==='rail'?4:14)-a,o.y-ny*(o.kind==='rail'?4:14)-b,o.x-nx*(o.kind==='rail'?4:14)+a,o.y-ny*(o.kind==='rail'?4:14)+b],20,1) })
   openWater().forEach(r=>add(r,16,2))
   const g=new T.InstancedBufferGeometry(); g.index=quad.index; g.setAttribute('position',quad.attributes.position)
   g.setAttribute('a',new T.InstancedBufferAttribute(new Float32Array(list.flatMap(v=>v.slice(0,4))),4))

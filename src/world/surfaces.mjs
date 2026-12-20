@@ -21,7 +21,7 @@ export const shared={
   uPlan:{value:null}, uPlanRect:{value:new T.Vector4(0,0,1,1)},
   uMirror:{value:null}, uMirrorOn:{value:0}, uScreen:{value:new T.Vector2(1280,800)},
   uSky0:{value:col(keys.moon.sky[0])}, uSky1:{value:col(keys.moon.sky[1])}, uSky2:{value:col(keys.moon.sky[2])},
-  uMoonDisc:{value:new T.Vector3(-.4,.13,-.9).normalize()}, uMoonSize:{value:.165}, uMoonA:{value:col('#ffb444')}, uMoonB:{value:col('#e0452f')},
+  uMoonDisc:{value:new T.Vector3(-.4,.13,-.9).normalize()}, uMoonSize:{value:.142}, uMoonA:{value:col('#ffb444')}, uMoonB:{value:col('#e0452f')},
   uWater:{value:col(keys.moon.water)}, uRain:{value:0}, uSigns:{value:null},
   uPaveA:{value:districts.map(d=>col(keys[d.id].ground[0]))}, uPaveB:{value:districts.map(d=>col(keys[d.id].ground[1]))},
   uPulseRing:{value:0}
@@ -42,7 +42,7 @@ void npMove(inout vec3 p, inout vec3 n){
   vTint=tint; vAux=vec3(aux.x,aux.y*4.,0.);
   if(kind<.5) return;
   vec4 s=npState(fx.x);
-  float open=npSwing(s.g-ph*.55)*smoothstep(0.,.4,s.r);
+  float open=npSwing((s.g-ph*.34)*1.25)*smoothstep(0.,.4,s.r);
   if(kind<2.5){
     float sg=kind<1.5?-1.:1.;
     float a=sg*(open*2.72+(uPulse*.05*s.r+s.b*.22)*(1.-uQuiet));
@@ -90,7 +90,7 @@ void npCutaway(vec3 p){
   if(uCut.w<.5) return;
   vec3 e=uEye, a=uCut.xyz-e; float L=length(a); a/=L;
   vec3 q=p-e; float t=dot(q,a), side=length(q-a*t);
-  float k=smoothstep(36.,90.,length(q));
+  float k=smoothstep(70.,150.,length(q));
   if(t>0.&&t<L-52.) k=min(k,smoothstep(34.,78.,side));
   if(k<npDither(gl_FragCoord.xy)) discard;
 }
@@ -102,10 +102,10 @@ export function cityMaterial({cutaway=true}={}) {
       .replace('#include <begin_vertex>','vec3 transformed=npP;')
     s.fragmentShader=s.fragmentShader.replace('#include <roughnessmap_fragment>','float roughnessFactor=mix(.92,.2,vAux.x);')
   }
-  return bendMaterial(m,{name:'city'+cutaway,rim:.34,sleep:.72,extra,vhead:moves,
+  return bendMaterial(m,{name:'city'+cutaway,rim:.34,glow:.66,sleep:.72,extra,vhead:moves,
     head:'varying vec4 vTint; varying vec3 vAux; uniform vec3 uSky0,uSky1;\n'+(cutaway?cut:''),
     albedo:(cutaway?'npCutaway(vNp);':'')+`
-      diffuseColor.rgb=vTint.rgb*vTint.rgb*mix(.5,1.,smoothstep(-12.,52.,vNp.y));`,
+      diffuseColor.rgb=pow(vTint.rgb*vTint.rgb,vec3(1.28))*mix(.46,1.,smoothstep(-6.,64.,vNp.y))*mix(.5,1.,smoothstep(-2.,11.,vNp.y));`,
     emit:'totalEmissiveRadiance+=diffuseColor.rgb*vAux.y;',
     after:`{
       vec3 npV=normalize(vViewPosition); vec3 npR=normalize((vec4(reflect(-npV,normal),0.)*viewMatrix).xyz);
@@ -146,13 +146,13 @@ export class Panes {
     g.setIndex(this.i); return g
   }
 }
-export const PANE={room:0,shop:1,sign:2,leaf:3,far:4,arch:5,rose:6}
+export const PANE={room:0,shop:1,sign:2,leaf:3,far:4,arch:5,rose:6,bill:7}
 export function glassMaterial() {
   const m=new T.MeshBasicMaterial({color:'#ffffff'})
   return bendMaterial(m,{name:'glass',extra,
     vhead:`attribute vec4 pane,who; varying vec4 vPane,vWho; varying vec3 vNorm; varying vec3 vOn; ${stateGlsl}`,
     vertex:`vPane=pane; vWho=who; vNorm=normal; { vec4 s=npState(who.x); float ph=fract(who.z);
-      float t=s.g-ph*.55; float on=smoothstep(0.,.22,t)*(1.+.7*exp(-max(t-.1,0.)*5.))*smoothstep(0.,.4,s.r);
+      float t=s.g-ph*.34; float on=smoothstep(0.,.10,t)*(1.+1.1*exp(-max(t-.05,0.)*4.5))*smoothstep(0.,.4,s.r);
       vOn=vec3(on*(1.+uPulse*.07*(1.-uQuiet)),s.b,smoothstep(0.,1.1,t)); }`,
     head:`varying vec4 vPane,vWho; varying vec3 vNorm; varying vec3 vOn; uniform sampler2D uSigns; uniform vec3 uSky1,uSky2,uMoonDisc; ${cut}
       float h1(float n){ return fract(sin(n*91.7)*4375.5); }
@@ -170,7 +170,7 @@ export function glassMaterial() {
       vec3 cold=vec3(.018,.02,.075)+sky*fres*.8+vec3(.05,.07,.16)*slash;
       vec3 c=cold; float on=vOn.x;
       vec3 warm=seed<.60?vec3(1.,.55,.17):seed<.74?vec3(1.,.36,.2):seed<.86?vec3(1.,.72,.36):seed<.94?vec3(.36,.95,.72):vec3(.75,.5,1.);
-      if(kind<.5||kind>4.5){ // a room
+      if(kind<.5||(kind>4.5&&kind<6.5)){ // a room
         float D=58., wide=sz.x*1.5, tall=sz.y*1.35;
         vec2 o=p+vec2((wide-sz.x)*.5,(tall-sz.y)*.35);
         float tb=D/d.z, tx=((d.x>0.?wide:0.)-o.x)/(abs(d.x)<1e-4?1e-4:d.x), ty=((d.y>0.?tall:0.)-o.y)/(abs(d.y)<1e-4?1e-4:d.y);
@@ -210,9 +210,9 @@ export function glassMaterial() {
         float top=exp(-pow((sz.y-p.y)/22.,2.)); room+=vec3(1.,.75,.4)*top*.8;
         c=mix(cold,room*1.55+sky*fres*.2,clamp(on,0.,1.))*max(1.,mix(1.,on,.5));
       } else if(kind<2.5){ // a painted sign
-        float sid=floor(vWho.w+.5); vec2 cell=vec2(mod(sid,4.),floor(sid/4.)); vec4 s=texture2D(uSigns,vec2((cell.x+uv.x)/4.,1.-(cell.y+1.-uv.y)/16.));
+        float sid=floor(vWho.w+.5); vec2 cell=vec2(mod(sid,4.),floor(sid/4.)); vec4 s=texture2D(uSigns,vec2((cell.x+uv.x)/4.,1.-(cell.y+1.-uv.y)/32.));
         float lum=dot(s.rgb,vec3(.3,.5,.2));
-        c=s.rgb*(npField(vNp.xz+N.xz*30.).rgb*.5+vec3(.13,.13,.30))+s.rgb*lum*on*1.25+npRings(vNp)*s.rgb*.5;
+        c=s.rgb*(npField(vNp.xz+N.xz*30.).rgb*.30+vec3(.12,.13,.30))+s.rgb*(.18+lum*lum*1.5)*on*.95+npRings(vNp)*s.rgb*.25;
       } else if(kind<3.5){ // a glasshouse
         vec2 o=p+d.xy*(20./d.z); float a=0.;
         for(int i=0;i<4;i++){ float f=float(i); vec2 ce=vec2((h1(seed*9.+f)*1.1)*sz.x,h1(seed*5.+f*3.)*sz.y*.55);
@@ -220,7 +220,11 @@ export function glassMaterial() {
         vec3 room=mix(vec3(.75,1.,.62),vec3(.2,.85,.62),uv.y)*(.6+.5*smoothstep(0.,1.,1.-abs(uv.x-.5)*1.4));
         room=mix(room,vec3(.03,.30,.22),a*.88);
         c=mix(cold+vec3(.0,.05,.05),room*1.35+sky*fres*.3,clamp(on,0.,1.))*max(1.,mix(1.,on,.5));
-      } else { c=mix(cold*.8,warm*1.1,clamp(on,0.,1.)); }
+      } else if(kind<4.5) { c=mix(cold*.8,warm*1.1,clamp(on,0.,1.)); }
+      else { // a paper bill pasted on the wall
+        vec2 cell=vec2(mod(floor(vWho.w+.5),8.),floor(floor(vWho.w+.5)/8.)); vec4 s=texture2D(uSigns,vec2((cell.x+uv.x)/8.,.5-(cell.y+1.-uv.y)/4.));
+        float curl=1.-.35*smoothstep(.16,0.,uv.x*uv.y*3.)-.12*step(.5,fract(uv.y*2.02+seed));
+        c=s.rgb*curl*(npField(vNp.xz+N.xz*34.).rgb*exp(-max(vNp.y-105.,0.)/105.)+vec3(.10,.13,.34)+npRings(vNp)*.5); }
       c+=npRings(vNp)*.28*(1.-fres)+vOn.y*warm*.25;
       diffuseColor.rgb=c;`})
 }
@@ -233,7 +237,7 @@ export function groundMaterial() {
     s.fragmentShader=s.fragmentShader.replace('#include <roughnessmap_fragment>','float roughnessFactor=mix(.72,.2,npWet);')
       .replace('#include <normal_fragment_maps>','normal=normalize((viewMatrix*vec4(npNorm,0.)).xyz);')
   }
-  return bendMaterial(m,{name:'ground',rim:0,glow:1.75,sleep:.55,extra,
+  return bendMaterial(m,{name:'ground',rim:0,glow:.9,sleep:.45,extra,
     head:`uniform sampler2D uPlan,uMirror; uniform vec4 uPlanRect; uniform float uMirrorOn,uRain; uniform vec2 uScreen; uniform vec3 uPaveA[7],uPaveB[7],uSky1;
       float npWet; vec3 npNorm;
       float h2(vec2 p){ vec3 a=fract(vec3(p.xyx)*.1031); a+=dot(a,a.yzx+33.33); return fract((a.x+a.y)*a.z); }
@@ -244,17 +248,17 @@ export function groundMaterial() {
       ivec2 pt=ivec2((g-uPlanRect.xy)*uPlanRect.zw*vec2(textureSize(uPlan,0)));
       int id=int(texelFetch(uPlan,pt,0).a*8.);
       float edge=(plan.r-.5)*128.; // inside the street is positive
-      vec2 size=id==0?vec2(58.,38.):id==1?vec2(34.,34.):id==2?vec2(40.,20.):id==3?vec2(150.,21.):id==4?vec2(76.,62.):id==5?vec2(27.,23.):vec2(82.,50.);
-      float round_=id==3?1.6:id==5?6.:id==4?9.:4.;
+      vec2 size=id==0?vec2(33.,21.):id==1?vec2(22.,22.):id==2?vec2(27.,13.):id==3?vec2(120.,14.):id==4?vec2(46.,38.):id==5?vec2(17.,15.):vec2(48.,29.);
+      float round_=id==3?1.1:id==5?4.:id==4?6.:2.8;
       bool verge=edge<0.;
       vec2 q=g;
       if(id==2||id==3){ if(plan.g>2.) q=g.yx; }
-      if(verge){ size=vec2(24.,24.); round_=2.5; }
+      if(verge){ size=vec2(15.,15.); round_=1.8; }
       float row=floor(q.y/size.y); q.x+=size.x*(.5*mod(row,2.)+.35*h2(vec2(row,3.)));
       vec2 cell=vec2(floor(q.x/size.x),row), f=(fract(q/size)-.5)*size;
       float r1=h2(cell+float(id)*19.), r2=h2(cell.yx+7.);
-      vec2 b=abs(f)-size*.5+round_+1.1; float sd=length(max(b,0.))+min(max(b.x,b.y),0.)-round_;
-      float stone=smoothstep(.7,-.9,sd), lip=smoothstep(-5.,0.,sd)*stone;
+      vec2 b=abs(f)-size*.5+round_+.75; float sd=length(max(b,0.))+min(max(b.x,b.y),0.)-round_;
+      float stone=smoothstep(.5,-.6,sd), lip=smoothstep(-3.4,0.,sd)*stone;
       vec2 dir=normalize(max(b,0.)+1e-4)*sign(f);
       float n1=noise(g*.011+float(id)*4.), n2=noise(g*.06);
       npWet=smoothstep(.50-uRain*.34,.72-uRain*.2,n1*.78+n2*.22)*(id==4?.6:1.);
@@ -267,7 +271,7 @@ export function groundMaterial() {
       float line=smoothstep(1.4,.4,abs(edge-15.)-2.2)+.6*smoothstep(1.2,.3,abs(edge-21.5)-.7);
       if(!verge) base=mix(base,mix(uPaveB[id],vec3(.95,.74,.5),.55),clamp(line,0.,1.)*stone*.62);
       if(verge){ base*=.82; float yard=smoothstep(-32.,-40.,edge); base=mix(base,mix(vec3(.025,.035,.08),uPaveA[id]*.3,n2),yard); npWet*=1.-yard; }
-      base*=1.-.62*plan.g*step(plan.g,1.);
+      base*=.72*(1.-.80*plan.g);
       if(npWet>.6) base*=mix(1.,.62,(npWet-.6)/.4);
       diffuseColor.rgb=base;
       npNorm=normalize(vec3(dir.x*lip*.42+(r1-.5)*.07,1.,dir.y*lip*.42+(r2-.5)*.07));
@@ -276,14 +280,14 @@ export function groundMaterial() {
       vec3 V=normalize(uEye-vNp); float fr=pow(1.-max(V.y,0.),3.);
       vec3 sky=mix(npHazeColor(-V),uSky1,.35)*.5;
       if(uMirrorOn>.5){
-        vec2 u=gl_FragCoord.xy/uScreen; u.x=1.-u.x; vec2 w=npNorm.xz*vec2(.05,.11);
+        vec2 u=gl_FragCoord.xy/uScreen; u.x=1.-u.x; vec2 w=npNorm.xz*vec2(.035,.12);
         float k=mix(3.,.8,npWet);
         vec3 a=textureLod(uMirror,u+w,k).rgb*.4+textureLod(uMirror,u+w+vec2(0.,-.012),k+.6).rgb*.3+textureLod(uMirror,u+w+vec2(0.,-.032),k+1.4).rgb*.2+textureLod(uMirror,u+w+vec2(.004,.02),k+1.).rgb*.1;
-        sky=min(a,vec3(3.2));
+        sky=min(a,vec3(3.2)); sky*=1.+1.1*smoothstep(.7,1.8,max(sky.r,sky.g)); // lamps and windows run down the wet stone
       }
-      outgoingLight+=sky*(.055+.95*fr)*mix(.22,.95,npWet)*stone;
-      outgoingLight+=npRings(vNp)*(.10+.16*stone);
-      vec3 npG=npField(g).rgb; outgoingLight+=npG*vec3(.145,.105,.085)*(.35+.65*stone)*(.75+.5*r1)*(1.-.5*plan.g);
+      outgoingLight+=sky*(.075+.95*fr)*mix(.26,1.,npWet)*(.35+.65*stone)*(1.-.6*plan.g);
+      vec3 npQ=npRings(vNp); outgoingLight+=npQ*(.05+.13*stone+.12*npQ);
+      vec3 npG=npField(g).rgb; npG*=npG; outgoingLight+=npG*vec3(.062,.034,.014)*(.3+.7*stone)*(.6+.8*r1)*(1.-.75*plan.g);
       if(uRain>.01){ vec2 c=floor(g/26.), l=fract(g/26.)-.5; float t=fract(uTime*1.3+h2(c)*7.); vec2 o=(vec2(h2(c+3.),h2(c+9.))-.5)*.5; float d=length(l-o)*26.; outgoingLight+=vec3(.5,.55,.8)*smoothstep(1.2,0.,abs(d-t*9.))*(1.-t)*.35*uRain*npWet; }
     }`})
 }

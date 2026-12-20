@@ -2,7 +2,7 @@
 // camera and everything that is not a person. It reads the game state and the
 // events of the frame and never changes either.
 import * as T from '../three.mjs'
-import {uniforms as U,RINGS,bendPoint} from './bend.mjs'
+import {uniforms as U,RINGS,bendPoint,bendVertex} from './bend.mjs'
 import {districts as keys,ringTint,ringStyles} from './palette.mjs'
 import {districts,districtAt} from '../districts.mjs'
 import {shared as S,stateData,stateMap,LAMP0,VENUE0,groundMaterial,waterMaterial,skyMaterial} from './surfaces.mjs'
@@ -13,6 +13,8 @@ import {createPost} from './post.mjs'
 import {createSkyline} from './skyline.mjs'
 import {createLens} from './lens.mjs'
 import {paintSigns} from './signs.mjs'
+import {createMotes,MOTE} from './motes.mjs'
+import {inside} from '../map.mjs'
 
 const lin=c=>new T.Color(c), tau=Math.PI*2
 const tiers=[ // pixel scale, samples, shadow map, mirror scale, bloom levels, reach
@@ -42,7 +44,12 @@ export function createWorld(canvas,{houses=allHouses,lamps=allLamps,quality='aut
   const ground=new T.Mesh(patch(5760,72),groundMaterial()); ground.receiveShadow=true; ground.frustumCulled=false
   const water=new T.Mesh(patch(7200,90),waterMaterial()); water.position.y=-30; water.frustumCulled=false; water.renderOrder=2
   const sky=new T.Mesh(new T.SphereGeometry(1,24,16),skyMaterial()); sky.frustumCulled=false; sky.renderOrder=9
-  scene.add(ground,water,sky,skyline,city.root)
+  const motes=createMotes(); scene.add(ground,water,sky,skyline,city.root,motes.mesh)
+  // where feet meet the stone, whatever the lamps are doing
+  const feet=new T.InstancedMesh(new T.CircleGeometry(1,20).rotateX(-Math.PI/2),new T.ShaderMaterial({transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,uniforms:U,
+    vertexShader:'varying vec2 p; '+bendVertex+'void main(){ p=position.xz; vec4 w=instanceMatrix*vec4(position,1.); gl_Position=projectionMatrix*viewMatrix*vec4(npBend(w.xyz),1.); }',
+    fragmentShader:'varying vec2 p; void main(){ float d=dot(p,p); gl_FragColor=vec4(.01,.008,.04,.72*pow(max(0.,1.-d),1.5)); }'}),140)
+  feet.frustumCulled=false; feet.renderOrder=1; scene.add(feet)
 
   // --- quality
   const auto=quality==='auto'; let tier=typeof quality==='number'?quality:{high:0,medium:1,low:2,minimum:3}[quality]??0
@@ -68,11 +75,18 @@ export function createWorld(canvas,{houses=allHouses,lamps=allLamps,quality='aut
   const skies=Object.fromEntries(districts.map((d,i)=>[d.id,sorted([keys[d.id]])[0]])), lampLight=Object.fromEntries(districts.map(d=>[d.id,lin(keys[d.id].lamp)]))
   const sky6=[S.uSky0,S.uSky1,S.uSky2,U.uHaze,U.uGlow,S.uWater]
 
-  function ring(e,style) {
+  function ring(e,style,time) {
     const r=rings.find(v=>!v.on)??rings.reduce((a,b)=>a.t>b.t?a:b), look=ringStyles[style]??{}
     const c=lin(look.tint&&e.quality!=='off'?look.tint:ringTint[e.kind]??ringTint[e.quality]??ringTint.good)
     const k=(e.quality==='off'?.5:e.quality==='perfect'?2.1:1.5)*(1+.18*(e.tier??0))
     Object.assign(r,{on:true,t:0,x:e.x,y:e.y,R:e.radius??360,T:.62+(e.radius??360)/1000,c:c.multiplyScalar(k),mark:look.mark??0,w:44+(e.tier??0)*16})
+    // paper and dust jump as the front passes under them
+    const n=e.quality==='off'?12:46+(e.tier??0)*14, when=d=>r.T*(1-Math.pow(1-Math.min(.98,d/r.R),1/2.1)), tint='#'+c.getHexString()
+    for(let i=0;i<n;i++) { const a=Math.random()*tau,d=(.12+.8*Math.sqrt(Math.random()))*r.R,x=e.x+Math.cos(a)*d,y=e.y+Math.sin(a)*d; if(!inside(x,y)) continue
+      const k=i%4, out=70+Math.random()*80, at=time+when(d)
+      if(k<2) motes.add(MOTE.dust,x,y,4,Math.cos(a)*out,Math.sin(a)*out,30,.9+Math.random()*.6,12+Math.random()*12,'#b9a8e8',at)
+      else if(k===2) motes.add(MOTE.paper,x,y,3,Math.cos(a)*out*.9,Math.sin(a)*out*.9,120+Math.random()*110,2.2+Math.random()*1.4,3.4+Math.random()*2,['#fff3d6','#f6c9c4','#ffd88a','#bfe6da'][i%4],at)
+      else motes.add(MOTE.spark,x,y,4,Math.cos(a)*out,Math.sin(a)*out,130+Math.random()*90,.5+Math.random()*.4,2.6,tint,at) }
   }
   function advance(state,dt) {
     rings.forEach((r,i)=>{
@@ -107,11 +121,12 @@ export function createWorld(canvas,{houses=allHouses,lamps=allLamps,quality='aut
     for(const h of near) {
       const w=wake[h.id]; if(w<.02&&flash[h.id]<.02) continue
       const t=woken[h.id], on=t<0?w*.2:w*Math.min(1,t*1.6)*(1+.6*Math.exp(-t*3)), nx=Math.sin(h.side),ny=Math.cos(h.side), c=lampLight[h.district], k=on*pulse
-      field.add(LIGHT.pool,h.x+nx*46,h.y+ny*46,h.w*.5+120,h.w*.5+120,0,c.r*.30*k,c.g*.20*k,c.b*.16*k,w)
+      field.add(LIGHT.awake,h.x+nx*46,h.y+ny*46,h.w*.5+150,h.w*.5+150,0,0,0,0,w)
+      field.add(LIGHT.pool,h.x+nx*30,h.y+ny*30,h.w*.5+18,70,h.side,c.r*.85*k,c.g*.42*k,c.b*.16*k,0)
       const big=h.kind==='home'||h.kind==='tall'?.95:1.35
-      field.add(LIGHT.windows,h.x+nx*88,h.y+ny*88,h.w*.47,88,h.side,2.1*big*k,1.02*big*k,.34*big*k)
+      field.add(LIGHT.windows,h.x+nx*88,h.y+ny*88,h.w*.47,88,h.side,2.5*big*k,1.02*big*k,.22*big*k)
     }
-    for(const l of nearLamps) { const g=glow[l.id]; if(g<.02) continue; const c=lampLight[l.district], nx=Math.sin(l.side),ny=Math.cos(l.side); field.add(LIGHT.pool,l.x+nx*16,l.y+ny*16,215,215,0,c.r*1.5*g*pulse,c.g*1.12*g*pulse,c.b*.8*g*pulse,g*.95) }
+    for(const l of nearLamps) { const g=glow[l.id]; if(g<.02) continue; const c=lampLight[l.district], nx=Math.sin(l.side),ny=Math.cos(l.side); field.add(LIGHT.pool,l.x+nx*16,l.y+ny*16,185,185,0,c.r*1.9*g*pulse,c.g*1.05*g*pulse,c.b*.5*g*pulse,g*.8) }
     landmarkPlots.forEach((p,i)=>{ const v=venue[i]; if(v<.02) return; bar.set(keys[p.id].accent)
       field.add(LIGHT.pool,p.x,p.y+110,520,330,0,bar.r*.8*v*pulse,bar.g*.8*v*pulse,bar.b*.8*v*pulse,v); field.add(LIGHT.pool,p.x,p.y-60,330,170,0,.8*v,.55*v,.34*v,v) })
     for(const c of state.clerks??[]) { const b=c.beam; if(!b) continue; const a=Math.atan2(c.dx,c.dy), r=b.range??260, w=Math.tan(Math.min(1.2,(b.angle??.5)/2))*r; field.add(LIGHT.beam,c.x+Math.sin(a)*r/2,c.y+Math.cos(a)*r/2,w,r/2,a,1.5,1.9,1.25,.2) }
@@ -139,11 +154,14 @@ export function createWorld(canvas,{houses=allHouses,lamps=allLamps,quality='aut
     if(auto&&settle>3&&frames.length===90) { const slow=frames.filter(v=>v>.0215).length
       if(slow>40&&tier<tiers.length-1) { tier++; stats.tier=tier; settle=0; frames.length=0; apply() } }
   }
-  const M=new T.Vector3()
+  const M=new T.Vector3(), F=new T.Matrix4()
   const world={
     scene,camera,renderer,stats,lens,city,field,
     get yaw() { return lens.yaw }, set yaw(v) { lens.yaw=v },
     resize(w,h,dpr=1) { W=Math.max(1,w);H=Math.max(1,h);ratio=dpr; apply() },
+    /** Camera heading, 0 = north, PI/2 = east. Forward is (sin h, -cos h). */
+    get heading() { return lens.yaw },
+    setView(view) { lens.setView(view) },
     orbit(dx) { lens.orbit(dx) },
     shot(name,time) { lens.shot(name,time) },
     setCast(c) { if(cast) scene.remove(cast.root); cast=c; if(c) scene.add(c.root) },
@@ -152,7 +170,7 @@ export function createWorld(canvas,{houses=allHouses,lamps=allLamps,quality='aut
     async prepare(x,y,onProgress) { while(!city.build(x,y,12,q.reach)) { onProgress?.(); await new Promise(r=>setTimeout(r,0)) } },
     render(state,{dt=1/60,beat=0,t=0,reduced=false,events=[]}={}) {
       pace(dt); dt=Math.min(dt,.05)
-      for(const e of events) { if(e.type==='ring') ring(e,state.profile?.equipped?.ring?.replace(/^.*[-:.]/,'')) ; if(e.type==='power') ring({...e,quality:'perfect',tier:2,radius:e.radius??620}) }
+      for(const e of events) { if(e.type==='ring') ring(e,state.profile?.equipped?.ring?.replace(/^.*[-:.]/,''),t); if(e.type==='power') ring({...e,quality:'perfect',tier:2,radius:e.radius??620},null,t) }
       U.uTime.value=t; U.uBeat.value=beat; S.uQuiet.value=reduced?1:0
       const b=beat-Math.floor(beat); S.uPulse.value=Math.exp(-b*5.5)
       advance(state,dt)
@@ -163,7 +181,7 @@ export function createWorld(canvas,{houses=allHouses,lamps=allLamps,quality='aut
       const id=districtAt(L.x,L.z).id, k=warmed?1-Math.exp(-dt*.8):1; sky6.forEach((u,i)=>u.value.lerp(skies[id][i],k))
       // the moon keeps ahead of the walk, a little to the left, at its own pace
       let d=((lens.yaw-.26-moonAz+Math.PI)%tau+tau)%tau-Math.PI; moonAz+=warmed?Math.sign(d)*Math.min(Math.abs(d),Math.max(0,Math.abs(d)-.22)*.35*dt):d
-      S.uMoonDisc.value.set(Math.sin(moonAz),.092,-Math.cos(moonAz)).normalize()
+      S.uMoonDisc.value.set(Math.sin(moonAz),.022,-Math.cos(moonAz)).normalize()
       const a=moonAz-.62; U.uMoon.value.set(Math.sin(a)*.78,.62,-Math.cos(a)*.78).normalize()
       const u=1120/q.shadow, ax=Math.round((L.x+fx*210)/(u*16))*u*16, ay=Math.round((L.z+fy*210)/(u*16))*u*16
       moon.target.position.set(ax,0,ay); moon.position.copy(U.uMoon.value).multiplyScalar(1200).add(moon.target.position); moon.target.updateMatrixWorld()
@@ -174,6 +192,11 @@ export function createWorld(canvas,{houses=allHouses,lamps=allLamps,quality='aut
       skyline.userData.city.value=state.awakeShare??0
       renderer.info.reset()
       lights(state,beat)
+      motes.flush()
+      let nf=0; const foot=(o,r)=>{ if(nf<140&&o) { F.makeScale(r,1,r*.86); F.setPosition(o.x+4,.6,o.y+3); feet.setMatrixAt(nf++,F) } }
+      foot(state.lead,19); for(const k of ['band','clerks','crowd']) for(const o of state[k]??[]) foot(o,16); if(state.registrar) foot(state.registrar,18)
+      for(const s of state.scenes??[]) for(const o of s.cast??[]) foot(o,16)
+      feet.count=nf; feet.instanceMatrix.needsUpdate=true
       cast?.update(state,{dt,beat,t,reduced,camera})
       if(mirror) reflect()
       renderer.setRenderTarget(post.target); renderer.clear(); renderer.render(scene,camera)

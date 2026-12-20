@@ -55,7 +55,7 @@ vec4 npField(vec2 p){
   vec2 u=(p-uFieldRect.xy)*uFieldRect.z+.5;
   vec2 e=smoothstep(vec2(0.),vec2(.06),u)*smoothstep(vec2(0.),vec2(.06),1.-u);
   vec4 f=texture2D(uField,u)*(e.x*e.y*uFieldRect.w);
-  f.rgb/=1.+max(f.r,max(f.g,f.b))*.42; // light piles up softly
+  f.rgb/=1.+max(f.r,max(f.g,f.b))*.30; // light piles up softly
   return f;
 }
 // Light a ring lays on a point. The crest is narrow, the wake behind it long.
@@ -73,9 +73,10 @@ vec3 npRings(vec3 p){
       float s=abs(sin(a*n*.5+r.z*.004));
       d+=w*(mark<2.5?.9*s:.6*sin(a*n+r.z*.02));
     }
-    float crest=exp(-d*d/(w*w*.16));
-    float wake=step(d,0.)*exp(d/(w*2.6));
-    sum+=uRingTint[i].rgb*(crest*1.5+wake*.34);
+    // a hard bright lip, a short glow behind it and nothing in front
+    float lip=smoothstep(3.,-1.,d)*smoothstep(-9.-w*.06,-3.,d);
+    float wake=step(d,2.)*(exp(d/(w*.5))*.9+exp(d/(w*2.4))*.10);
+    sum+=uRingTint[i].rgb*(lip*3.4+wake);
   }
   return sum*exp(-max(p.y,0.)/300.);
 }
@@ -134,7 +135,7 @@ export function bendMaterial(material,options={}) {
     if(lit) f=f.replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
       vec3 npN=normalize((vec4(normal,0.)*viewMatrix).xyz);
       vec4 npF=npField(vNp.xz+npN.xz*38.);
-      float npLift=exp(-max(vNp.y-95.,0.)/170.)*(.62+.38*abs(npN.y)+.22*length(npN.xz));
+      float npLift=exp(-max(vNp.y-105.,0.)/105.)*(npN.y<0.?mix(1.,.12,min(1.,-npN.y*1.3)):1.);
       vec3 npWarm=npF.rgb*npLift*${glow.toFixed(3)}+npRings(vNp)*(.55+.45*npN.y);
       reflectedLight.indirectDiffuse+=npWarm*diffuseColor.rgb;
     `)
