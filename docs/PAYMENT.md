@@ -1,28 +1,129 @@
-# Last Ferry, One Promise · testnet checkout
+# Paying for Night Parade
 
-**0.01000000 TAZ for one personal chapter. Testnet coins have no monetary value.** A player who pays the chapter price once can return with the same private game credential. The order includes a limited conversation budget. A payment never buys a better score. Free travel and ordinary gigs need no checkout.
+Two things are for sale, both on the public Zcash testnet. A **serenade** is a private song written by AI for someone you name. A **sealed edition** is an outfit. Each costs 0.01 TAZ, and TAZ has no monetary value. The rest of the game is free, and nothing you buy changes a score.
 
-The [Node adapter](../server/payment.mjs) implements requests to a local zecd daemon. The [contract tests](../tests/payment.mjs) passed on Node 22.23.5 using synthetic HTTP replies. Run `node --test tests/payment.mjs` from the repository root. They need no accounts, external services or money. There was no installed zecd on the review machine's search path. **A real TAZ receipt is unverified. A separate [live inference diagnostic](INFERENCE.md) was delivered.** The tests do not establish a completed sale or challenge qualification.
+Payment is shielded because of what is being bought. A serenade is often a secret, and an ordinary payment would leave a public trail from the sender to the shop at the moment the song appeared.
 
-## Operator setup for an authorized test
+## What a buyer sees
 
-1. Use Node 22.23.5 and a dedicated [zecd 0.10.0](https://docs.rs/zecd/0.10.0/zecd/) watch-only instance. Follow the [zecd quickstart](https://zecd.org/quickstart.html) for a testnet Zebra node on loopback port 18234 and zecd on 18232. Use a separate testnet merchant account. Import its unified full viewing key into zecd with a birthday at or before first use. Keep the spending wallet separate. Do not enter any key into the game.
-2. Use one default wallet. Enable the Orchard receiver only, leave transparent support off, keep memo fetching on and use [RPC cookie authentication](https://zecd.org/configuration.html). Protect the daemon directory and cookie with OS permissions. No public RPC listener, reverse proxy, shared spending wallet or outgoing HTTP proxy. Run the game server and daemon on the same trusted host.
-3. Set `NP_ZCASH_NETWORK=testnet` and `NP_ZECD_COOKIE_FILE` to the absolute path of the **zecd** datadir's `.cookie`, outside the checkout. The server reads the rotating cookie for each operation. Never commit it. No credentials appear in the RPC URL. Start the game as described in the [README](../README.md). Chapter checkout also requires the separately configured inference service.
-4. Wait for sync before requesting an invoice. `ready` reports configuration only. The first request checks the daemon. Any unusable cookie, signing wallet, RPC error or unexpected network blocks checkout. A stale, updating or incompletely scanned wallet cannot issue an invoice or confirm a receipt.
+1. The shop gives an address and a memo that exist for this order only, as a [ZIP 321](https://zips.z.cash/zip-0321) request. No account is needed. A private key made in the browser is the only proof of ownership.
+2. The order turns to **seen** when the payment reaches the mempool, before any block.
+3. After three blocks it is **paid**. The song is composed, or the outfit unlocked.
+4. The sender of a serenade gets a link and decides whom to give it to.
 
-## What the server verifies
+Before it asks for money, the shop checks that the payment wallet answers, and for a serenade that the AI service does too. If not, no invoice is made.
 
-- **Order binding.** The server assigns a random UUID. Two separate SHA-256 inputs derive an 88-bit diversifier index and a 128-bit opaque memo tag. The [wallet address RPCs](https://zecd.org/rpc/wallet-addresses.html) derive and verify the same owned, Orchard-only testnet Unified Address every time. JSON integer tokens preserve the full index. Keep the same merchant account and orders database across restarts.
-- **Request.** [ZIP 321](https://zips.z.cash/zip-0321) carries one recipient, the exact amount and an unpadded base64url memo. A request is readable to anyone who sees it. The wallet should fund the payment from shielded Ironwood funds, keep the memo intact and pay the fee separately. Do not add names or dialogue. Never use real ZEC.
-- **Receipt.** Scan [per-output wallet history](https://zecd.org/rpc/wallet-history.html) for exactly one non-expired incoming note at that address and index with that memo and exactly 1,000,000 zatoshis. An Orchard-protocol receiver takes external payments in the Ironwood pool under [ZIP 326](https://zips.z.cash/zip-0326). Check the [decoded transaction](https://zecd.org/rpc/rawtx.html) for the matching action and exclude transparent, Sapling and legacy Orchard activity. This version accepts v6 transactions only. Other versions require review.
-- **Depth.** Require ten confirmations computed against the fully scanned height, an active block hash and a stable tip before and after verification. [zecd sync status](https://zecd.org/rpc/blockchain.html) must show no warnings or backlog. Reject tips over 30 minutes old or more than five minutes ahead of the server clock. A changed chain, missing receipt or lagging scanner pauses new access until inspection succeeds again. Confirmations reduce risk. A later reorganization can invalidate a receipt and cannot undo a delivered conversation.
-- **One grant.** Only a confirmed output yields an internal reference derived from network, transaction ID, pool and output index. The [chapter API](../server/api.mjs) checks uniqueness in SQLite and rechecks payment before each paid conversation. A changed proof, conflicting receipt, second payment or wrong amount requires review. Do not send another payment. A transaction ID or invoice cannot recover the game credential.
+## Why three confirmations
 
-## Review and limits
+We recorded 78 testnet blocks on 20 December 2026 through our own wallet. They came every 22 seconds on average, and we saw none replaced. From those times we estimated the wait of a buyer who pays at a random moment.
 
-For a separately approved end-to-end check, record the wallet build and daemon version. Request the chapter twice and compare the receiver and memo privately. Observe a single authorized testnet order pending through nine confirmations, then active after ten. Restart the server with its database intact. Verify the same credential restores the same remaining allowance and a second profile cannot claim it. Check the authorized inference request and settled cost separately. Publish only redacted states and timings.
+| Blocks | Typical wait | Nine out of ten wait less than |
+| ---: | ---: | ---: |
+| 1 | 9 s | 33 s |
+| **3** | **56 s** | **129 s** |
+| 6 | 137 s | 210 s |
+| 10 | 243 s | 324 s |
 
-The adapter trusts the [local daemon and its upstream node](https://zecd.org/security/threat-model.html). It cannot independently detect a dishonest backend. The game server sees the request and its match to a private profile. The watch-only operator can see this account's history. Public observers can see transaction timing and fees. Protect logs, the database and backups. Keep all wallet data out of the AI prompt, public challenges and clips.
+These are estimates from real block times, not timed purchases. Seventy-eight quiet blocks also say little about rare reorganisations.
 
-This small-store implementation scans at most 20 pages of 100 outputs per inspection. A full twentieth page requires manual review, even for an earlier match. Each RPC response is capped at 2 MiB and a combined operation has a 12-second HTTP deadline. Larger deployments need a persistent, reorg-aware receipt index. There is no automatic refund or mainnet mode.
+A false payment would cost us a few cents of inference for a song and nothing for an outfit, so a deep wait protects very little. One block is too few, because the newest block is the one most likely to be replaced. Three covers replacements of one or two blocks and keeps the buyer for about a minute.
+
+A paid order is checked again whenever it is used, until it is ten blocks deep. If the payment disappears before that, an outfit is locked until it returns. A song that was already delivered cannot be taken back, and we accept that loss.
+
+Both numbers and all prices are in [server/config.mjs](../server/config.mjs).
+
+## What is checked
+
+The [adapter](../server/payment.mjs) talks to a watch-only [zecd](https://zecd.org/) wallet. An order counts as paid only if all of this holds:
+
+- The note arrived at this order's own address. The address comes from a random order number through an 88-bit index, so it can be derived again after a restart.
+- The memo is this order's memo and the amount is exact.
+- The note is in the Ironwood pool, where payments to Orchard addresses arrive today. The whole transaction is shielded: no transparent input or output, no Sapling, no older Orchard funds.
+- It is three blocks deep, its block is still on the chain, and the chain did not move while we were looking.
+- The wallet is on testnet, up to date, and holds no spending key.
+- No other order has used this note.
+
+| What happens | What the shop does |
+| --- | --- |
+| Wrong amount, wrong memo, or a payment that is not fully shielded | The order goes to review with the reason. Nothing is delivered. Paying correctly afterwards still works. |
+| Paid twice | Delivered once. The order shows that an extra payment arrived, so it can be returned by hand. |
+| The payment expires without being mined | The order waits again. The buyer still has the money. |
+| The payment wallet is unreachable | No new invoices. Nothing already decided changes, and a paid song is still delivered. |
+| The shop restarts | Orders, locks and unfinished work are on disk. A cut-off song is read back from Overpay, not bought again. |
+
+There are no automatic refunds, because the shop has no spending key. A person has to send them.
+
+## Who can learn what
+
+| | Learns | Does not learn |
+| --- | --- | --- |
+| **The public chain** | That a shielded transaction happened, its time and its fee | Sender, recipient, amount, memo |
+| **The shop, while it works** | The line, the name and the order behind them, and the connection's address | The sender's identity, unless they give it away |
+| **The shop's database** | Orders, their states and costs, and songs it cannot read | The line, the name, the song, or which order made which song |
+| **The wallet host** | Every payment to the shop, with amount, memo and time | Lines, names and songs |
+| **The light wallet server** (testnet.zec.rocks) | The wallet host's address and which transactions it asks about | Amounts and memos |
+| **Overpay and the model's provider** | The sender's line, with the recipient's name replaced by a placeholder. Overpay keeps it with the order | The name field, the payment, the player's key, the link |
+| **The recipient** | The song, the name it is for, and whatever the sender's own words give away | The sender, the order, the payment, when it was made |
+
+How that is done:
+
+- A song is encrypted with a key made from its 128-bit id. We store only a hash of the id, so the link is the key. A changed or guessed id opens nothing.
+- The link is stored under the sender's private key, which we never store. That is how a returning buyer finds the song and a stolen database does not.
+- While a paid song waits for the AI service, the line is stored under the same key. We can compose it only while the sender's page is open or after they come back.
+- The link is meant to look like `/#song=…`. Browsers do not send that part to a server, so the id stays out of access logs.
+- The sender can withdraw a link at any time.
+
+Limits worth knowing:
+
+- Whoever has the link can open and forward it.
+- The running server handles the line and the name in the clear. You trust the operator not to record them.
+- Someone who holds the database and also watches the server could match orders to songs by time.
+- A name written differently inside the line, such as a nickname, does reach Overpay.
+- The operator's viewing key shows every payment to the shop, past and future, and cannot be revoked.
+
+## Run it yourself
+
+You need Node 22 or newer, and Linux or WSL2 for the wallet. You do not need to run a Zcash node.
+
+```sh
+bash tools/testnet.sh setup     # downloads zecd, checks its hash, makes a new merchant account
+bash tools/testnet.sh run       # starts the watch-only wallet
+NP_ZCASH_NETWORK=testnet NP_ZECD_COOKIE_FILE=$HOME/night-parade-testnet/watch/.cookie node server.mjs
+```
+
+Setup makes two wallets. The merchant wallet can spend, so move it off the machine. The watcher gets its viewing key only, listens on this computer only, and accepts seven read-only commands. zecd 0.11.0-rc1 is pinned because older versions do not follow testnet past block 4,726,000.
+
+To follow a real payment from invoice to receipt, with timings:
+
+```sh
+node tools/testpay.mjs ../my-test-order.json
+```
+
+It prints a payment request. Pay it once from a testnet wallet that holds shielded TAZ. `node tools/books.mjs` shows the operator's sales, inference cost and remaining budget. Orders are kept in your user profile, outside this folder.
+
+The tests need no wallet, key, network or money:
+
+```sh
+node --test tests/payment.mjs tests/api.mjs tests/store.mjs tests/host.mjs tests/publish.mjs tests/outage.mjs tests/song.mjs tests/inference.mjs
+```
+
+**State of the evidence on 20 December 2026.** The adapter runs against a real synced testnet wallet, issues real addresses and reads the live chain. It has not received a payment yet. Everything about incoming notes is tested with made-up replies in zecd's documented format.
+
+## Hosting
+
+The game is static files. `node tools/publish.mjs` copies exactly those into `dist/`, using the same rule as the local server, and only `dist/` is published. `/api` runs as [one function](../api/%5Broute%5D.mjs) around the same shop code.
+
+A function has no disk and cannot run a wallet, so two parts live elsewhere:
+
+- **Orders** go to a Redis database with a REST address, such as the one in Vercel's marketplace. Every write names the version it read, so two functions cannot both win an order. Without a database the shop refuses to open.
+- **Payments** are watched by `node server/watch.mjs` on the computer that runs the wallet, behind an HTTPS tunnel. It answers three questions: is the wallet ready, where should this order pay, did it arrive. It needs a shared secret and passes on no wallet commands. If it cannot be reached, checkout closes and the game goes on.
+
+| Setting | Where | Meaning |
+| --- | --- | --- |
+| `KV_REST_API_URL`, `KV_REST_API_TOKEN` | function | The order database |
+| `NP_WATCH_URL`, `NP_WATCH_SECRET` | function, and the secret on the wallet host too | The payment watcher |
+| `OVERPAY_ENABLED=1`, `OVERPAY_TOKEN` | function | The AI service |
+| `NP_SONG_USD_DAY`, `NP_SONG_USD_TOTAL` | function | Cap on composing, $2 and $10 by default |
+| `NP_TALK_USD_DAY`, `NP_TALK_USD_TOTAL` | function | Cap on street talk, $0.50 and $5 by default |
+
+This setup is tested with a pretend Redis. It has not been deployed.

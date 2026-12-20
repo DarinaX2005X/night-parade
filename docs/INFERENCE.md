@@ -1,74 +1,99 @@
-# Musician dialogue through Overpay
+# AI through Overpay
 
-## Scope and evidence
+Overpay's [inference service](https://overpay.com/docs/services/inference) does two jobs here. It writes **serenades**, which is the paid product, and it answers when a player **talks on the street**, which is free. The model only proposes a song or a reply. The server and the game decide what happens, and the whole game can be played without AI.
 
-One server client serves Kai, Inez and Sol. The browser can fall back to authored dialogue. The remote model can suggest one line and one choice. The player and the game decide what changes.
+## The outage of 20 December 2026
 
-The implementation follows the [inference service](https://overpay.com/docs/services/inference), [public listing schema](https://overpay.com/api/v1/listings/7d695e95-6c9c-5a26-a685-57fec7f8bfad), [order endpoints](https://overpay.com/docs/reference/orders) and [order fields](https://overpay.com/docs/reference/objects). The listing was read without authentication on December 20, 2026. Local fixtures exercise the wire format. A controlled live operator diagnostic on December 20 used the actual service adapter and one fictional question. The original GPT-5 Mini order was rejected with upstream_unavailable and settled at zero after refund. The updated listing variant `~openai/gpt-luna-latest` returned `openai/gpt-6-luna`. The delivered line asked Mara to find Sol, recalled the missed solo and offered the permitted promise action. The matching receipt recorded 0.0124 cents, or $0.000124. A subsequent read confirmed delivery. The alias can resolve to a future model. No provider key, raw order ID or private player text is included.
+As of 16:05 (UTC+5) on 20 December, Overpay accepts our orders and refuses every one of them. The clearest evidence is one request sent twice:
 
-This was an inference-only diagnostic of a previous Luna dialogue prompt. The new musician decisions, revised profiles and Terra tier have only been tested against local fixtures. A player purchase, access restoration with a real payment and the paid in-game sequence are still unverified.
+| | 07:07 | 16:04 |
+| --- | --- | --- |
+| Request | One question to Inez, 1,274 bytes, SHA-256 starting `3906fa5e209ec1ba` | The same bytes |
+| Model and hold | `~openai/gpt-luna-latest`, 2¢ | The same |
+| Overpay's answer | Delivered: she asked Mara to find Sol and offered the promise | Rejected, `upstream_unavailable` |
+| Charged | $0.000124 | $0 |
 
-## What musicians decide
+When the second one was sent, the key was accepted, the account held $49.999876 and the public listing was open and allowed 1 to 500 cents for this model.
 
-Kai counts knocks like a crane operator. He values a steady kick and notices when a rushed procession leaves people behind. Inez measures the pickup in breaths. A missed opening or a broken promise gives her a reason to hold back until Mara answers the phrase. Sol mends sails and listens for the space between notes. He can step in to answer Inez. These are character motivations. The game determines which choices are currently possible.
+Overpay's records show 66 orders from this project that day. One was delivered. The other 65 were rejected with the same code and cost nothing. 64 of those fall between 15:37 and 16:05, across 11 models from 7 makers, and include prompts of only a few words. The message reads "The model provider could not serve this request", and [Overpay's documentation](https://overpay.com/docs/reference/errors) describes the code as a service it depends on being down or switched off. We do not know the cause.
 
-Two kinds of turn share the same order mechanism.
+So no serenade has been composed by a live model yet. The ordering, checks and repairs run in tests against a pretend Overpay that answers in the shapes we recorded.
 
-- With no `event`, Mara can send a typed message. The game supplies the available dialogue choices, always including `pass`. The adapter returns one line and one suggested choice for the player to consider.
-- With `event: 'arrival'` or `event: 'reply'`, the musician reacts to Mara approaching or playing back a phrase. Omit `text` or send an empty string. The server writes the whole prompt from validated game facts. A decision carries one spoken line of at most 86 UTF-16 code units and exactly one allowed intent.
+**Check it yourself** with your own [developer key](https://overpay.com/docs/kickstart). This goes through the code the shop uses:
 
-Decision context adds `previous` (`none`, `matched` or `missed`), integer `crowd` from 0 through 80, boolean `rapid` and one district ID (`moon`, `glass`, `rail`, `ferry`, `salt`, `rain` or `rope`). The last musical reply is distinct from the musician's memory of the previous show.
+```sh
+OVERPAY_TOKEN=<key> node tools/check.mjs           # one word
+OVERPAY_TOKEN=<key> node tools/check.mjs --song    # one whole serenade, 9 cents at most
+```
 
-| Intent | Meaning |
+### What the shop does meanwhile
+
+`/api/health` shows the latest real result: Overpay's code, when it was checked, and when a song or a spoken line was last delivered. `cause` separates three cases:
+
+- `service`: Overpay returned this code.
+- `ours`: no key, a refused key, no credit, or our own spending cap.
+- `unclear`: no answer arrived, which could be either side.
+
+No serenade can be bought while the service is away. The server asks again with a short fixed question, first after about 45 seconds and then with pauses that double up to ten minutes. When the answer is good, the shop opens by itself.
+
+A song that is already paid for waits, locked under the buyer's key. It is composed once, on the buyer's next poll or visit. Until then they can hear their own words over a tune written by hand. That version is marked `made: 'hand'`, has no link and is never called AI.
+
+Only the server's fixed question or a real delivery can change the shared status. If Overpay refuses one player's text, that player is asked to change it and everybody else is served as before. A single lost answer is asked again before anything closes.
+
+[tests/outage.mjs](../tests/outage.mjs) covers all of this by switching a pretend service off and on.
+
+## Serenades
+
+A sender writes one line, names the person, and picks a mood and a lead instrument. [The prompt](../server/compose.mjs) asks for a title, four short lyric lines and a melody.
+
+- **Words.** One concrete picture from the line, a first line that comes back changed, and the sender's message said as plainly as they said it. The model may not add a memory, name, place, promise, apology or declaration of love.
+- **Music.** Ten pitches that all fit the band's chords, written as `degree:length` in four bars. The opening rhythm returns, each line ends in a breath, there is one high point, and the last note lands on home. Home depends on the mood.
+
+[The checks](../server/song.mjs) decide what is played.
+
+| Problem | Result |
 | --- | --- |
-| `listen` | Hold back and listen. Required in every decision menu. |
-| `join` | Join the walk. |
-| `refuse` | Decline this encounter. |
-| `lead` | Move to the front of the procession for a few bars. The stage opening stays unchanged. |
-| `partner` | Sol joins to answer Inez. Available only to Sol. |
+| Contact details, threats or insults in the sender's line | Refused before payment |
+| An answer that is not a song, is too long, or contains markup or a link | Asked for once more with the reason |
+| A lyric that declares love, apologises, promises, or names someone the sender did not | The same |
+| Notes that overlap, jump too far, never breathe or end nowhere | Repaired |
+| A line that tries to give the model orders | Sent as quoted material. The model is told to refuse, and an answer that is not a song fails the checks anyway |
 
-The adapter checks the proposal against the supplied menu and rejects extra output fields. The game must still check the current encounter and available choices before acting. An invalid or late result leaves control with the local game. Never execute a line of dialogue as a command.
+Word lists catch the plain cases. They miss slang, most other languages, and things only the two people would understand. The last check is the sender, who hears the song before sharing it and can ask for two more versions at no extra cost. A new version replaces the old link.
 
-## Server contract
+The recipient's name is replaced by `{name}` before the line leaves our server and put back afterwards.
 
-`createInference()` is disabled by default. Readiness requires the server-only `OVERPAY_ENABLED=1` switch and a nonempty `OVERPAY_TOKEN`. Readiness checks configuration only. Keep credentials out of static files, builds, version control and logs. Before any authorized live test, use a dedicated developer key with an expiry and a small spend limit. See [Overpay developer accounts](https://overpay.com/docs/kickstart). The browser should receive only gameplay output or a fallback.
+### Which model
 
-1. Check consent, entitlement and turn uniqueness on the server. Reserve the client's `ceiling` from the chapter budget atomically before calling `run`. Save a distinct random UUID for this turn in that transaction.
-2. Call `await client.run({kind,event,text,context,allowed}, onOrder, requestKey)` with that UUID. The server sends it as the idempotency key and the buyer's opaque session label. Overpay remembers a key for 24 hours. Keep local uniqueness for the chapter lifetime. The client never automatically resubmits a POST. Omitting the optional UUID generates an in-memory key and loses the ability to recover a missing order ID after a crash.
-3. Persist the provider's order ID in `onOrder(orderId)`. The client awaits this callback before checking order details. The service deadline for one run is 18 seconds. Keep the callback short.
-4. On success, settle once for `cost` and release the rest of the reservation. The result is `{line,action,orderId,cost}`. Discard a stale proposal in gameplay even if the order still needs settlement. Never apply a late story choice automatically.
-5. An error exposes a safe `code`, `orderId` when known, and `cost`. A known integer includes zero. A failed dialogue can have a positive cost. When cost is null or missing, **keep the full reservation** and show the local dialogue. A network failure cannot prove that no money moved.
-6. Use `await client.reconcile(orderId,requestKey,held)` for read-only recovery. Supply the original ledger hold in microdollars so the order can be checked against its original model and authorization even after a tier change. The default is the current ceiling. With a lost ID use `reconcile(null,requestKey,held)`. The latter requires exactly one matching order before fetching its details. A terminal record returns `{orderId,status,cost}`. Pending, ambiguous or missing results return null. Network and identity errors can throw. In either case leave the reservation untouched until the order is resolved. Retry reads with backoff. Investigate persistent discrepancies in the account ledger before releasing funds. No recovery step invokes inference.
+Claude Sonnet is set for now. That is a guess, because the comparison could not run. `NP_SONG_TIER` switches to `luna` or `terra`, and `tools/compare.mjs` is ready with six invented lines.
 
-## Cost and delivery
+By Overpay's rates of 19 December, a song of about 1,500 tokens in and 400 out would cost roughly $0.0004 with Luna, $0.004 with Terra and $0.008 with Sonnet, including their 20% fee. At the rate we looked up on 20 December, $668 per ZEC, 0.01 ZEC would be $6.68. These are calculations. TAZ is worth nothing, and nobody has bought a song with real ZEC.
 
-The operator selects a tier when starting the server. Only `NP_DIALOGUE_TIER=terra` enables Terra. Other settings keep Luna. Both use at most 768 output tokens and a 4 KiB serialized buyer note. The provider [guarantees the authorization ceiling](https://overpay.com/docs/protocol/authorize-capture-release). If the chapter cannot reserve the full ceiling, use local play. A pricing change that requires a larger authorization leaves the turn unavailable. The client never raises the ceiling on a refusal.
+## Street talk
 
-| Server tier | Alias | Listing minimum | Reserved per turn | Integer ceiling in microdollars |
-| --- | --- | ---: | ---: | ---: |
-| Luna (default) | `~openai/gpt-luna-latest` | 1¢ | 2¢ | 20,000 |
-| Terra (optional) | `~openai/gpt-terra-latest` | 9¢ | 9¢ | 90,000 |
+Kai, Inez, Sol and the Registrar each have a character and a short list of things they may agree to at that moment. The answer is one line and one action from the list. Anything else is dropped and the written lines take over. The Registrar can lower his lantern, let tonight's set pass, tell a story or just talk. The game may tell him whether the last stage was paid in chalk or sealed. It never tells him who paid.
 
-For a short turn with 500 uncached input tokens and 100 billed output tokens, the [published typical rates](https://overpay.com/docs/services/inference) and [listing's 20% markup](https://overpay.com/api/v1/listings/7d695e95-6c9c-5a26-a685-57fec7f8bfad) imply about $0.00012 for Luna and $0.0012 for Terra. This is an example using the December 19, 2026 rate card. Actual token use, routing and prices may vary. The larger hold can prevent another Terra turn even when a cheaper Luna turn would fit. The server does not silently switch models.
+A typed line goes to Overpay as written, after a filter for obvious contact details. Musicians can also react to the beat without any typed text.
 
-The authoritative receipt is a terminal [order](https://overpay.com/docs/protocol/orders) with matching `captured_cents` and `settled_amount_cents`. One cent equals 10,000 microdollars. The client rejects sub-microdollar precision and inconsistent or out-of-range amounts. A confirmed full refund or unpaid cancellation can settle at zero. A pending capture stays reserved. Usage estimates and model-generated numbers never determine the debit. Partial output, binary downloads, tool calls, provider errors and malformed dialogue cannot change the story.
+## Spending
 
-## Data boundary
+Every order holds its highest possible cost before it is sent, and the real charge from Overpay's receipt replaces the hold. If the charge is unknown, the hold stays until Overpay confirms it. The order number is stored before we wait for an answer, so a crash leads to a lookup and not to a second purchase.
 
-The [Overpay privacy guide](https://overpay.com/docs/protocol/privacy) says orders are stored and sellers see the buyer note. Explain this before accepting a typed line. Tell players to omit private details, contact information, credentials and payment data. The basic text filter catches some obvious identifiers and links. It cannot detect all sensitive information.
+| Limit | Default |
+| --- | ---: |
+| One composing order | 9¢ with Sonnet or Terra, 2¢ with Luna |
+| Composing orders that can cost money, per payment | 8 |
+| All serenades | $2 a day, $10 in total |
+| One spoken reply | 2¢ |
+| Spoken replies a day, per player and per connection | 40 and 120 |
+| All street talk | $0.50 a day, $5 in total |
 
-The note contains a server-authored musician profile, game facts, allowed actions and a separate user message. The only free-form input is that message, up to 240 UTF-16 code units. The game facts are bounded trust, the latest outcome, promise and Sol request flags, joined and rehearsed musicians, and route. Extra fields such as custom goals, wallet details, entitlement IDs and raw saves are never copied into the prompt. The fixed service request pays with the developer account's merchant credits. It never asks the model to handle a transaction. The client does not write prompts to disk. Keep request and response bodies out of application logs.
+Connection addresses are counted as salted hashes, and the salt expires after two days.
 
-## Offline verification
+**Real charges so far:** $0.000124 for one delivered reply. The other 65 orders cost $0.
 
-Run `node --test tests/inference.mjs` with Node 22. The suite injects an in-memory transport and synthetic environment for every case. It covers opt-in, payload filtering, both decision events, all seven districts, allowed intents, both tier ceilings, order recording, polling, exact settlement, malformed replies, refusal, network interruption, duplicate keys and read-only recovery across tier changes. Repeat with updated fixtures whenever the listing contract changes. A supervised, separately authorized live order remains necessary to validate provider latency, model behavior and the actual ledger entry.
+## What Overpay receives
 
-## Windows operator helper
+The model name, our prompt, and either the sender's line with the name masked or the player's typed words and a few game facts. Overpay [stores orders](https://overpay.com/docs/protocol/privacy) together with this text. It does not receive the name field, the customer's payment, an address, a player key or a song link. The developer key stays on the server.
 
-The [local key entry window](../tools/Save%20Overpay%20Key.cmd) invokes [Overpay.ps1](../tools/Overpay.ps1) in Save mode. Use a named, expiring [developer key](https://overpay.com/account/api_keys) with a small total spend cap. The hidden prompt saves an encrypted string under the current Windows profile in LocalAppData. [Windows DPAPI](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.security/convertfrom-securestring) protects it at rest. Programs running as that Windows user can recover it. Never send the token to another person or paste it into chat, source, a browser game field or a command line. Clear the clipboard after use. Revoke the key on Overpay when done.
-
-Save and Status do not connect to Overpay. Inspect reads only the last local diagnostic order, redacting credentials, dialogue and order identifiers. It places no new order. No ordinary game process loads the protected file. Run the following from the repository in PowerShell only for the indicated authorization.
-
-- Check for a saved file with `.\tools\Overpay.ps1 -Action Status`. This does not test the account.
-- With permission to incur a maximum $0.02 provider charge, run `.\tools\Overpay.ps1 -Action Probe -AllowLive`. The [diagnostic](../tools/probe.mjs) refuses any tier above its two-cent cap, including Terra. It places one Luna order using a fictional question to Inez, without a player payment. An uncertain result keeps a pending record under the ignored local data directory. Verify it before any repeat. This is an operator diagnostic, separate from a paid chapter.
-- With separate approval for paid chapters and the testnet daemon configured, start a fresh server with `.\tools\Overpay.ps1 -Action Serve -AllowLive`. This supplies the token to the child process. Keep its terminal private and stop the live service after testing. Never run the operator launcher from a public-facing web service.
+On Windows, [Save Overpay Key](../tools/Save%20Overpay%20Key.cmd) keeps the key encrypted for the current user, and `tools/Overpay.ps1 -Action Serve -AllowLive` starts the server with it.
