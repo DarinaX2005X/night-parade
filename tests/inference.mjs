@@ -20,7 +20,7 @@ const answer = {line:'I want that first note, Mara. Will Sol answer?',action:'pr
 const delivery = {error:false,description:JSON.stringify(answer),tool_calls:[]}
 const pending = {
   id,payment_status:'paid',fulfillment_status:'processing',client_session_id:key,
-  listing:{id:listing},variant_key:'openai/gpt-5-mini',
+  listing:{id:listing},variant_key:'~openai/gpt-luna-latest',
   authorized_cents:2,captured_cents:null,settled_amount_cents:2
 }
 const done = {
@@ -89,7 +89,7 @@ test('one capped POST, record ID before polling, wait through incomplete capture
     client_session_id:key,buyer_note:body.buyer_note
   })
   const note = JSON.parse(body.buyer_note)
-  assert.deepEqual(note,{messages:note.messages,max_tokens:768,model:'openai/gpt-5-mini'})
+  assert.deepEqual(note,{messages:note.messages,max_tokens:768,model:'~openai/gpt-luna-latest'})
   assert.equal(note.messages[0].role,'system')
   assert.match(note.messages[0].content,/Inez, trumpet/)
   assert.match(note.messages[0].content,/missed/)

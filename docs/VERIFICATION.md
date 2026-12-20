@@ -1,6 +1,6 @@
 # Review log
 
-December 20, 2026 · Windows, Node 22.23.5, Chrome 159.0.8154.108. The testnet and inference tests in this log use synthetic service responses. No wallet funds, account credits or outside AI calls were used.
+December 20, 2026 · Windows, Node 22.23.5, Chrome 159.0.8154.108. The automated tests use synthetic service responses. No wallet funds were used. A separate [live Overpay diagnostic](INFERENCE.md) confirmed an AI response from GPT-6 Luna and a net cost of $0.000124 in provider credits.
 
 ## Play a complete loop
 
@@ -31,5 +31,5 @@ For the score run `python tests/music.py --tour`, `python tests/music.py --mix` 
 
 ## Before claiming a live integration
 
-Follow the [payment](PAYMENT.md) and [Overpay](INFERENCE.md) operator notes only with approval for the test and its costs. A real testnet confirmation and one measured provider response must be independently checked. Keep profile credentials, provider order identifiers, wallet data and private text out of the evidence. Verify replay, service interruption and restoration before making a submission claim.
+Follow the [payment](PAYMENT.md) and [Overpay](INFERENCE.md) operator notes only with approval for the test and its costs. The remaining live check is to associate a real testnet confirmation with the correct chapter and verify the paid response from inside that chapter. Keep profile credentials, provider order identifiers, wallet data and private text out of the evidence. Verify replay, service interruption and restoration before making a submission claim.
 

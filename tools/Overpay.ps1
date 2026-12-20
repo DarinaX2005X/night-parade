@@ -1,6 +1,6 @@
 [CmdletBinding()]
 param(
-    [ValidateSet('Save','Status','Probe','Serve')]
+    [ValidateSet('Save','Status','Inspect','Probe','Serve')]
     [string]$Action = 'Status',
     [switch]$AllowLive
 )
@@ -30,7 +30,7 @@ if ($Action -eq 'Save') {
     } finally { if ($null -ne $secret) { $secret.Dispose() } }
     return
 }
-if (-not $AllowLive) { throw 'Live mode requires explicit authorization. No request made.' }
+if ($Action -ne 'Inspect' -and -not $AllowLive) { throw 'Live mode requires explicit authorization. No request made.' }
 if ($Action -eq 'Serve' -and ($env:NP_ZCASH_NETWORK -ne 'testnet' -or -not $env:NP_ZECD_COOKIE_FILE)) {
     throw 'A dedicated testnet wallet service is required for paid chapters.'
 }
@@ -42,7 +42,9 @@ $oldToken = $env:OVERPAY_TOKEN
 try {
     $env:OVERPAY_TOKEN = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($handle)
     $env:OVERPAY_ENABLED = '1'
-    if ($Action -eq 'Probe') {
+    if ($Action -eq 'Inspect') {
+        & node (Join-Path $PSScriptRoot 'inspect.mjs')
+    } elseif ($Action -eq 'Probe') {
         & node (Join-Path $PSScriptRoot 'probe.mjs') '--one-order'
     } else {
         & node (Join-Path $root 'server.mjs')

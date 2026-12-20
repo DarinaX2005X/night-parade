@@ -4,7 +4,9 @@
 
 One server client serves Kai, Inez and Sol. The browser can fall back to authored dialogue. The remote model can suggest one line and one choice. The player and the game decide what changes.
 
-The implementation follows the [inference service](https://overpay.com/docs/services/inference), [public listing schema](https://overpay.com/api/v1/listings/7d695e95-6c9c-5a26-a685-57fec7f8bfad), [order endpoints](https://overpay.com/docs/reference/orders) and [order fields](https://overpay.com/docs/reference/objects). The listing was read without authentication on December 20, 2026. Local fixtures exercise the wire format. No authenticated request, live order, real model response, payment or actual credit deduction was tested. This does not establish eligibility for a challenge.
+The implementation follows the [inference service](https://overpay.com/docs/services/inference), [public listing schema](https://overpay.com/api/v1/listings/7d695e95-6c9c-5a26-a685-57fec7f8bfad), [order endpoints](https://overpay.com/docs/reference/orders) and [order fields](https://overpay.com/docs/reference/objects). The listing was read without authentication on December 20, 2026. Local fixtures exercise the wire format. A controlled live operator diagnostic on December 20 used the actual service adapter and one fictional question. The original GPT-5 Mini order was rejected with upstream_unavailable and settled at zero after refund. The updated listing variant `~openai/gpt-luna-latest` returned `openai/gpt-6-luna`. The delivered line asked Mara to find Sol, recalled the missed solo and offered the permitted promise action. The matching receipt recorded 0.0124 cents, or $0.000124. A subsequent read confirmed delivery. The alias can resolve to a future model. No provider key, raw order ID or private player text is included.
+
+This was an inference-only diagnostic. A player purchase, access restoration with a real payment and the paid in-game sequence are still unverified.
 
 ## Server contract
 
@@ -19,7 +21,7 @@ The implementation follows the [inference service](https://overpay.com/docs/serv
 
 ## Cost and delivery
 
-The listing's GPT-5 Mini variant had a minimum authorization of two USD cents. Each request fixes `authorization_cents` at 2, or 20,000 integer microdollars, and limits the model to 768 output tokens. The serialized buyer note is at most 4 KiB. The provider [guarantees the authorization ceiling](https://overpay.com/docs/protocol/authorize-capture-release). A pricing change that requires a larger authorization must leave the turn unavailable. The client never raises its ceiling on a refusal.
+The Luna alias advertised a one-cent minimum at review time. Each request fixes `authorization_cents` at 2, or 20,000 integer microdollars, and limits the model to 768 output tokens. The serialized buyer note is at most 4 KiB. The provider [guarantees the authorization ceiling](https://overpay.com/docs/protocol/authorize-capture-release). A pricing change that requires a larger authorization must leave the turn unavailable. The client never raises its ceiling on a refusal.
 
 The authoritative receipt is a terminal [order](https://overpay.com/docs/protocol/orders) with matching `captured_cents` and `settled_amount_cents`. One cent equals 10,000 microdollars. The client rejects sub-microdollar precision and inconsistent or out-of-range amounts. A confirmed full refund or unpaid cancellation can settle at zero. A pending capture stays reserved. Usage estimates and model-generated numbers never determine the debit. Partial output, binary downloads, tool calls, provider errors and malformed dialogue cannot change the story.
 
@@ -37,7 +39,7 @@ Run `node --test tests/inference.mjs` with Node 22. The suite injects an in-memo
 
 The [local key entry window](../tools/Save%20Overpay%20Key.cmd) invokes [Overpay.ps1](../tools/Overpay.ps1) in Save mode. Use a named, expiring [developer key](https://overpay.com/account/api_keys) with a small total spend cap. The hidden prompt saves an encrypted string under the current Windows profile in LocalAppData. [Windows DPAPI](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.security/convertfrom-securestring) protects it at rest. Programs running as that Windows user can recover it. Never send the token to another person or paste it into chat, source, a browser game field or a command line. Clear the clipboard after use. Revoke the key on Overpay when done.
 
-Save and Status do not connect to Overpay. No ordinary game process loads the protected file. Run the following from the repository in PowerShell only for the indicated authorization.
+Save and Status do not connect to Overpay. Inspect reads only the last local diagnostic order, redacting credentials, dialogue and order identifiers. It places no new order. No ordinary game process loads the protected file. Run the following from the repository in PowerShell only for the indicated authorization.
 
 - Check for a saved file with `.\tools\Overpay.ps1 -Action Status`. This does not test the account.
 - With permission to incur a maximum $0.02 provider charge, run `.\tools\Overpay.ps1 -Action Probe -AllowLive`. The [diagnostic](../tools/probe.mjs) places one order using a fictional question to Inez, without a player payment. An uncertain result keeps a pending record under the ignored local data directory. Verify it before any repeat. This is an operator diagnostic, separate from a paid chapter.

@@ -4,7 +4,7 @@ import {setTimeout as sleep} from 'node:timers/promises'
 
 const orders = 'https://overpay.com/api/v1/orders'
 const listing = '7d695e95-6c9c-5a26-a685-57fec7f8bfad'
-const model = 'openai/gpt-5-mini'
+const model = '~openai/gpt-luna-latest'
 const authorization = 2 // cents, the model's minimum on the public listing
 const ceiling = authorization * 10_000 // integer microdollars
 const profiles = {

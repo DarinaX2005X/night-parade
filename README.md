@@ -8,7 +8,7 @@ Games & Entertainment · Overpay Open for Business
 
 Run **`node server.mjs`** with Node 22.23.5 and open [the game](http://127.0.0.1:4212/). Choose **Start parade** and hold ↑. Walk near Kai to hear the double bass enter. At the water, steer right if you want to bring a big crowd.
 
-**Current build** · The game, local story and seven connected districts run without an account, payment or API key. Server adapters implement testnet receipt checks and metered Overpay dialogue. They have passed local contract tests with synthetic responses. Live checkout, paid inference and challenge eligibility remain unverified.
+**Current build** · The game, local story and seven connected districts run without an account, payment or API key. Server adapters implement testnet receipt checks and metered Overpay dialogue. Both adapters passed local contract tests. A live Overpay diagnostic delivered a validated Inez reply for $0.000124. Shielded customer checkout and the full paid-chapter flow still need a live test.
 
 ## 1. Team
 

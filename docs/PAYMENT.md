@@ -2,7 +2,7 @@
 
 **0.01000000 TAZ for one personal chapter. Testnet coins have no monetary value.** A player who pays the chapter price once can return with the same private game credential. The order includes a limited conversation budget. A payment never buys a better score. Free travel and ordinary gigs need no checkout.
 
-The [Node adapter](../server/payment.mjs) implements requests to a local zecd daemon. The [contract tests](../tests/payment.mjs) passed on Node 22.23.5 using synthetic HTTP replies. Run `node --test tests/payment.mjs` from the repository root. They need no accounts, external services or money. There was no installed zecd on the review machine's search path. **A real TAZ receipt and paid inference remain unverified.** The tests do not establish a completed sale or challenge qualification.
+The [Node adapter](../server/payment.mjs) implements requests to a local zecd daemon. The [contract tests](../tests/payment.mjs) passed on Node 22.23.5 using synthetic HTTP replies. Run `node --test tests/payment.mjs` from the repository root. They need no accounts, external services or money. There was no installed zecd on the review machine's search path. **A real TAZ receipt is unverified. A separate [live inference diagnostic](INFERENCE.md) was delivered.** The tests do not establish a completed sale or challenge qualification.
 
 ## Operator setup for an authorized test
 
