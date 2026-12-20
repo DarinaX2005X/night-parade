@@ -1,0 +1,95 @@
+// The first minutes are staged, one short line at a time. Nothing here blocks:
+// a player who wanders off simply finds the next thing a little later.
+import {dist} from './geo.mjs'
+import {kinds} from './profile.mjs'
+
+const order = ['window', 'hit', 'walk', 'kai', 'power', 'fork', 'stage', 'done']
+
+export function createIntro(game) {
+  const {state, p, profile, lead, houses, doors} = game
+  let step = p.intro && !p.flags.veteran ? 'window' : 'done', age = 0, hits = 0, nana = -1, told = {}
+  if (step !== 'done') {
+    // One lit window, on the left a little way ahead, where the eye already is.
+    nana = houses.reduce((best, h, i) => h.district === 'moon' && h.kind !== 'tall' &&
+      (best < 0 || dist(doors[i], {x: -100, y: 1540}) < dist(doors[best], {x: -100, y: 1540})) ? i : best, -1)
+    game.awake[nana] = Math.max(game.awake[nana], .8)
+  }
+  const go = to => { step = to; age = 0; show() }
+  const once = (id, fn) => { if (!told[id]) { told[id] = true; fn() } }
+  function show() {
+    const hints = {
+      hit: {key: 'drum', text: 'Hit the drum as the window pulses'},
+      walk: {key: 'walk', text: 'Walk up the lane'},
+      kai: {key: 'drum', text: 'Four steady hits for Kai'},
+      power: {key: 'bass', text: 'Let Kai knock on the street'},
+      fork: {key: 'walk', text: 'Pick a way over the water'}
+    }
+    state.hint = hints[step] ?? null
+    state.intro = step === 'done' ? null : {step, n: order.indexOf(step), of: order.length - 1, window: nana}
+  }
+  function finish() {
+    if (step === 'done') return
+    p.intro = false
+    profile.touch()
+    go('done')
+    game.emit('intro', {done: true})
+  }
+  function first() {
+    // Whatever the timing was, the first hit opens the street.
+    const near = houses.map((h, i) => i).filter(i => houses[i].kind !== 'tall' && dist(doors[i], lead) < 420)
+      .sort((a, b) => dist(doors[a], lead) - dist(doors[b], lead)).slice(0, 3)
+    for (const i of new Set([nana, ...near])) game.rouse(i, 1.2, {sure: true, high: true})
+  }
+  show()
+  return {
+    hit() {
+      hits++
+      if (step === 'window' || step === 'hit') {
+        first()
+        go('walk')
+        game.say('nana', 'Well, I’m up now. So is Mr. Pell. Go on, get the others.', {name: 'Nana Bea', now: true, x: houses[nana].x, y: houses[nana].y})
+      }
+    },
+    power(kind) { if (step === 'power' && kind === 'bass') go('fork') },
+    played() { finish() },
+    skip() {
+      if (step === 'done') return false
+      game.hush()
+      finish()
+      return true
+    },
+    objective() {
+      if (step === 'window' || step === 'hit') return {title: 'Hit the drum', detail: 'On the beat, under the one lit window.', target: null}
+      if (step === 'fork' && kinds.length) return {title: 'Cross to the Moon Shell', detail: 'Copper Bridge is short and weak. Lantern Quay is long and sure.', target: {x: 0, y: 130}, quest: 'stage'}
+      if (step === 'stage') return {title: 'Play the Moon Shell', detail: 'Walk onto the stage. Dot will want paying.', target: {x: 0, y: 130}, quest: 'stage'}
+      return null
+    },
+    step(dt, beats) {
+      if (step === 'done') return
+      age += beats
+      if (step === 'window') {
+        if (age > 1.2) once('nana', () => game.say('nana', 'Mara? You left your sticks here again. Catch, love.', {name: 'Nana Bea', x: houses[nana].x, y: houses[nana].y}))
+        if (age > 4) go('hit')
+        if (lead.y < 1500) go('hit')
+      }
+      if (step === 'hit') {
+        if (age > 14) once('nudge', () => game.say('nana', 'You hit it with the sticks, love. The round bit.', {name: 'Nana Bea', x: houses[nana].x, y: houses[nana].y}))
+        // Someone who only walks still gets the street, from a neighbour with a saucepan.
+        if (age > 24 || lead.y < 1420) { first(); go('walk') }
+      }
+      if (step === 'walk' && dist(game.member('bass'), lead) < 250) go(p.members.includes('bass') ? 'power' : 'kai')
+      if ((step === 'kai' || step === 'walk') && p.members.includes('bass')) go('power')
+      if (step === 'power' && (age > 26 || lead.y < 1110)) go('fork')
+      if (['walk', 'kai', 'power'].includes(step) && lead.y < 1110) go('fork')
+      if (step === 'fork') {
+        if (age > 1) once('fork', () => {
+          const kai = p.members.includes('bass')
+          game.say(kai ? 'bass' : 'drum', kai ? 'Left’s Copper Bridge. Short, and it groans. Right’s the quay. Slow, and it doesn’t.' :
+            'Copper Bridge on the left, quick and creaky. Lantern Quay on the right.')
+        })
+        if (lead.y < 530 || Math.abs(lead.x) > 720) go('stage')
+      }
+      if (step === 'stage' && (Math.abs(lead.x) > 1400 || lead.y < -900 || lead.y > 2300 || age > 220)) finish()
+    }
+  }
+}
