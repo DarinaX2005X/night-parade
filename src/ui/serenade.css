@@ -72,6 +72,15 @@
 #np .sungline{position:relative;isolation:isolate;width:108vw;margin:0 -4vw;padding:24px 8vw 28px;font:400 clamp(32px,5.3vw,74px)/1.02 var(--shout);color:var(--ink);text-wrap:balance;transform:rotate(-1.3deg)} .sungline::before{content:'';position:absolute;inset:0;z-index:-2;background:#0a0f20;opacity:.5;transform:translateY(11px)} .sungline::after{content:'';position:absolute;inset:0;z-index:-1;background:var(--butter) var(--paper);background-blend-mode:multiply;clip-path:polygon(0 4px,50% 0,100% 6px,100% calc(100% - 5px),46% 100%,0 calc(100% - 3px))} .sungline span{display:inline-block;white-space:pre;animation:word .32s var(--light) backwards;animation-delay:calc(var(--i)*70ms)} @keyframes word{0%{transform:translateY(.5em) rotate(6deg);opacity:0}}
 #np .titleline{position:relative;isolation:isolate;font-size:clamp(46px,8vw,112px);padding:.16em .5em .2em;color:var(--cream);text-shadow:.045em .05em 0 var(--wine);animation:pasted .5s cubic-bezier(.5,0,.1,1)} .titleline::after{content:'';position:absolute;inset:0;z-index:-1;background:var(--coral) var(--paper);background-blend-mode:multiply;clip-path:polygon(0 8px,100% 0,calc(100% - 9px) 100%,7px calc(100% - 5px))}
 .afterwards{position:absolute;inset:0;background:#14102ab8;display:grid;place-content:center;justify-items:center;gap:26px;padding:20px} .over .drift{opacity:.8} .afterwards,.banner,.forcard{z-index:2}
+/* One bar for the listener: panes of a window, spaced the way the strokes fall. */
+.answer{position:absolute;left:0;right:0;bottom:max(6vh,34px);z-index:2;display:grid;justify-items:center;gap:18px;padding:0 20px} .answer[hidden]{display:none}
+#np .answer .ask{font:400 clamp(30px,4.4vw,54px)/1.05 var(--shout);color:var(--paper-lit,#fff3d6);text-align:center;text-shadow:0 3px 0 #14102a,0 0 22px #14102a}
+.panes{position:relative;width:min(560px,88vw);height:clamp(92px,15vh,132px);background:#1c0d33;border:9px solid #1c0d33;border-bottom-width:15px;box-shadow:0 12px 30px #0a081899}
+.pane{position:absolute;top:0;bottom:0;left:calc(var(--at)*100%);width:calc(12.5% - 6px);background:linear-gradient(#0000 47%,#1c0d33 47% 53%,#0000 53%),#2b2c63;transition:background-color .25s} .pane.wide{width:calc(25% - 6px)}
+.pane.called{background-color:color-mix(in srgb,var(--glow) 52%,#2b2c63);transition-duration:.04s} .pane.lit{background-color:var(--glow);box-shadow:0 0 34px color-mix(in srgb,var(--glow) 70%,#0000);transition-duration:.04s}
+.answer.all .panes{background:color-mix(in srgb,var(--glow) 70%,#fff3d6);box-shadow:0 0 90px var(--glow)}
+.answer .row{display:flex;align-items:center;gap:22px} .tapdrum{width:84px;height:84px;display:grid;place-items:center;border-radius:50%;border:7px solid #f4523f;background:#fff3d6;color:#101629;opacity:.75;cursor:pointer;touch-action:manipulation} .tapdrum svg{width:42px;height:42px} .answer.yours .tapdrum{opacity:1;box-shadow:0 0 0 7px color-mix(in srgb,var(--glow) 60%,#0000)}
+.tapdrum.struck{animation:struck .16s} @keyframes struck{40%{transform:scale(.88)}} @media (prefers-reduced-motion:reduce){.tapdrum.struck{animation:none}}
 #np .keepsake{width:min(520px,calc(100vw - 40px));padding:32px 36px 30px;text-align:center;animation:pasted .42s cubic-bezier(.5,0,.1,1)} #np .keepsake h2{font-size:clamp(36px,5vw,50px);margin-bottom:14px} .keepsake li{font:400 clamp(23px,3vw,29px)/1.3 var(--hand)} #np .unsigned{margin-top:18px;font-size:16px;line-height:1.38;color:var(--dusk)} .afterwards .row{justify-content:center}
 
 @container (max-width:780px){
@@ -92,3 +101,6 @@
 /* The sheet of paper sets the width, never the longest button on it. */
 #np .letterpaper{grid-template-columns:minmax(0,1fr)}
 @media(max-width:480px){#np .letterpaper .ticket{font-size:20px;padding-inline:14px}}
+/* The answer hangs from the bottom of the whole page, wherever its holder sits in it. */
+#np .window .reply{position:absolute;inset:0;z-index:3;pointer-events:none} #np .window .reply .answer{pointer-events:auto}
+#np .window:has(.answer:not([hidden])) .banner{opacity:0;transition:opacity .2s}
