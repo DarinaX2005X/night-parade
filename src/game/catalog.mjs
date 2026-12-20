@@ -99,6 +99,7 @@ export const achievements = [
   {id: 'both-ways', name: 'The Other Ending', blurb: 'See 5 scenes end a second way.', metric: 'secondEndings', goal: 5, seal: 1},
   {id: 'every-corner', name: 'Every Corner', blurb: 'See every street scene in Bellwater.', metric: 'scenes', goal: 16, seal: 2},
   {id: 'old-friends', name: 'Old Friends', blurb: 'Reach bond 5 with one musician.', metric: 'topBond', goal: 5, marks: 20},
+  {id: 'good-neighbour', name: 'Anything Else, Madam', blurb: 'Do 10 favours for people in windows.', metric: 'favours', goal: 10, marks: 15},
   {id: 'lamp-count', name: 'Wendell Can Sleep In', blurb: 'Light 150 street lamps.', metric: 'lamps', goal: 150, item: 'mara-lamplighter'},
   {id: 'warm-rolls', name: 'Warm Rolls', blurb: 'Finish Odile’s delivery round.', metric: 'chain:rolls', goal: 1, item: 'mara-baker'},
   {id: 'moon-as-promised', name: 'The Moon, as Promised', blurb: 'Get Mr. Anselm and Mrs. Vesper to one dance.', metric: 'chain:moon', goal: 1, item: 'lantern-moon'},

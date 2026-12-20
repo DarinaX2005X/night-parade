@@ -69,6 +69,7 @@ const ferrymen = {
 }
 
 const statue = {
+  urgent: (s, $) => !!$.flags.bruno,
   id: 'statue', title: 'The Admiral Is Not a Statue', hook: 'That statue was facing the other way',
   outcomes: {
     caught: {xp: 60, marks: 6, says: 'Her name is Dilys, and her shift ended on Tuesday.'},

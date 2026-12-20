@@ -131,7 +131,7 @@ export function createScenes(game) {
   function prompt() {
     for (const s of live) {
       const label = s.def.prompt?.(s, s.$)
-      if (label) return {kind: 'scene', id: s.id, label, key: 'E'}
+      if (label) return {kind: 'scene', id: s.id, label, key: 'E', idle: s.phase === 'after' && !s.def.urgent?.(s, s.$)}
     }
     return null
   }

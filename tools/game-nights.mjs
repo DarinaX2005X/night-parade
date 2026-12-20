@@ -75,7 +75,7 @@ function play(id, how) {
         else if (state.prompt?.id === s.id) game.call()
         b.wait(1)
         if (!quiet && i % 6 === 2) for (const k of ['bass', 'keys', 'brass']) game.power(k, b.beat)
-        if (s.id === 'mayor' && s.phase === 'walk') { b.walk({x: -2650, y: -690}, {limit: 20}) }
+        if (s.id === 'mayor' && s.phase === 'walk') { b.walk({x: -2700, y: -650}, {limit: 20}) }
       }
       b.drum = keep
       continue

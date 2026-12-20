@@ -39,7 +39,7 @@ export function createConversations(game) {
   // ---- The musicians
   const near = kind => dist(game.member(kind), lead)
   function allowed(kind) {
-    if (kind === 'registrar') return ['lantern', 'story', 'pass']
+    if (kind === 'registrar') return p.flags.lantern === p.night ? ['story', 'pass'] : ['lantern', 'permit', 'story', 'pass']
     const inBand = p.members.includes(kind), list = []
     if (!inBand && (kind !== 'keys' || p.flags.button)) list.push('invite')
     if (kind === 'brass' && !p.promise) list.push('promise')
@@ -126,9 +126,12 @@ export function createConversations(game) {
       game.quicken(kind)
     }
     if (action === 'copper' || action === 'quay') { p.flags.route = action; profile.befriend(kind, 2); game.journal.refresh() }
-    if (action === 'lantern') {
-      if (p.flags.lantern !== p.night) { p.flags.lantern = p.night; p.amnesty = Math.min(3, p.amnesty + 1) }
-      game.scenes.registrarRests?.()
+    if (action === 'lantern' || action === 'permit') {
+      // One kindness a night. Either the clerks go home now, or they miss the next show.
+      p.flags.lantern = p.night
+      if (action === 'permit') p.amnesty = Math.min(3, p.amnesty + 1)
+      else game.registry.clear(false)
+      game.scenes.registrarRests()
     }
     if (action === 'story') {
       if (kind === 'registrar') return reply(kind, line ?? 'There was a dance hall where this desk is. I was good, you know.'), true
@@ -248,8 +251,9 @@ export function createConversations(game) {
   // ---- What E would do right now
   function prompt() {
     if (state.talk || game.set || game.falling) return null
+    // A chat with somebody whose scene is over never stands in front of anything new.
     const scene = game.scenes.prompt()
-    if (scene) return scene
+    if (scene && !scene.idle) return scene
     for (const k of kinds) if (!p.members.includes(k) && near(k) < 135 && !state.echo)
       return {kind: 'talk', id: k, label: 'Talk to ' + names[k], key: 'E'}
     const venue = game.venueNear(170)
@@ -259,6 +263,7 @@ export function createConversations(game) {
       if (stop) return {kind: 'tram', id: stop.id, label: 'Ride number nine', key: 'E'}
     }
     if (dist(boardAt, lead) < 95) return {kind: 'board', id: 'board', label: 'Read the night board', key: 'E'}
+    if (scene) return scene
     if (game.still > 1.1) {
       let best = null
       for (const k of kinds) if (p.members.includes(k) && near(k) < 120 && (!best || near(k) < near(best))) best = k
@@ -298,7 +303,7 @@ export function createConversations(game) {
         trust, memory: p.counts.sets ? kind === 'brass' && p.trust.brass ? p.trust.brass > 0 ? 'kept' : 'broken' : 'played' : 'fresh',
         promise: p.promise, requestedSol: p.members.includes('brass') && !p.members.includes('keys'),
         joined: [...p.members], rehearsed: p.members.filter(k => p.flags['rehearsed-' + k] === p.night),
-        route: p.flags.route ?? '', district: state.district.id, crowd: Math.min(80, state.following)
+        board: p.counts.sets ? p.flags.paid ?? '' : '', route: p.flags.route ?? '', district: state.district.id, crowd: Math.min(80, state.following)
       }
     })
     return true

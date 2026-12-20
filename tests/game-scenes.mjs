@@ -9,6 +9,8 @@ import {achievements, items} from '../src/game/catalog.mjs'
 import {chains} from '../src/game/chains.mjs'
 import {districts} from '../src/districts.mjs'
 import {inside} from '../src/map.mjs'
+import {asks} from '../src/game/asks.mjs'
+import {dist, visible} from '../src/game/geo.mjs'
 import {player} from './game-player.mjs'
 
 const band = ['bass', 'brass', 'keys']
@@ -41,8 +43,8 @@ const ways = {
     bounce() { const b = at('cat', {from: [0, 180]}); b.near(0, 0); b.game.power('bass', b.beat); b.tick(4); return b }
   },
   window: {
-    open() { const b = at('window', {from: [150, 20]}); b.near(0, 0); b.game.power('keys', b.beat); b.tick(4); return b },
-    neighbour() { const b = at('window', {from: [150, 20]}); b.near(0, 0); b.game.power('bass', b.beat); b.wait(2); b.game.power('brass', b.beat); b.tick(4); return b }
+    open() { const b = at('window', {from: [-130, 20]}); b.near(0, 0); b.game.power('keys', b.beat); b.tick(4); return b },
+    neighbour() { const b = at('window', {from: [-130, 20]}); b.near(0, 0); b.game.power('bass', b.beat); b.wait(2); b.game.power('brass', b.beat); b.tick(4); return b }
   },
   registrar: {
     duet() { const b = at('registrar', {from: [0, 200]}); b.near(0, 60); b.say('drum'); b.drumming(); return b },
@@ -62,7 +64,7 @@ const ways = {
     bow() { const b = at('rope', {from: [0, 60]}); b.near(0, 20); b.say(); b.until(() => b.ended(), 40); return b }
   },
   mayor: {
-    home() { const b = at('mayor', {from: [0, 200]}); b.walk({x: -2650, y: -250}); b.say(); b.walk({x: -2650, y: -760}); b.until(() => b.ended(), 40); return b },
+    home() { const b = at('mayor', {from: [0, 200]}); b.walk({x: -2650, y: -250}); b.say(); b.walk({x: -2700, y: -650}); b.until(() => b.ended(), 40); return b },
     woken() { const b = at('mayor', {from: [0, 200]}); b.walk({x: -2650, y: -200}); clumsy(b); return b }
   },
   ferrymen: {
@@ -189,5 +191,53 @@ test('lines fit a speech slip', () => {
   for (const file of [...readdirSync(dir), ...readdirSync(new URL('scenes/', dir)).map(f => 'scenes/' + f)].filter(f => f.endsWith('.mjs'))) {
     const text = readFileSync(new URL(file, dir), 'utf8').replace(/^\s*\/\/.*$/gm, '')
     for (const [, line] of text.matchAll(/'((?:[^'\\\n]|\\.)*)'/g)) assert(line.length <= 90, file + ': ' + line.length + ' ' + line)
+  }
+})
+
+test('every voice from a window can be given what it asks for', () => {
+  for (const a of asks) {
+    const b = player({seed: 7, drum: 0, care: .02, save: base}), g = b.game.tools
+    g.parade.jump({x: -435, y: 1530})
+    b.tick(4)
+    g.houses.forEach((h, i) => { if (dist(h, b.state.lead) < 320) g.rouse(i, 2, {high: true}) })
+    const house = g.houses.findIndex((h, i) => b.state.awake[i] >= 1 && visible(b.state.lead, g.doors[i]))
+    const xp = b.game.save().xp
+    b.state.ask = {id: a.id, does: a.does, kind: a.kind, house, got: 0, need: a.need ?? 1, left: 60, marks: a.marks, seal: a.seal, people: a.people, yes: a.yes}
+    if (a.does === 'beat' || a.does === 'groove') b.drum = 1
+    if (a.does === 'power') b.game.power(a.kind, b.beat)
+    if (a.does === 'come') b.walk(g.doors[house])
+    b.until(() => b.saw('ask', {done: true}).length, 56)
+    assert.equal(b.saw('ask', {id: a.id, done: true}).length, 1, a.id)
+    assert(b.game.save().xp > xp)
+    assert(a.marks || a.seal || a.people, a.id + ' pays in kind')
+    b.state.ask = {id: a.id, does: 'come', house: 0, left: 1, got: 0, need: 1}
+    b.wait(2)
+    assert.equal(b.state.ask, null, 'ignoring it is fine')
+  }
+})
+
+test('the band talks between streets, and never repeats an exchange', () => {
+  const b = player({seed: 7, drum: 0, save: {...base, counts: {sets: 3, sealedSets: 4, caught: 1, bridgeFalls: 1}}})
+  b.game.tools.parade.jump({x: 2180, y: -400})
+  b.wait(1400)
+  const said = b.saw('say').filter(e => ['drum', ...band].includes(e.who)).map(e => e.line)
+  assert(said.length > 12, said.length + ' lines')
+  assert.equal(new Set(said).size, said.length)
+})
+
+test('no finished corner stands between you and a musician or a stage', () => {
+  const scenes = Object.fromEntries(sceneList.map(s => [s.id, {outcomes: [s.outcomes[0]], last: s.outcomes[0], night: 1, visits: 1}]))
+  for (const kind of band) {
+    const b = player({drum: 0, save: {...base, members: band.filter(k => k !== kind), scenes, flags: {button: true}}})
+    const {x, y} = b.state.band.find(m => m.kind === kind)
+    b.game.tools.parade.jump({x, y: y + 40})
+    b.tick(40)
+    assert.equal(b.state.prompt?.id, kind)
+  }
+  for (const d of districts) {
+    const b = player({drum: 0, save: {...base, scenes}})
+    b.game.tools.parade.jump({x: d.x, y: d.y + 40})
+    b.tick(40)
+    assert.equal(b.state.prompt?.kind, 'stage', d.name)
   }
 })

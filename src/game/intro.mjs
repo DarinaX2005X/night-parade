@@ -7,11 +7,18 @@ const order = ['window', 'hit', 'walk', 'kai', 'power', 'fork', 'stage', 'done']
 
 export function createIntro(game) {
   const {state, p, profile, lead, houses, doors} = game
+  // The first time each new thing turns up, one line says what it is for.
+  const lessons = {
+    brass: {key: 'brass', text: 'Inez reaches the top floors, and round corners'},
+    keys: {key: 'keys', text: 'Sol’s waltz makes anybody dance. Clerks too'},
+    beam: {key: 'walk', text: 'Out of the light. Any corner will do'}
+  }
+  let lesson = null
   let step = p.intro && !p.flags.veteran ? 'window' : 'done', age = 0, hits = 0, nana = -1, told = {}
   if (step !== 'done') {
-    // One lit window, on the left a little way ahead, where the eye already is.
+    // One lit window, a little way ahead, where the eye already is.
     nana = houses.reduce((best, h, i) => h.district === 'moon' && h.kind !== 'tall' &&
-      (best < 0 || dist(doors[i], {x: -100, y: 1540}) < dist(doors[best], {x: -100, y: 1540})) ? i : best, -1)
+      (best < 0 || dist(doors[i], {x: 140, y: 1540}) < dist(doors[best], {x: 140, y: 1540})) ? i : best, -1)
     game.awake[nana] = Math.max(game.awake[nana], .8)
   }
   const go = to => { step = to; age = 0; show() }
@@ -24,7 +31,7 @@ export function createIntro(game) {
       power: {key: 'bass', text: 'Let Kai knock on the street'},
       fork: {key: 'walk', text: 'Pick a way over the water'}
     }
-    state.hint = hints[step] ?? null
+    state.hint = hints[step] ?? (lesson ? lessons[lesson.id] : null)
     state.intro = step === 'done' ? null : {step, n: order.indexOf(step), of: order.length - 1, window: nana}
   }
   function finish() {
@@ -52,7 +59,16 @@ export function createIntro(game) {
         game.say('nana', 'Well, I’m up now. So is Mr. Pell. Go on, get the others.', {name: 'Nana Bea', now: true, x: houses[nana].x, y: houses[nana].y})
       }
     },
-    power(kind) { if (step === 'power' && kind === 'bass') go('fork') },
+    power(kind) {
+      if (step === 'power' && kind === 'bass') go('fork')
+      if (lesson?.id === kind) { lesson = null; show() }
+    },
+    get teaching() { return ['window', 'hit', 'kai', 'power', 'fork'].includes(step) },
+    teach(id) {
+      if (!lessons[id] || !profile.once('lesson:' + id)) return
+      lesson = {id, left: 30}
+      show()
+    },
     played() { finish() },
     skip() {
       if (step === 'done') return false
@@ -67,6 +83,8 @@ export function createIntro(game) {
       return null
     },
     step(dt, beats) {
+      if (game.registry.clerks.some(c => c.lit)) this.teach('beam')
+      if (lesson && (lesson.left -= beats) <= 0) { lesson = null; show() }
       if (step === 'done') return
       age += beats
       if (step === 'window') {

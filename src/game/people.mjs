@@ -124,6 +124,7 @@ const intents = [
   ['story', /\b(story|tell me|how did|why|remember|when you)\b/i],
   ['copper', /\b(copper|bridge|short way)\b/i],
   ['quay', /\b(quay|water|long way)\b/i],
+  ['permit', /\b(please|let us|just (one|once)|tonight|permi|allow)\b/i],
   ['lantern', /\b(lantern|light|put (it|that) down|hum|song|tune|listen)\b/i]
 ]
 export function localReply(kind, text, allowed) {

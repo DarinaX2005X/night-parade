@@ -8,7 +8,7 @@ export const tramStops = districts.map(d => ({id: d.id, x: d.x - 300, y: d.y + 3
 export const spots = {
   baker: {x: -435, y: 1290},
   cat: {x: 532, y: 1330},
-  window: {x: 285, y: 1500},
+  window: {x: -270, y: 1500},
   registrar: {x: -235, y: 880},
   lamplighter: {x: 0, y: -2620},
   laundry: {x: -1180, y: -2250},

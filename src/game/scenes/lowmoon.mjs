@@ -57,7 +57,7 @@ const baker = {
   }
 }
 
-const perches = [{x: 660, y: 1190, z: 150}, {x: 402, y: 1330, z: 138}, {x: 660, y: 1480, z: 162}]
+const perches = [{x: 688, y: 1223, z: 150}, {x: 377, y: 1230, z: 138}, {x: 688, y: 1448, z: 156}]
 const cat = {
   id: 'cat', title: 'Admiral’s Button', hook: 'There’s a cat on the awning with something shiny',
   outcomes: {
@@ -153,14 +153,14 @@ const window3 = {
   setup(s, $) {
     const list = ['keys', 'bass', 'brass'].filter(k => k === 'keys' || $.member(k))
     s.data = {want: s.again ? list[$.game.p.night % list.length] : 'keys', misses: 0}
-    $.person('vesper', 'widow', 285, 1398, {name: 'Mrs. Vesper', z: 232, pose: 'behind-glass'})
-    $.person('ott', 'neighbour', 205, 1398, {name: 'Mr. Ott', z: 128, pose: 'hidden'})
-    $.thing('sash', 'window', 285, 1404, 232, 'shut')
-    $.thing('sash2', 'window', 205, 1404, 128, 'shut')
-    $.thing('shadow', 'accordion-shadow', 285, 1404, 250, s.data.want)
+    $.person('vesper', 'widow', -270, 1398, {name: 'Mrs. Vesper', z: 282, pose: 'behind-glass'})
+    $.person('ott', 'neighbour', -215, 1398, {name: 'Mr. Ott', z: 178, pose: 'hidden'})
+    $.thing('sash', 'window', -270, 1404, 282, 'shut')
+    $.thing('sash2', 'window', -215, 1404, 178, 'shut')
+    $.thing('shadow', 'instrument-shadow', -270, 1404, 296, s.data.want)
   },
   tick(s, $) {
-    if (s.phase === 'idle' && $.near(260)) {
+    if (s.phase === 'idle' && $.near(190)) {
       $.to('play')
       const t = tastes[s.data.want]
       $.say('vesper', s.again ? t.again : t.first)
@@ -210,7 +210,8 @@ const window3 = {
 
 const registrar = {
   id: 'registrar', title: 'Off Duty', hook: 'Somebody is humming at the end of Copper Bridge',
-  open: g => g.p.counts.sets > 0,
+  open: g => g.p.counts.sets > 0 && g.p.members.includes('brass'),
+  urgent: (s, $) => $.flags.licence === 'stamped',
   outcomes: {
     duet: {xp: 70, seal: 1, marks: 0, says: 'For one night he isn’t looking.'},
     slip: {xp: 40, marks: 6, says: 'He studied the river very hard until you had gone.'},

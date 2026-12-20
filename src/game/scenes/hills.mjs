@@ -159,7 +159,8 @@ const rope = {
   }
 }
 
-const HOME = {x: -2650, y: -700}
+// His own front step, on the west side of the Row.
+const HOME = {x: -2722, y: -612}
 const mayor = {
   id: 'mayor', title: 'The Sleepwalking Mayor', hook: 'A man in a nightshirt is walking toward the canal',
   outcomes: {
@@ -168,7 +169,7 @@ const mayor = {
   },
   setup(s, $) {
     $.person('mayor', 'mayor', -2650, -330, {name: 'Mayor Pym', dx: 0, dy: 1, pose: 'sleepwalk'})
-    $.thing('door', 'door', HOME.x, HOME.y - 20, 0, 'ajar')
+    $.thing('door', 'door', -2780, HOME.y, 0, 'ajar')
     s.data = {stir: 0, heard: -99, sleeve: false}
   },
   tick(s, $, dt) {

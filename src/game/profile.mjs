@@ -11,7 +11,7 @@ const districtIds = districts.map(d => d.id)
 const counters = [
   'woken', 'lamps', 'hits', 'perfect', 'good', 'bestCombo', 'roars', 'roarBars', 'sets', 'chalkSets',
   'sealedSets', 'slipped', 'clerkWaltz', 'caught', 'copperCrowd', 'bridgeFalls', 'bestCrowd', 'nights',
-  'powers', 'trams', 'gifts', 'joined', 'walked', 'bestGrade', 'grooveTop'
+  'powers', 'trams', 'gifts', 'joined', 'walked', 'bestGrade', 'grooveTop', 'favours'
 ]
 const count = (v, max = 1e7) => Number.isFinite(v) ? Math.max(0, Math.min(max, Math.floor(v))) : 0
 const record = v => v !== null && typeof v === 'object' && !Array.isArray(v)

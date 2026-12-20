@@ -2,6 +2,8 @@
 // step(dt, input) moves the world, hit(beat) is the drum, drain() is what happened.
 import {districts, districtAt} from '../districts.mjs'
 import {houses, lamps} from '../world/layout.mjs'
+import {createAsks} from './asks.mjs'
+import {createBanter} from './banter.mjs'
 import {createBridge, copper, onCopper} from './bridge.mjs'
 import {itemById, placeOf, prices, starsAt, tiers} from './catalog.mjs'
 import {createConversations} from './conversations.mjs'
@@ -75,7 +77,7 @@ export function createGame({save = null, seed = 1, now = Date.now, storage} = {}
     t: 0, beat: 0, now: 0, lead, band, crowd, clerks: registry.clerks, registrar: null,
     groove: 0, combo: 0, tier: 0, tierName: tiers[0],
     powers: Object.fromEntries(kinds.map(k => [k, {owned: false, ready: 0, left: 0, solo: false}])),
-    awake, lit, scenes: [], prompt: null, talk: null, saying: null, hint: null, echo: null,
+    awake, lit, scenes: [], prompt: null, talk: null, saying: null, hint: null, echo: null, ask: null,
     objective: {title: '', detail: '', target: null, path: []}, journal: {near: null, far: null},
     district: {id: 'moon', name: 'Low Moon', venue: 'Moon Shell', awake: 0, stars: 0}, set: null,
     bridge, board: registry.board, following: 0, limit: profile.limit, march: false, waltz: false,
@@ -253,6 +255,7 @@ export function createGame({save = null, seed = 1, now = Date.now, storage} = {}
     intro.hit(quality)
     talks.hit(quality, at)
     scenes.hit(quality, at)
+    asks.hit(quality)
     return {quality, combo: state.combo, groove: state.groove, tier: state.tier, radius}
   }
   function retier(before) {
@@ -298,6 +301,7 @@ export function createGame({save = null, seed = 1, now = Date.now, storage} = {}
     emit('power', {kind, x: lead.x, y: lead.y, solo})
     intro.power(kind)
     scenes.power(kind)
+    asks.power(kind)
     return {ok: true, ready: COOL[kind]}
   }
   function recruit(kind, bonus = 0) {
@@ -313,6 +317,7 @@ export function createGame({save = null, seed = 1, now = Date.now, storage} = {}
     profile.befriend(kind, 5 + bonus)
     emit('join', {kind, id: kind, x: m.x, y: m.y})
     profile.claim('member:' + kind, {xp: 30}, names[kind])
+    intro.teach(kind)
     return true
   }
 
@@ -326,6 +331,7 @@ export function createGame({save = null, seed = 1, now = Date.now, storage} = {}
     }
     registry.book(id, how, venueNear(700)?.id === id)
     profile.touch()
+    p.flags.paid = how
     emit('book', {venue: id, sealed: how === 'sealed', guess: registry.board.guess, line: registry.board.line})
     journal.refresh()
     return true
@@ -543,6 +549,8 @@ export function createGame({save = null, seed = 1, now = Date.now, storage} = {}
   const talks = createConversations(game)
   const scenes = createScenes(game)
   const intro = createIntro(game)
+  const banter = createBanter(game)
+  const asks = createAsks(game)
   Object.assign(game, {sheet, journal, talks, scenes, intro})
 
   function tick(dt, input) {
@@ -589,6 +597,8 @@ export function createGame({save = null, seed = 1, now = Date.now, storage} = {}
     scenes.step(dt, beats)
     talks.step(dt, beats)
     intro.step(dt, beats)
+    asks.step(beats)
+    banter.step(beats)
     speak()
     journal.step(dt)
     profile.review()
