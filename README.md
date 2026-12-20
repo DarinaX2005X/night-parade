@@ -42,6 +42,10 @@ There are seven districts to wake, 16 street scenes with different endings, 20 r
 
 **Who pays, and for what.** A serenade is a gift for someone you know. You write the line and choose the mood and who leads. An AI model writes the lyrics and the melody, the game checks them, and the band plays them. The other person gets a link, opens it, and the parade is already coming down their street. They need no account and no knowledge of the game.
 
+![The listener answers on the drum and two panes of a window are lit](docs/screens/answer.webp)
+
+**The listener plays too.** After the verse the musician you chose plays one bar taken from the song and gives the turn. The listener taps it back, a pane of the window lights up for every stroke, and the band goes on with their part. A miss only brings the bar round again, and anyone who prefers to listen hears the whole song. They learn nothing about the payment, and the page does not report that it was opened.
+
 ## 3. Zcash integration
 
 **Why shielded.** A serenade is often a secret. An ordinary payment would leave a public record from the sender to the shop at the moment the song appeared. With a shielded payment the chain shows only that some transaction happened.
@@ -60,7 +64,7 @@ There are seven districts to wake, 16 street scenes with different endings, 20 r
 
 The operator handles the line in the clear while the song is being made, so you trust the operator not to record it. [The full account of payments, privacy and limits](docs/PAYMENT.md).
 
-**Two real purchases.** On December 20, 2026 we bought one of each with shielded testnet ZEC.
+**Two real purchases.** On December 20, 2026 I bought one of each with shielded testnet ZEC.
 
 | | Seen after sending | Paid after three blocks | Transaction |
 |---|---|---|---|
@@ -142,7 +146,7 @@ npm ci
 node --test tests/*.mjs
 ```
 
-All 236 tests should pass in under a minute. They need no wallet, key, network or money.
+All 245 tests should pass in under a minute. They need no wallet, key, network or money.
 
 | What they cover | Where |
 |---|---|
@@ -176,7 +180,7 @@ In the running game, **Settings → Service status** shows whether payments and 
 
 **Settings → Service status** shows whether payments and AI are working at this moment.
 
-We tried the whole way through the public page on December 20. The line was "Thank you for driving four hours just to fix my terrible shelf". The payment was confirmed two and a half minutes after the shop saw it, the song was written in 21 seconds, and its link opened for somebody else without a key. Then we stopped the shop's container. The new one had the order and the song, and nothing was charged twice.
+I tried the whole way through the public page on December 20. The line was "Thank you for driving four hours just to fix my terrible shelf". The payment was confirmed two and a half minutes after the shop saw it, the song was written in 21 seconds, and its link opened for somebody else without a key. Then we stopped the shop's container. The new one had the order and the song, and nothing was charged twice.
 
 > **Four Hours for a Shelf**<br>
 > Four hours of road for a shelf<br>
