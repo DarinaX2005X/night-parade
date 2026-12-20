@@ -57,7 +57,7 @@ We recorded 78 testnet blocks on 20 December 2026 through our own wallet. They c
 | 6 | 137 s | 210 s |
 | 10 | 243 s | 324 s |
 
-These are estimates from real block times. The two real purchases took 86 and 63 seconds. Seventy-eight quiet blocks also say little about rare reorganisations.
+These are estimates from real block times. The three real purchases took 86, 63 and 151 seconds, so a slow stretch can take longer than the table says. Seventy-eight quiet blocks also say little about rare reorganisations.
 
 A false payment would cost us a few cents of inference for a song and nothing for an outfit, so a deep wait protects very little. One block is too few, because the newest block is the one most likely to be replaced. Three covers replacements of one or two blocks and keeps the buyer for about a minute.
 
