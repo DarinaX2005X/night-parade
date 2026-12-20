@@ -328,7 +328,7 @@ export function createConversations(game) {
       if (asked && game.free > asked.until) answered(asked.id, null)
       // Walking away is always an answer.
       if (state.talk && at && dist(at, lead) > LEAVE) close()
-      if (state.echo && near(state.echo.kind) > 420) state.echo = null
+      if (state.echo && near(state.echo.kind) > 240) state.echo = null
     }
   }
 }
