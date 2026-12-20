@@ -6,10 +6,11 @@ import {h,fill,put,svg,clamp} from './dom.mjs'
 import {icon} from './icons.mjs'
 import {night as nightLetters,parade as paradeLetters} from './letters.mjs'
 import {createDrum} from './drum.mjs'
-import {createSpeech} from './speech.mjs'
+import {createSpeech,nameOf} from './speech.mjs'
 import {createGame} from '../game/index.mjs'
 import {districts} from '../districts.mjs'
-import {itemById,placeOf,tagArt,howTo} from './goods.mjs'
+import {itemById,tagArt} from './goods.mjs'
+import {defaults} from '../game/catalog.mjs'
 
 // The name in cut letters. `lines` is 1 for a wide sheet and 2 for a tall one.
 // Every letter is a picture of its own, painted once. The beat only moves it.
@@ -86,17 +87,18 @@ export function title(ctx,{at=null}={}) {
 
   // ---- Somebody to win over
   const voices=createSpeech({project:ctx.project,choose:id=>{ other.choose(id) },say:text=>other.say(text),leave:()=>other.close?.()})
-  const people=h('section.part.people',{data:{scene:'kai'}},
-    h('div.say.cut.c.coral',h('h2','Everyone here has a reason to say no'),h('p','Kai wants to hear you keep time. Inez wants the first note. Sol has lost a button. Talk to them in the street, in your own words if you like, and what you say changes what they do.')),voices.el)
+  const people=h('section.part.people',{data:{scene:'inez'}},
+    h('div.say.cut.c.coral',h('h2','Everyone here has a reason to say no'),h('p','Inez wants the first note. Kai wants to hear you keep time. Sol has lost a button. Pick an answer, or on the street say it in your own words, and it changes what they do.')),voices.el)
 
   // ---- Clothes
-  const rack=['mara-ferry','mara-oilskin','mara-baker','mara-tram','mara-tails','mara-skylight','mara-copper-moon','mara-firebird'].map(id=>itemById.get(id)).filter(Boolean)
+  // Only clothes the figure can really put on.
+  const rack=['inez-sunburst','kai-velvet','sol-waltz','inez-storm','kai-pilot','sol-cardigan','inez-flight','kai-gala','sol-loft'].map(id=>itemById.get(id)).filter(Boolean)
   const worn=h('div.say.cut.b.on-paper',{'aria-live':'polite'})
-  const rail=h('div.rail',rack.map((i,n)=>h('button.tag.on-paper'+(i.how==='sealed'?'.sealed':''),{data:{id:i.id},'aria-pressed':'false',style:{'--tilt':((n*37%7)-3)*.45+'deg'},onclick:()=>wear(i)},h('span.card',tagArt(i),i.how==='sealed'&&h('span.waxdot',icon('seal')),h('b',i.name)))))
+  const rail=h('div.rail',rack.map((i,n)=>h('button.tag.on-paper',{data:{id:i.id},'aria-pressed':'false',style:{'--tilt':((n*37%7)-3)*.45+'deg'},onclick:()=>wear(i)},h('span.card',tagArt(i),h('b',i.name)))))
   function wear(i) {
     for(const t of rail.children) { const on=t.dataset.id===i.id; t.setAttribute('aria-pressed',String(on)); t.setAttribute('aria-selected',String(on)) }
-    ctx.cast?.dress?.(i.slot,i.id)
-    fill(worn,h('h2.plate',i.name),h('p',i.blurb),h('p.state',icon(i.how==='sealed'?'seal':i.how==='rank'?'drum':'star'),i.how==='sealed'?'Sold for shielded Zcash. It looks different and plays the same.':i.how==='free'?'Yours from the first night':howTo(i,null)))
+    ctx.cast?.hero?.(i.kind,{item:i.id,pose:'stand'})
+    fill(worn,h('h2.plate',i.name),h('p',i.blurb),h('p.state',icon('heart'),'Yours when '+nameOf[i.kind]+' trusts you enough'),h('p.small','Clothes never change a score.'))
   }
   const clothes=h('section.part.clothes',{data:{scene:'wardrobe'}},worn,rail)
 
@@ -121,19 +123,26 @@ export function title(ctx,{at=null}={}) {
   const el=h('section.sheet.title'+(been?'.back':''),{role:'region','aria-label':'Night Parade'},h('div.vignette',{'aria-hidden':'true'}),topbar,scroller,
     h('button.word.more',{onclick:()=>drumming.scrollIntoView({behavior:ctx.settings.still?'auto':'smooth'})},'See how a night goes'))
 
+  function undress() { ctx.cast?.hero?.(null); for(const i of rack) { const on=itemById.get(p.equipped?.[i.kind]??defaults[i.kind]); if(on) ctx.cast?.dress?.(on.slot,on.id) } }
+  // Whoever was won over further up goes home, so that two people can talk.
+  function alone() {
+    other.state.crowd.length=0; other.tools.p.members.length=0
+    const b=other.state.band.find(m=>m.kind==='bass'); Object.assign(b,{joined:false,way:null,x:0,y:1370})
+  }
   // The camera goes where the reader is.
   function stage(name) {
     if(scene===name) return
     scene=name; el.dataset.scene=name; jump?.run(name==='title')
     if(name==='title') { lead.dx=.32; lead.dy=.95; ctx.world?.shot?.('title') }
     if(name==='drum') { other.close?.(); if(lead.y<1300) other.tools.parade.jump({x:0,y:1560},[]); ctx.world?.shot?.(null) }
-    if(name==='kai') { const k=other.state.band.find(m=>m.kind==='bass'); if(!k.joined) { other.tools.parade.jump({x:k.x-58,y:k.y+46},[]); other.step(.016,{x:0,y:0,beat:beatNow}); other.call() } ctx.world?.shot?.('talk') }
-    if(name==='wardrobe') { other.close?.(); ctx.world?.shot?.('wardrobe'); wear(rack[6]??rack[0]) }
-    if(name!=='wardrobe'&&ctx.cast) ctx.cast.dress?.('mara',itemById.get(p.equipped?.mara)?.id??'mara-ferry')
+    if(name==='inez') { const k=other.state.band.find(m=>m.kind==='brass'); if(!k.joined&&!other.state.talk) { alone(); other.tools.parade.jump({x:k.x+72,y:k.y+40},[]); for(let i=0;i<4;i++) other.step(.016,{x:0,y:0,beat:beatNow}); other.call() } ctx.world?.shot?.('talk') }
+    if(name==='wardrobe') { other.close?.(); ctx.world?.shot?.('wardrobe'); wear(rack[0]) }
+    if(name!=='wardrobe') undress()
   }
   const eye=new IntersectionObserver(list=>{ for(const e of list) if(e.isIntersecting) stage(e.target.dataset.scene) },{root:scroller,rootMargin:'-49% 0px -49% 0px'})
   for(const s of scroller.children) eye.observe(s)
 
+  let page=null, plain=null
   // Sizes are read once, and again only when the window changes.
   let tall=innerHeight
   const fit=()=>{ tall=innerHeight; const w=Math.round(clamp(innerWidth*.3,236,390)); canvas.style.width=canvas.style.height=w+'px'; drum.layout(w,w,true) }
@@ -144,8 +153,12 @@ export function title(ctx,{at=null}={}) {
     update(_,f) {
       if(scene==='title') jump.at(f.beat,f.t)
       if(scene==='drum') { drum.draw({beat:f.beat,dt:f.dt,groove:other.state.groove,tier:other.state.tier,reduced:ctx.settings.still}); if(++ticked%12===0) put(woken,'text',String(other.state.awake.reduce((n,a)=>n+(a>=1?1:0),0))) }
-      if(scene==='kai') voices.update(other.state)
+      if(scene==='inez') {
+        // The written answers only. Typed words belong to the player's own night.
+        const t=other.state.talk; if(t!==page) { page=t; plain=t&&{...t,freeText:false} }
+        voices.update(Object.assign(Object.create(other.state),{talk:plain}))
+      }
       if(scene==='away') { const r=ending.getBoundingClientRect(), k=clamp(1-r.top/tall); put(colour,'--open',(k*105).toFixed(0)+'%') }
     },
-    close() { eye.disconnect(); removeEventListener('resize',fit); jump.stop(); ctx.cast?.dress?.('mara',p.equipped?.mara??'mara-ferry') }}
+    close() { eye.disconnect(); removeEventListener('resize',fit); jump.stop(); undress() }}
 }

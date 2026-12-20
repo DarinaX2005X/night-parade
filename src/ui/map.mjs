@@ -39,7 +39,7 @@ export function map(ctx,{to=null,pick:wanted=null}={}) {
     })
     const img=plates.lastChild
     img.style.maskImage=mask.join(','); img.style.webkitMaskImage=mask.join(',')
-    districts.forEach((d,i)=>{ places[i].lastChild.textContent=Math.floor((awake[d.id]??0)*100)+'% awake'; places[i].classList.toggle('dark',!(awake[d.id]>0)) })
+    districts.forEach((d,i)=>{ places[i].lastChild.textContent=Math.floor((awake[d.id]??0)*100)+'% awake'; places[i].setAttribute('aria-label',`${d.name}, ${Math.floor((awake[d.id]??0)*100)} per cent awake`); places[i].classList.toggle('dark',!(awake[d.id]>0)) })
   }
   function choose(id) {
     chosen=id

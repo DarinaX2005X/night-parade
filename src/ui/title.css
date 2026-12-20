@@ -21,7 +21,7 @@ body{background:radial-gradient(circle at 34% 16%,#ffb02e 0 min(150px,15vw),#f47
 
 .part{content-visibility:auto;contain-intrinsic-size:auto 110vh;position:relative;min-height:100vh;display:grid;padding:9vh max(28px,calc(50vw - 600px))}
 #np .say{padding:26px 32px 30px;display:grid;gap:12px;width:min(430px,100%)} #np .say h2{font-size:clamp(34px,3.7vw,48px)} #np .say p{font-size:19px;line-height:1.44}
-.drumming{grid-template-columns:1fr auto;align-items:end;gap:30px;min-height:130vh;padding-bottom:7vh} .drumming .say{align-self:end;position:sticky;bottom:7vh}
+.drumming{grid-template-columns:1fr auto;align-items:end;gap:30px;min-height:130vh;padding-bottom:7vh} .drumming .say{align-self:start;position:sticky;top:7vh;margin-top:44vh}
 #np .bigdrum{position:sticky;bottom:4vh;align-self:end;margin-right:-34px;touch-action:manipulation} .bigdrum canvas{display:block}
 #np .tally{display:flex;align-items:baseline;gap:11px;font-weight:700} .tally b{font:400 50px/1 var(--shout);color:var(--brick);font-variant-numeric:tabular-nums}
 .people{align-items:start;min-height:125vh;padding-top:0;padding-bottom:0;grid-template:100%/100%} .people>*{grid-area:1/1} .people .say{align-self:end;justify-self:start;position:sticky;bottom:28px;margin-bottom:28px} .people .speech{position:sticky;top:0;height:100vh;margin-inline:calc(-1*max(28px,50vw - 600px))} .people .replies{left:auto;right:max(28px,calc(50vw - 600px));margin:0} .people .bye{display:none!important}
@@ -35,7 +35,7 @@ body{background:radial-gradient(circle at 34% 16%,#ffb02e 0 min(150px,15vw),#f47
 @media(max-width:900px){
   .opening .wide{display:none} .opening .tall{display:block} #np .opening h1{width:min(330px,86vw);transform:rotate(-2.4deg)} .opening{padding-bottom:calc(76px + var(--edgeb))} #np .start{width:100%;max-width:340px} .topbar{gap:20px}
   .part{padding:8vh 18px} #np .say{padding:20px 22px 23px} #np .say p{font-size:17px}
-  .drumming{grid-template-columns:minmax(0,1fr);justify-items:center;gap:16px;align-content:end} .drumming .say{position:relative;bottom:0} #np .bigdrum{margin:0}
+  .drumming{grid-template-columns:minmax(0,1fr);justify-items:center;gap:16px;align-content:end} .drumming .say{position:relative;top:0;margin-top:0} #np .bigdrum{position:relative;bottom:0;margin:0}
   .people .speech{margin-inline:-18px} .people .say{align-self:start;bottom:auto;top:14px;margin:14px 0 0} #np .people .say p{display:none} .people .replies{right:14px;left:14px;width:auto}
   .clothes .say{align-self:end} #np .clothes .say{margin-bottom:130px}
   .letter{grid-template-columns:minmax(0,1fr);gap:24px} .letter .mini{height:290px} .letter .mini .casement{--cw:290px;--ch:240px;top:16px} #np .letter .mini .envelope{width:230px;min-height:130px} #np .letter .mini .envelope b{font-size:44px} #np .lettertext p{font-size:18px} .lettertext .ticket{width:100%}

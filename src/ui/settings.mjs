@@ -26,6 +26,17 @@ function toggle(label,value,change,detail) {
   return h('div.setting.flip',b)
 }
 
+// One of a few words in a row. The chosen one is cut from darker paper.
+function choice(label,options,value,change) {
+  const box=h('div.trio-choice',{role:'radiogroup','aria-label':label}), say=h('small')
+  const paint=focus=>{ for(const b of box.children) { const on=b.dataset.id===value; b.setAttribute('aria-checked',String(on)); b.tabIndex=on?0:-1; if(on&&focus) b.focus() } say.textContent=options.find(o=>o[0]===value)?.[2]??'' }
+  const pick=(v,focus)=>{ value=v; change(v); paint(focus) }
+  for(const [id,name] of options) box.append(h('button.strip',{role:'radio',data:{id},onclick:()=>pick(id)},name))
+  box.addEventListener('keydown',e=>{ const d={ArrowRight:1,ArrowDown:1,ArrowLeft:-1,ArrowUp:-1}[e.key]; if(!d) return; e.preventDefault(); const i=options.findIndex(o=>o[0]===value); pick(options[(i+d+options.length)%options.length][0],true) })
+  paint()
+  return h('div.setting.flip',h('span.txt',label),box,say)
+}
+
 export function settings(ctx) {
   const s=ctx.settings, hand=ctx.hand
   const timing=slider('Drum timing',{min:-200,max:200,step:5,value:s.nudge,say:n=>n===0?'As it is':n>0?`${n} ms later`:`${-n} ms earlier`,change:n=>s.set('nudge',n)})
@@ -62,6 +73,7 @@ export function settings(ctx) {
         !touch&&toggle('Walk with the mouse',hand.values.split,n=>hand.set('split',n),'Drag on the left half to walk, on the right half to look'),
         touch&&toggle('Drum under the left thumb',hand.values.lefty,n=>hand.set('lefty',n))),
       h('div.knobs.cut.b.on-paper',h('h2','Comfort'),
+        ctx.world?.setQuality&&choice('Picture',[['auto','Auto','Keeps the street smooth and as sharp as this computer allows'],['smooth','Smooth','Softer picture, steadier movement'],['sharp','Sharp','Every detail, for a strong graphics card']],ctx.world.quality??'auto',q=>ctx.world.setQuality(q)),
         toggle('Less movement',s.still,n=>s.set('still',n),'The camera and the paper stay calm'),
         toggle('Larger words',s.large,n=>s.set('large',n)),
         touch&&'vibrate' in navigator&&toggle('Tick on a perfect hit',s.buzz,n=>s.set('buzz',n)),
