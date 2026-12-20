@@ -5,6 +5,8 @@ import {h,fill,put,random,hash,clamp} from './dom.mjs'
 import {icon} from './icons.mjs'
 import {performance} from './notation.mjs'
 
+const leads={bass:'Kai',brass:'Inez',keys:'Sol'}
+
 const light={coral:['#ff8a5c','#7c1f3c','#f4523f'],mint:['#9fe8cf','#0f4854','#16777b'],violet:['#c9a5f0','#3a1f5c','#5a3fa0']}
 
 // What the band throws up to the window. Cut paper, light enough to hang in the air.
@@ -33,12 +35,36 @@ function drift(canvas,kind,tint) {
   }}
 }
 
+// One bar for the listener. The lead plays a phrase, and each stroke given back
+// lights a pane. All it ever says about a miss is that the phrase comes again.
+function answerBar(song,{tap,listen}) {
+  const said=h('h2.ask',{'aria-live':'polite'}), panes=h('div.panes',{'aria-hidden':'true'}), drum=h('button.tapdrum',{'aria-label':'Drum'},icon('drum'))
+  const el=h('div.answer',{hidden:true},said,panes,h('div.row',drum,h('button.strip',{onclick:listen},'Just listen')))
+  // A finger and the space bar are timed from the moment they come down. A click
+  // without either comes from an assistive tool.
+  drum.addEventListener('click',e=>{ if(e.detail===0) tap(e) })
+  const name=leads[song.lead]??'Inez'
+  let drawn=[], words=''
+  return {el,drum,show(turn,t) {
+    const on=turn.phase!=='before'&&!(turn.phase==='on'&&t>turn.on+3)
+    el.hidden=!on
+    if(!on) return
+    if(drawn.length!==turn.phrase.notes.length) { drawn=turn.phrase.notes.map(n=>h('i.pane'+(n.len>=1?'.wide':''),{style:{'--at':n.at/4}})); fill(panes,drawn) }
+    const all=turn.phase==='on'&&turn.good, calling=turn.phase==='call', into=((t-turn.start)%4+4)%4
+    const now=all?'The band has your part':turn.phase==='on'?'The band goes on':turn.phase==='turn'?'Your turn':turn.round>1?name+' plays it again':name+' has a bar for you'
+    if(now!==words) { words=now; said.textContent=now }
+    put(el,'.yours',turn.phase==='turn'); put(el,'.all',all)
+    turn.phrase.notes.forEach((n,i)=>{ put(drawn[i],'.lit',turn.hits[i]||all); put(drawn[i],'.called',calling&&t>=turn.start&&into>=n.at&&into<n.at+.45) })
+  }}
+}
+
 export function window(ctx,{id=null,song:given=null,preview=false}={}) {
   let song=given, playing=null, raf=0, last=0, opened=false, air=null, gone=false
   const card=h('div.forcard'), sky=h('canvas.drift',{'aria-hidden':'true'}), banner=h('div.banner',{'aria-live':'polite'}), after=h('div.afterwards',{hidden:true})
   const leaf=side=>h('div.leaf.'+side,{'aria-hidden':'true'},h('i'),h('i'),h('i'))
   const room=h('div.room',{'aria-hidden':'true'},h('i.wall.up'),h('i.wall.low'),h('i.wall.west'),h('i.wall.east'),h('div.casement',leaf('west'),leaf('east')),h('div.sill',h('span.plant',icon('lantern'))))
-  const el=h('section.sheet.window',{'aria-label':'A serenade'},h('div.night',{'aria-hidden':'true'}),sky,room,banner,card,after,preview&&h('button.round.leave',{'aria-label':'Back',onclick:()=>ctx.close()},icon('back')))
+  const reply=h('div.reply')
+  const el=h('section.sheet.window',{'aria-label':'A serenade'},h('div.night',{'aria-hidden':'true'}),sky,room,banner,reply,card,after,preview&&h('button.round.leave',{'aria-label':'Back',onclick:()=>ctx.close()},icon('back')))
 
   function tint() { const [a,b,c]=light[song?.window]??light.violet; el.style.setProperty('--glow',a); el.style.setProperty('--wall',b); el.style.setProperty('--shutter',c) }
   function knock() {
@@ -69,11 +95,25 @@ export function window(ctx,{id=null,song:given=null,preview=false}={}) {
     air=drift(sky,song.gift,song.window); if(ctx.settings.still) air=null
     setTimeout(sing,ctx.settings.still?100:1500)
   }
-  let sung=-2
+  // Someone who was given a song may play one bar of it. So may anyone who tries the sample.
+  const answers=!preview||preview==='sample'
+  let sung=-2, bar=null
+  const waiting=()=>playing?.turn&&(playing.turn.phase==='call'||playing.turn.phase==='turn')
+  function strike(e) {
+    if(!waiting()) return
+    playing.tap(e.timeStamp)
+    if(bar) { bar.drum.classList.remove('struck'); void bar.drum.offsetWidth; bar.drum.classList.add('struck') }
+  }
+  const key=e=>{ if(e.code!=='Space'||!waiting()) return; e.preventDefault(); e.stopPropagation(); if(!e.repeat) strike(e) }
+  el.addEventListener('pointerdown',e=>{ if(waiting()&&!e.target.closest?.('.strip,.leave')) { e.preventDefault(); strike(e) } })
+  if(answers) addEventListener('keydown',key,true)
   function sing() {
     if(gone) return
     after.hidden=true; sung=-2; el.classList.remove('over')
-    playing=performance(ctx,song,{beat(_,{line,t,pass}) {
+    bar=answers?answerBar(song,{tap:strike,listen:()=>playing?.listen()}):null
+    fill(reply,bar?.el)
+    playing=performance(ctx,song,{turn:answers,beat(_,{line,t,pass}) {
+      if(bar&&playing?.turn) bar.show(playing.turn,t)
       air?.set(clamp(t/12)*.6+(pass>1?.4:0))
       const now=pass?line:-1
       if(now===sung) return
@@ -83,7 +123,7 @@ export function window(ctx,{id=null,song:given=null,preview=false}={}) {
     },end:finish})
   }
   function finish() {
-    playing=null; fill(banner); el.classList.add('over'); air?.set(.5)
+    playing=null; fill(banner); fill(reply); el.classList.add('over'); air?.set(.5)
     fill(after,h('div.keepsake.cut.b.on-paper',h('h2',song.title),h('ol',song.lines.map(l=>h('li',l))),
         h('p.unsigned',preview?song.for+' will not be told who sent it.':'Whoever sent this did not sign it, and we do not know who they are either.')),
       h('div.row',h('button.ticket.red',{onclick:sing},icon('horn'),'Play it again'),
@@ -104,5 +144,5 @@ export function window(ctx,{id=null,song:given=null,preview=false}={}) {
   addEventListener('resize',resize)
   song?knock():fetchSong()
   return {el,focus:el.querySelector('button'),shot:'serenade',back:preview?()=>ctx.close():()=>{},
-    close() { gone=true; cancelAnimationFrame(raf); removeEventListener('resize',resize); playing?.stop(); ctx.world?.serenade?.(null) }}
+    close() { gone=true; cancelAnimationFrame(raf); removeEventListener('resize',resize); removeEventListener('keydown',key,true); playing?.stop(); ctx.world?.serenade?.(null) }}
 }

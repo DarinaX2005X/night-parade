@@ -5,7 +5,8 @@ import {createMixer} from './mixer.mjs'
 import {createClock} from './clock.mjs'
 import {createStreet} from './street.mjs'
 import {createNews} from './news.mjs'
-import {arrange} from './tune.mjs'
+import {arrange, ladder} from './tune.mjs'
+import {GATE} from './answer.mjs'
 import {TEMPO, when, chordAt, nearest, entrances, street as streetChart, districtChime, waltz, office, call, floor, ending} from './score.mjs'
 import {clamp} from './dsp.mjs'
 import {inside, zoneAt} from '../map.mjs'
@@ -368,9 +369,11 @@ export function createSound({houses, lamps, context, offline = !!context} = {}) 
   }
 
   // --- Serenades ------------------------------------------------------------
-  function serenade(song) {
+  // With `turn` the song stops after its first verse and waits. round() writes
+  // the phrase and an open bar, go() lets the rest of the song follow.
+  function serenade(song, {turn = false} = {}) {
     const tune = arrange(song)
-    let settle, stopped = false
+    let settle, stopped = false, shift = turn ? null : 0
     const done = new Promise(r => { settle = r })
     const begin = () => {
       if (stopped) return
@@ -378,7 +381,7 @@ export function createSound({houses, lamps, context, offline = !!context} = {}) 
       s.recital?.settle(false)
       for (const v of desk.live) if (v.end < Infinity && v.end > ctx.currentTime + .12) desk.cut(v, ctx.currentTime, .25)
       const base = Math.ceil((nowBeat() + .5) / 4) * 4
-      Object.assign(s, {dance: null, solo: null, stage: null, cap: null, drain: -1, hushed: false, recital: {base, end: base + tune.beats, settle}})
+      Object.assign(s, {dance: null, solo: null, stage: null, cap: null, drain: -1, hushed: false, recital: {base, end: turn ? Infinity : base + tune.beats, settle}})
       clock.tempo(tune.bpm, base)
       for (const kind of kinds) {
         const strip = desk.desk[kind]
@@ -386,20 +389,63 @@ export function createSound({houses, lamps, context, offline = !!context} = {}) 
         strip.now = strip.tuned = -1
         for (const [param, value] of [[strip.gain, strip.base], [strip.tone, 18000], [strip.pan, strip.home], [strip.send, strip.dry * 1.5]]) desk.ramp(param, value)
       }
-      pending = tune.events.map(e => ({...e, beat: base + e.at}))
+      pending = tune.events.filter(e => !turn || e.at < GATE - .03).map(e => ({...e, beat: base + e.at}))
       handle.base = base
       climate()
       pump()
     }
     const handle = {
-      title: tune.title, bpm: tune.bpm, beats: tune.beats, seconds: tune.beats * 60 / tune.bpm, base: null, done,
+      title: tune.title, bpm: tune.bpm, get beats() { return shift === null ? Infinity : tune.beats + shift }, seconds: tune.beats * 60 / tune.bpm, base: null, done,
       // at: the beat() on which each line is sung. Null until the song has begun.
-      get lines() { return tune.lines.map(l => ({...l, at: handle.base === null ? null : l.at + handle.base})) },
+      get lines() { return tune.lines.map(l => ({...l, at: handle.base === null ? null : l.at + handle.base + (l.pass > 1 ? shift ?? Infinity : 0)})) },
       get progress() { return handle.base === null ? 0 : clamp((clock.beat() - handle.base) / tune.beats) },
+      // The lead plays the phrase, the floor keeps time, and a bar is left open.
+      round({at, twice, guide}, phrase) {
+        if (handle.base === null || stopped) return
+        const from = handle.base + at, home = tune.chords.verse[0], bars = twice ? 3 : 2
+        for (let b = 0; b < bars; b++) {
+          const bar = from + b * 4, open = b === bars - 1
+          put(bar, 'drums', 'foot', .34); put(bar + 2, 'drums', 'foot', .26)
+          put(bar, 'keys', 'pad', open ? .2 : .3, {key: 53, beats: 3.8}); put(bar, 'keys', 'pad', open ? .18 : .26, {key: home === 'Dm' ? 62 : 60, beats: 3.8})
+          for (let i = 0; i < 4; i++) put(bar + i, 'drums', 'shaker', i ? .1 : .16, {pan: .3})
+          if (!open) for (const n of phrase.notes) {
+            voice(phrase, n, bar + n.at, 1.1)
+            put(bar + n.at, 'drums', 'wood', .24, {rate: 1.15})
+          } else if (guide) for (const n of phrase.notes) put(bar + n.at, 'drums', 'wood', .16, {rate: .9})
+        }
+        // A small roll hands the bar over.
+        for (let j = 0; j < 4; j++) put(from + bars * 4 - 5 + j / 4, 'drums', 'ghost', .1 + j * .05)
+        flush(ctx.currentTime + reach)
+      },
+      // The lead doubles a stroke that landed, on the note it belongs to.
+      answer(note, phrase) { if (handle.base !== null && !stopped) voice(phrase, {...note, len: .4}, nowBeat() + .02, .62); flush(ctx.currentTime + reach) },
+      // The rest of the song, with the listener's rhythm carried through it.
+      go({at, rhythm = [], good = false}) {
+        if (handle.base === null || stopped || shift !== null) return
+        shift = at - GATE
+        const from = handle.base + at
+        pending = pending.filter(e => e.beat < from - .03)
+        for (const e of tune.events) if (e.at >= GATE - .03) put(handle.base + e.at + shift, e.strip, e.name, e.level, e)
+        for (let b = 0; b < 8; b++) for (const r of rhythm) {
+          const late = b >= 4
+          put(from + b * 4 + r, 'drums', late ? 'tomHigh' : 'wood', (late ? .42 : .3) * (r % 1 ? .85 : 1))
+          if (late || b > 1) put(from + b * 4 + r, 'crowd', late && good ? 'claps-many' : 'claps-few', late ? .5 : .26)
+        }
+        if (good) { put(from, 'drums', 'crash', .2); put(from, 'crowd', 'gang-hey', .4) }
+        if (s.recital?.settle === settle) s.recital.end = handle.base + tune.beats + shift
+        flush(ctx.currentTime + reach)
+      },
       stop() {
         stopped = true
         if (s.recital?.settle === settle) finishRecital(true); else settle(false)
       }
+    }
+    // One note of the phrase on the instrument the sender chose.
+    function voice({lead, mood}, n, beat, level) {
+      const key = ladder[n.degree]
+      if (lead === 'bass') put(beat, 'bass', mood === 'wild' ? 'slap' : 'bass', level * 1.2, {key: key - 24 < 36 ? key - 12 : key - 24, beats: n.len})
+      else if (lead === 'keys') put(beat, 'keys', 'reeds', level, {key, beats: n.len})
+      else put(beat, 'brass', mood === 'wild' ? 'roar' : 'brass', level * .9, {key, beats: n.len})
     }
     if (offline) begin()
     else Promise.all([unlock(), bank.band]).then(begin)

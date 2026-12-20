@@ -83,3 +83,31 @@ test('every next step is known before it has to sound',() => {
   for (const bpm of [84,112,132]) for (const a of run(songs[2],{bpm,hand:t => [t.turn+1]}).acts) assert((a.at-a.t)*60/bpm > .2,`${bpm} ${a.type}`)
   assert(kindness(84) >= .238 && kindness(132) <= .42)
 })
+
+// The whole performance as the gift window runs it, on a page without sound.
+test('a gift always reaches its end, whoever is listening', async () => {
+  let clock = 1000, frames = []
+  globalThis.window = {performance: {now: () => clock}}
+  globalThis.document ??= {hidden: false}
+  globalThis.requestAnimationFrame = f => frames.push(f)
+  globalThis.cancelAnimationFrame = () => {}
+  const {performance: perform} = await import('../src/ui/notation.mjs')
+  const song = {title: 'A', for: 'B', lines: ['a', 'b', 'c', 'd'], mood: 'tender', lead: 'keys', gift: 'boats', window: 'mint',
+    notes: [[0, 5, 1], [1, 6, .5], [1.5, 5, .5], [2, 3, 1], [4, 4, 1], [5, 5, 1], [8, 5, 1], [9, 8, 1.5], [12, 6, 1], [14, 3, 2]].map(([at, degree, len]) => ({at, degree, len}))}
+  const run = act => {
+    let ended = false, at = 0, passes = new Set()
+    const show = perform({sound: null}, song, {turn: true, beat: (_, {t, pass, line}) => { at = t; if (line >= 0) passes.add(pass + ':' + line) }, end: () => { ended = true }})
+    for (let i = 0; i < 60 * 150 && !ended; i++) { clock += 1000 / 60; const now = frames; frames = []; for (const f of now) f(clock); act(show, at) }
+    show.stop()
+    return {ended, at, turn: show.turn, lines: passes.size}
+  }
+  const given = new Set()
+  const player = run((show, t) => show.turn.phase === 'turn' && show.turn.phrase.notes.forEach((n, i) => {
+    if (!given.has(i) && t >= show.turn.turn + n.at) { given.add(i); show.tap(clock) }
+  }))
+  assert.deepEqual([player.ended, player.turn.good, player.turn.hits.every(Boolean), player.lines], [true, true, true, 8])
+  const quiet = run(() => {}), hurried = run(show => show.listen())
+  assert.deepEqual([quiet.ended, quiet.turn.good, quiet.lines], [true, false, 8])
+  assert.deepEqual([hurried.ended, hurried.turn.round, hurried.lines], [true, 0, 8])
+  assert.ok(hurried.at < player.at && player.at < quiet.at)
+})

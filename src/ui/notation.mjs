@@ -1,6 +1,8 @@
 // A serenade as sheet music. One line of music for each line of the lyric,
 // written from the same notes the band plays.
 import {h,svg,put} from './dom.mjs'
+import {arrange} from '../sound/tune.mjs'
+import {createTurn,GATE} from '../sound/answer.mjs'
 
 const W=400, H=86, L=26, R=14
 const X=beat=>L+18+beat/4*(W-L-R-30), Y=degree=>64-degree*4.6
@@ -36,29 +38,52 @@ export function notation(song,{written=true}={}) {
 
 // Plays a song and reports where the singer is. The band sings the verse
 // twice with an introduction, so `beat` is a place in the written music and
-// `t` is a place in the whole performance. Silent browsers keep the same time.
-export function performance(ctx,song,{beat:each,end}={}) {
-  let run=null, raf=0, stopped=false, t0=0
-  const plan={bpm:{tender:84,bright:112,wild:132}[song.mood]??112,beats:20,lines:[0,1,2,3].map(i=>({at:2+i*4,pass:1}))}
+// `t` is a place in the whole performance. Silent browsers keep the same time,
+// and a speaker that drops out never stops the song.
+//
+// With `turn`, the song waits after the first verse for somebody to play a bar
+// back (see src/sound/answer.mjs). tap(e) is a touch, listen() lets it go on.
+export function performance(ctx,song,{beat:each,end,turn:asked=false,judge=0}={}) {
+  const tune=arrange(song), turn=asked?createTurn(song,{bpm:tune.bpm}):null
+  let run=null, raf=0, stopped=false, t0=0, shift=turn?null:0, seen=-1, still=0, mute=false
+  const clock=()=>window.performance.now(), own=at=>(at-t0)/60000*tune.bpm
   function now() {
-    if(run?.base!=null) return ctx.sound.beat()-run.base
-    if(run?.lines) return null // the band is still tuning
-    return (window.performance.now()-t0)/60000*plan.bpm
+    if(mute||!run) return own(clock())
+    if(run.base===null) { if(clock()-t0>2600) silent(0); return mute?own(clock()):null } // the band is still tuning
+    const t=ctx.sound.beat()-run.base
+    if(t>seen+1e-4) { seen=t; still=clock() }
+    else if(!document.hidden&&clock()-still>1400) silent(Math.max(0,seen))
+    return t
   }
+  function silent(t) { mute=true; t0=clock()-t*60000/tune.bpm }
   function tick() {
     if(stopped) return
     const t=now()
     if(t!==null) {
-      const lines=run?.lines??plan.lines, base=run?.base??0, total=run?.beats??plan.beats
+      for(const a of turn?.step(t)??[]) {
+        if(a.type==='go') { shift=a.at-GATE; if(!mute) run?.go?.(a) } else if(!mute) run?.round?.(a,turn.phrase)
+      }
       let i=-1
-      lines.forEach((l,k)=>{ if(l.at-base<=t) i=k })
-      const into=i<0?0:t-(lines[i].at-base), sung=i>=0&&into<4.6
-      each?.(sung?i%4*4+Math.min(into,3.99):-1,{t,total,line:sung?i%4:-1,pass:i<0?0:lines[i].pass??1})
+      tune.lines.forEach((l,k)=>{ if((l.pass>1?l.at+(shift??Infinity):l.at)<=t) i=k })
+      const l=tune.lines[i], into=l?t-l.at-(l.pass>1?shift:0):0, sung=!!l&&into<4.6, total=shift===null?Infinity:tune.beats+shift
+      each?.(sung?i%4*4+Math.min(into,3.99):-1,{t,total,line:sung?i%4:-1,pass:l?.pass??0})
       if(t>=total) { stopped=true; end?.(); return }
     }
     raf=requestAnimationFrame(tick)
   }
-  try { run=ctx.sound?.serenade?.(song)??null } catch(e) { console.error(e); run=null }
-  t0=window.performance.now(); raf=requestAnimationFrame(tick)
-  return {stop() { if(stopped) return; stopped=true; cancelAnimationFrame(raf); run?.stop?.() }}
+  try { run=ctx.sound?.serenade?.(song,{turn:!!turn})??null } catch(e) { console.error(e); run=null }
+  t0=still=clock(); raf=requestAnimationFrame(tick)
+  return {
+    turn, bpm:tune.bpm,
+    // Judged by the moment the finger came down, in the ears of the listener.
+    tap(stamp) {
+      if(!turn||stopped) return -1
+      const t=mute||!run?own(Number.isFinite(stamp)?stamp:clock()):(ctx.sound.beatAt?.(stamp)??ctx.sound.beat())-run.base
+      const i=turn.tap(t-judge/1000*tune.bpm/60)
+      if(!mute) { ctx.sound?.hit?.({quality:i>=0?'perfect':'good',tier:1,stamp}); if(i>=0) run?.answer?.(turn.phrase.notes[i],turn.phrase) }
+      return i
+    },
+    listen() { turn?.listen() },
+    stop() { if(stopped) return; stopped=true; cancelAnimationFrame(raf); run?.stop?.() }
+  }
 }
