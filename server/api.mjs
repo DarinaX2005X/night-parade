@@ -42,16 +42,16 @@ export function createApi({db=localDatabase(),music=createInference(),payments=c
    return {spent,held,remaining:LIMIT-held-spent,limit:LIMIT,turnsLeft:Math.max(0,TURNS-used),ceiling:music.ceiling}
  }
  function complete(key,cost,remote){
-   if(!Number.isSafeInteger(cost)||cost<0||cost>music.ceiling)return false
+   if(!Number.isSafeInteger(cost)||cost<0||cost>(one('SELECT held FROM turns WHERE nonce=?',key)?.held||music.ceiling))return false
    const updated=run('UPDATE turns SET held=0,cost=?,remote=coalesce(remote,?) WHERE nonce=? AND cost IS NULL AND (remote IS NULL OR remote=?)',cost,remote||null,key,remote||null)
    if(updated.changes===1)return true
    // A status check may already have reconciled the same order.
    return !!remote && !!one('SELECT 1 FROM turns WHERE nonce=? AND remote=? AND cost=?',key,remote,cost)
  }
  async function recover(id){
-   for(const old of db.prepare('SELECT nonce,remote FROM turns WHERE book=? AND held>0').all(id)){
+   for(const old of db.prepare('SELECT nonce,remote,held FROM turns WHERE book=? AND held>0').all(id)){
      try{
-       const status=await music.reconcile(old.remote,old.nonce)
+       const status=await music.reconcile(old.remote,old.nonce,old.held)
        if(status)complete(old.nonce,status.cost,status.orderId)
      }catch{/* Unknown charge stays reserved. No repeat purchase. */}
    }
@@ -109,9 +109,9 @@ export function createApi({db=localDatabase(),music=createInference(),payments=c
      run('INSERT INTO turns (nonce,book,client,held) VALUES (?,?,?,?)',nonce,book.id,body.id,music.ceiling)
    })
    if(reason)return err(409,reason)
-   const {kind,text,context,allowed}=body
+   const {kind,text,context,allowed,event}=body
    try{
-     const answer=await music.run({kind,text,context,allowed},id=>{
+     const answer=await music.run({kind,text,context,allowed,...(event?{event}:{})},id=>{
        run('UPDATE turns SET remote=? WHERE nonce=?',id,nonce)
      },nonce)
      if(!complete(nonce,answer.cost,answer.orderId))return err(409,'unsettled')

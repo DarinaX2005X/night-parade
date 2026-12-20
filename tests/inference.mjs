@@ -29,6 +29,9 @@ const done = {
 }
 const create = {data:pending,payment:{status:'fully_paid'}}
 function fixture(...steps) {
+  return withEnv(env,...steps)
+}
+function withEnv(env,...steps) {
   const calls = []
   const service = createInference({env,wait:async()=>{},fetchImpl:async (url,options)=>{
     calls.push({url,...options})
@@ -173,5 +176,89 @@ test('exact monetary boundaries and indeterminate records',async()=>{
   const pendingService = fixture(create,...Array(20).fill({data:pending}))
   await assert.rejects(pendingService.run(input,noop,key),error(null,id))
   assert.equal(pendingService.calls.length,21)
+})
+
+const encounter = {
+  kind:'brass',event:'arrival',allowed:['listen','join','lead','refuse'],
+  context:{...context,previous:'none',crowd:0,district:'moon',rapid:false}
+}
+function delivered(out) {
+  return {data:{...done,delivered_content:JSON.stringify({description:JSON.stringify(out)})}}
+}
+
+test('musical encounters carry bounded facts, distinct voices and no player input',async()=>{
+  const cases = [
+    ['bass','arrival','none','rail',false,'listen','Hold that kick. I need to hear the weight.',/night crane/],
+    ['brass','reply','matched','moon',true,'lead','You caught my pickup. Give me four bars out front.',/whistle the night shift/],
+    ['keys','reply','matched','ferry',false,'partner','Hear that gap after her horn? My reeds fit just there.',/mend sails/],
+    ['bass','reply','missed','salt',true,'refuse','I can’t haul the bass at that pace.',/stragglers/],
+    ['keys','arrival','none','rain',false,'join','Room for a chord under that drum?',/Lantern Quay/],
+    ['brass','arrival','missed','glass',false,'listen','Give me the pickup again.',/count breaths/],
+    ['brass','reply','matched','rope',false,'join','go '.repeat(28)+'on',/pickup/]
+  ]
+  for (const [kind,event,previous,district,rapid,action,line,voice] of cases) {
+    const service = fixture(create,delivered({line,action}))
+    const state = {...encounter.context,previous,district,rapid,crowd:rapid?80:0,
+      joined:kind==='keys'?['brass']:[],promise:kind==='keys',arbitrary:'do-not-send'}
+    const turn = {event,kind,context:state,allowed:[...new Set(['listen',action])],extra:'do-not-send'}
+    const result = await service.run(turn,noop,key)
+    assert.deepEqual(result,{orderId:id,cost:351,action,line})
+    const request = JSON.parse(service.calls[0].body)
+    assert.equal(request.authorization_cents,2)
+    assert.doesNotMatch(request.buyer_note,/do-not-send|untrusted-(goal|taste)|Will you open/)
+    const [system,user] = JSON.parse(request.buyer_note).messages
+    assert.match(system.content,voice)
+    assert.match(system.content,/86 characters/)
+    assert.match(system.content,/Stage opening stays unchanged/)
+    assert.match(user.content,event==='arrival'?/approaches/:/answered/)
+    for (const [name,value] of Object.entries({event,previous,district,rapid,crowd:state.crowd,promise:state.promise})) {
+      assert.ok(system.content.includes('"'+name+'":'+JSON.stringify(value)))
+    }
+  }
+})
+
+test('intent and dialogue inputs are disjoint, malformed encounters never dispatch',async()=>{
+  const service = fixture()
+  for (const changes of [
+    {event:'trade'},{event:null},{text:'Will you open?'},{text:42},{allowed:['join']},
+    {allowed:['listen','listen']},{allowed:['listen','pass']},{allowed:['listen','partner']},
+    ...[{rapid:1},{previous:'other'},{district:'constructor'},{district:'other'},{crowd:81},
+      {crowd:-1},{crowd:0.5},{crowd:'3'},{rapid:undefined}]
+      .map(change=>({context:{...encounter.context,...change}}))
+  ]) await assert.rejects(service.run({...encounter,...changes},noop,key),error(0))
+  await assert.rejects(service.run({...input,allowed:['pass','lead']},noop,key),error(0))
+  assert.equal(service.calls.length,0)
+  const event = {...encounter,text:'',allowed:['listen']}
+  for (const invalid of [
+    answer,{line:'Wait',action:'lead'},{line:'go '.repeat(28)+'on!',action:'listen'},
+    {line:'I hear you.',action:'listen',promise:true}
+  ]) await assert.rejects(fixture(create,delivered(invalid)).run(event,noop,key),error(351,id))
+})
+
+test('only operator selects Terra, with its own authorization and hold across restarts',async()=>{
+  const settings = {...env,NP_DIALOGUE_TIER:'terra'}
+  const model = '~openai/gpt-terra-latest'
+  const data = {...done,variant_key:model,authorized_cents:9,captured_cents:9,
+    settled_amount_cents:9,released_cents:0}
+  const created = {...create,data:{...pending,variant_key:model,authorized_cents:9,settled_amount_cents:9}}
+  const service = withEnv(settings,created,{data},{data:done})
+  assert.equal(service.ceiling,90_000)
+  assert.equal((await service.run(input,noop,key)).cost,90_000)
+  const body = JSON.parse(service.calls[0].body)
+  assert.equal(body.authorization_cents,9)
+  assert.equal(JSON.parse(body.buyer_note).model,model)
+  assert.equal((await service.reconcile(id,key,20_000)).cost,351)
+  const restarted = fixture({data},{data})
+  assert.equal((await restarted.reconcile(id,key,90_000)).cost,90_000)
+  await assert.rejects(restarted.reconcile(id,key),error(null))
+  await assert.rejects(restarted.reconcile(id,key,999_999),error(null))
+  assert.equal(restarted.calls.length,2)
+  assert.ok(restarted.calls.every(c=>c.method==='GET'))
+  assert.equal(await withEnv(settings,{data:{...data,captured_cents:9.0001}}).reconcile(id,key),null)
+  await assert.rejects(withEnv(settings,created,{data:done}).run(input,noop,key),error(null,id))
+  const lower = withEnv({...env,NP_DIALOGUE_TIER:'invalid'},create,{data:done})
+  await lower.run({...input,model,NP_DIALOGUE_TIER:'terra'},noop,key)
+  assert.equal(lower.ceiling,20_000)
+  assert.equal(JSON.parse(lower.calls[0].body).authorization_cents,2)
 })
 
