@@ -17,8 +17,8 @@ import {lookFor, order, looks as people} from './folk.mjs'
 import {starters, outfit, outfits} from './outfits.mjs'
 
 const CROWD = 24, kinds = ['drum', 'bass', 'brass', 'keys']
-const NEAR = 380, MID = 900
-const FULL = .8                                  // how finely the four are modelled
+const NEAR = 320, MID = 900, FACE = 285           // from here on a musician is seen as closely as a portrait
+const FULL = .8, STREET = .6                     // how finely the four are modelled, up close and on the street
 const hash = n => { const s = Math.sin(n * 91.7 + 4.1) * 43758.5453; return s - Math.floor(s) }
 // Scene words for a pose, in the cast's own vocabulary.
 const poses = {asleep: 'sleep', sleepwalk: 'sleep', basket: 'stand', 'behind-glass': 'wait', hidden: 'sneak', crouch: 'sneak', loaf: 'loaf', ride: 'wait', telescope: 'telescope',
@@ -44,8 +44,8 @@ export function createCast({bendMaterial, palette} = {}) {
   }
   const look = {}                                 // townspeople: name -> [near, far]
   for (const name of Object.keys(people)) look[name] = [null, null]
-  const folk = (name, far) => look[name][far] ??= atelier.get('folk', name, far ? .34 : .5)
-  const tailor = kind => atelier.get(kind, wearing[kind], FULL, kind === 'drum' ? {shell: wearing.shell} : undefined)
+  const folk = (name, far) => look[name][far] ??= atelier.get('folk', name, far ? .24 : .42)
+  const tailor = (kind, how) => atelier.get(kind, wearing[kind], how, kind === 'drum' ? {shell: wearing.shell} : undefined)
 
   // --- actors, found by who they are
   const A = {x: 0, y: 0, z: 0, dx: 0, dz: 1, act: 'stand', also: null, tier: 0, look: null, play: undefined, mood: null}
@@ -75,7 +75,8 @@ export function createCast({bendMaterial, palette} = {}) {
 
   // --- the four
   function musician(kind, src, state) {
-    const built = tailor(kind) || musician.last[kind]
+    const close = heroKind === kind || !F.camera || Math.hypot(src.x - eye.x, src.y - eye.z) < FACE
+    const built = close ? tailor(kind, FULL) || tailor(kind, STREET) || musician.last[kind] : tailor(kind, STREET) || tailor(kind, FULL) || musician.last[kind]
     if (!built) return
     musician.last[kind] = built
     const a = actor(kind, built, kinds.indexOf(kind) * .23 + .11, 1, {sway: kind === 'drum' ? 1.5 : 1, loose: 1})
@@ -251,11 +252,12 @@ export function createCast({bendMaterial, palette} = {}) {
 
   // The four come first, then the neighbours in the order the game hands them out.
   atelier.wait('drum', wearing.drum, FULL, {shell: wearing.shell}).then(() => firstDone())
-  for (const k of ['bass', 'brass', 'keys']) atelier.get(k, wearing[k], FULL)
+  for (const k of ['bass', 'brass', 'keys']) atelier.get(k, wearing[k], STREET)
   for (const n of order) folk(n, 0)
   atelier.get('lantern', wearing.lantern, .6); folk('clerk', 0); look.registrar = atelier.get('registrar', '', .9); look.cat = atelier.get('cat', '', .8)
   for (const n of order) folk(n, 1)
   for (const n of Object.keys(people)) folk(n, 0)
+  for (const k of kinds) { tailor(k, STREET); tailor(k, FULL) }
 
   return {root, update, event, dress, hero, stats, ready, uniforms: flock.uniforms, wearing,
     dispose() { for (const h of herds.values()) h.dispose(); for (const a of actors.values()) a.free() }}

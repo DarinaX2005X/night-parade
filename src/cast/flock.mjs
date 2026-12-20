@@ -124,7 +124,7 @@ totalEmissiveRadiance+=diffuseColor.rgb*vFinish.z*2.6*vCloth.z;`)
     mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
     mesh.customDepthMaterial = depth
     mesh.castShadow = mesh.receiveShadow = true
-    mesh.frustumCulled = false
+    mesh.frustumCulled = false; mesh.renderOrder = -1      // nearest to the lens, so drawn first
     mesh.count = 0; mesh.visible = false
     const {start, count} = geometry.userData, whole = () => g.setDrawRange(0, start), rough = () => g.setDrawRange(start, count)
     mesh.onBeforeShadow = rough; mesh.onAfterShadow = whole

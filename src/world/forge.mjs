@@ -191,10 +191,9 @@ export class Forge {
     }
     return this
   }
-  geometry() {
-    const g=new T.BufferGeometry(), n=this.n, A=(a,s,norm)=>new T.BufferAttribute(a.slice(0,n*s),s,norm)
-    g.setAttribute('position',A(this.pos,3)); g.setAttribute('normal',A(this.nor,4,true))
-    g.setAttribute('tint',A(this.tint,4,true)); g.setAttribute('aux',A(this.aux,4,true)); g.setAttribute('fx',A(this.fxa,4))
+  // Finished buffers as plain arrays, and where each level of detail ends.
+  arrays() {
+    const n=this.n
     // Largest pieces first. A distant block stops early and only loses what would
     // be smaller than a couple of pixels. Anything that shines always stays.
     const sizes=[16,8,4,0], parts=sizes.map(()=>[]), P=this.pos, I=this.base
@@ -205,8 +204,14 @@ export class Forge {
     }
     const all=new Uint32Array(I.length+this.finer.length), ends=[]; let at=0
     for(const part of parts) { all.set(part,at); ends.push(at+=part.length) }
-    all.set(this.finer,at); g.setIndex(new T.BufferAttribute(all,1))
-    g.userData={near:all.length,far:I.length,large:ends[0],plain:ends[1],shade:ends[2]}
+    all.set(this.finer,at)
+    return {at:{position:this.pos.slice(0,n*3),normal:this.nor.slice(0,n*4),tint:this.tint.slice(0,n*4),aux:this.aux.slice(0,n*4),fx:this.fxa.slice(0,n*4),index:all},
+      ends:{near:all.length,far:I.length,large:ends[0],plain:ends[1],shade:ends[2]}}
+  }
+  geometry() {
+    const {at,ends}=this.arrays(), g=new T.BufferGeometry(), A=(a,s,norm)=>new T.BufferAttribute(a,s,norm)
+    g.setAttribute('position',A(at.position,3)); g.setAttribute('normal',A(at.normal,4,true)); g.setAttribute('tint',A(at.tint,4,true))
+    g.setAttribute('aux',A(at.aux,4,true)); g.setAttribute('fx',A(at.fx,4)); g.setIndex(A(at.index,1)); g.userData=ends
     return g
   }
 }

@@ -141,11 +141,9 @@ export class Panes {
     }
     this.i.push(o,o+1,o+2,o,o+2,o+3)
   }
-  geometry() {
-    const g=new T.BufferGeometry()
-    g.setAttribute('position',new T.Float32BufferAttribute(this.p,3)); g.setAttribute('normal',new T.Float32BufferAttribute(this.n,3))
-    g.setAttribute('pane',new T.Float32BufferAttribute(this.q,4)); g.setAttribute('who',new T.Float32BufferAttribute(this.w,4))
-    g.setIndex(this.i); return g
+  arrays() {
+    const normal=new Int8Array(this.n.length/3*4); for(let i=0;i<this.n.length/3;i++) for(let k=0;k<3;k++) normal[i*4+k]=Math.round(this.n[i*3+k]*127)
+    return {at:{position:new Float32Array(this.p),normal,pane:new Float32Array(this.q),who:new Float32Array(this.w),index:new Uint32Array(this.i)}}
   }
 }
 export const PANE={room:0,shop:1,sign:2,leaf:3,far:4,arch:5,rose:6,bill:7}

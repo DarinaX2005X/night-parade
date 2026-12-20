@@ -1,7 +1,6 @@
 // Night Parade. One frame is: the player's hand, the rules, the sound, the
 // street with everybody in it, and the paper on top. All of them share one beat.
 // A part that stumbles is reported once and the others carry on.
-import * as T from '../three.mjs'
 import {mount} from '../ui/index.mjs'
 import {createServer} from '../ui/server.mjs'
 import {createGame} from '../game/index.mjs'
@@ -43,11 +42,9 @@ async function build() {
   // so the first picture does not wait for them one by one.
   const city=next.prepare(lead.x,lead.y), state=view.look((ui.show?.game??game).state)
   await new Promise(r=>setTimeout(r,60))
-  const compile=async part=>{ try { next.renderer.setRenderTarget(scrap); const done=next.renderer.compileAsync(part,next.camera,next.scene); next.renderer.setRenderTarget(null); await done } catch(e) { console.warn('Programs will be made on the way',e) } }
-  const scrap=new T.WebGLRenderTarget(4,4,{type:T.HalfFloatType})
-  const people=cast&&Promise.race([cast.ready,new Promise(r=>setTimeout(r,4000))]).then(()=>{ cast.update(state,{dt:.016,beat:0,t:0,camera:next.camera}); return compile(cast.root) })
-  await Promise.all([city,compile(next.scene),people])
-  scrap.dispose()
+  const compile=groups=>next.warm(groups).catch(e=>console.warn('Programs will be made on the way',e))
+  const people=cast&&Promise.race([cast.ready,new Promise(r=>setTimeout(r,4000))]).then(()=>{ cast.update(state,{dt:.016,beat:0,t:0,camera:next.camera}); return compile([cast.root]) })
+  await Promise.all([city,compile(),people])
   world=next; ui.attach({world,cast})
   requestAnimationFrame(()=>requestAnimationFrame(()=>doc.classList.add('has-world')))
   canvas.addEventListener('webglcontextlost',lost,{once:true})
@@ -66,7 +63,7 @@ ui.ready=build()
 addEventListener('resize',()=>world?.resize(innerWidth,innerHeight,devicePixelRatio||1))
 
 // ---- The sound. Browsers only allow it after the first touch or key.
-part('Sound',()=>import('../sound/index.mjs')).then(m=>{ sound=run('Sound',()=>m?.createSound({houses:game.houses,lamps:game.lamps}))??null; ui.attach({sound}); if(asked) wake() })
+part('Sound',()=>import('../sound/index.mjs')).then(m=>{ sound=run('Sound',()=>m?.createSound({houses:game.houses,lamps:game.lamps}))??null; ui.attach({sound}); sound?.unlock(); if(asked) wake() }) // opening the speaker early keeps the first key quick
 let asked=false
 function wake() { asked=true; if(!sound) return; sound.unlock(); sound.start(); removeEventListener('pointerdown',wake,true); removeEventListener('keydown',wake,true) }
 addEventListener('pointerdown',wake,true); addEventListener('keydown',wake,true)
@@ -108,8 +105,17 @@ function blink() { dark.classList.remove('on'); void dark.offsetWidth; dark.clas
 
 // ---- The frame
 let last=performance.now(), t=0, rest=0, night=game, window_=null, seenBeat=0, sunk=false
+// On a fast screen every second picture is skipped, which keeps the pace even.
+let beats=[], every=1, tick=0, covered=0
+function rate(now) {
+  if(!beats) return
+  beats.push(now); if(beats.length<50) return
+  const d=beats.slice(1).map((v,i)=>v-beats[i]).sort((a,b)=>a-b)[10]; every=Math.max(1,Math.floor(13.4/Math.max(4,d))); beats=null
+}
+const seeThrough=['street','title','wardrobe','window']
 function frame(now) {
   requestAnimationFrame(frame)
+  rate(now); if(every>1&&++tick%every) return
   const dt=Math.min(.1,Math.max(0,(now-last)/1000)); last=now; t+=dt
   run('Pause',settle)
   const b=beat.read(dt)
@@ -141,7 +147,9 @@ function frame(now) {
     if(e.type==='tram'||e.type==='bridge'&&e.state==='down'&&deep) { blink(); view.clear() }
   }
   if(sound) run('Sound',()=>{ for(const e of events) sound.event(e); sound.update(s,{yaw:world?.heading??0}) })
-  if(world) run('Street',()=>{
+  // Behind a full sheet of paper nobody sees the street, so it is not painted.
+  covered=seeThrough.includes(ui.screen)?0:covered+dt
+  if(world&&covered<.6) run('Street',()=>{
     if(!show&&!ui.paused) direct(s)
     if(cast) for(const e of events) cast.event(e)
     // A bridge giving way is seen from higher up, with both banks in the picture.
