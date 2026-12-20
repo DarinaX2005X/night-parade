@@ -99,7 +99,7 @@ export function createLens() {
       if(back) { const d=turn(Math.atan2(L.dx,-L.dy)-yaw); yaw=turn(yaw+d*(1-Math.exp(-dt*6))); if(Math.abs(d)<.03) back=false }
       else if(auto&&!manual&&L.speed>14) { // swing round behind her, slower the further it is
         const want=turn(Math.atan2(L.dx,-L.dy)-yaw), a=Math.abs(want)
-        yaw=turn(yaw+Math.sign(want)*Math.min(a,dt*(a>2.4?1.2:Math.min(1.5,a*1.9))))
+        yaw=turn(yaw+Math.sign(want)*Math.min(a,dt*Math.min(1.5+.75*Math.max(0,Math.min(1,(a-1.65)/.5)),a*1.9)))
       }
       this.t0??=t
       shots[shot??'follow'](goal,state,dt,t-this.t0)
