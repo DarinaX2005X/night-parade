@@ -111,7 +111,8 @@ totalEmissiveRadiance+=diffuseColor.rgb*vFinish.z*2.6*vCloth.z;`)
   const herds = new Set(), tally = {draws: 0, triangles: 0, people: 0}
 
   // All figures sharing a geometry. Slots are handed out per frame.
-  function herd(geometry, max = 1) {
+  // `plain` herds stand further off: they leave no reflection and only the soft shadow at their feet.
+  function herd(geometry, max = 1, plain = false) {
     const g = geometry.clone()
     for (const k in geometry.attributes) g.setAttribute(k, geometry.attributes[k])
     g.setIndex(geometry.index)
@@ -123,12 +124,12 @@ totalEmissiveRadiance+=diffuseColor.rgb*vFinish.z*2.6*vCloth.z;`)
     const mesh = new T.InstancedMesh(g, material, max)
     mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
     mesh.customDepthMaterial = depth
-    mesh.castShadow = mesh.receiveShadow = true
+    mesh.castShadow = !plain; mesh.receiveShadow = true
     mesh.frustumCulled = false; mesh.renderOrder = -1      // nearest to the lens, so drawn first
     mesh.count = 0; mesh.visible = false
     const {start, count} = geometry.userData, whole = () => g.setDrawRange(0, start), rough = () => g.setDrawRange(start, count)
     mesh.onBeforeShadow = rough; mesh.onAfterShadow = whole
-    mesh.onBeforeRender = (_r, _s, camera) => { if (camera.userData.mirror) rough() }
+    mesh.onBeforeRender = (_r, _s, camera) => { if (camera.userData.mirror) plain ? g.setDrawRange(0, 0) : rough() }
     mesh.onAfterRender = whole
     const h = {mesh, max, n: 0,
       add(body, matrix, tint, glow = 1) {

@@ -37,9 +37,9 @@ export function createCast({bendMaterial, palette} = {}) {
   const ready = new Promise(r => { firstDone = r })
 
   // --- models and herds
-  const herd = (built, max) => {
+  const herd = (built, max, plain) => {
     let h = herds.get(built)
-    if (!h) { h = flock.herd(built.geometry, max); h.mesh.name = built.who + ' ' + (built.item || ''); root.add(h.mesh); herds.set(built, h); stats.models++ }
+    if (!h) { h = flock.herd(built.geometry, max, plain); h.mesh.name = built.who + ' ' + (built.item || ''); root.add(h.mesh); herds.set(built, h); stats.models++ }
     return h
   }
   const look = {}                                 // townspeople: name -> [near, far]
@@ -122,7 +122,7 @@ export function createCast({bendMaterial, palette} = {}) {
     else { const dt = F.dt; F.dt = a.tick === tick - 1 ? dt * skip : dt; a.update(A, F); F.dt = dt }
     a.tick = tick
     const c = people[name].colours
-    herd(built, CROWD).add(a, a.m, c[Math.floor(hash(seed + 5) * c.length)])
+    herd(built, CROWD, built === look[name][1]).add(a, a.m, c[Math.floor(hash(seed + 5) * c.length)])
     return a
   }
   function walker(a, state) {
@@ -145,7 +145,7 @@ export function createCast({bendMaterial, palette} = {}) {
     if (!built) return
     light.last = built
     who.light = true
-    herd(built, 40).add(who, who.m, null, .75 + .25 * Math.exp(-4 * (F.beat - Math.floor(F.beat))) + .12 * (state.tier || 0))
+    herd(built, 40, true).add(who, who.m, null, .75 + .25 * Math.exp(-4 * (F.beat - Math.floor(F.beat))) + .12 * (state.tier || 0))
   }
   function beast(key, src, act, state) {
     const d = seen(src.x, src.z || 0, src.y), built = look.cat
