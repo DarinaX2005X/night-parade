@@ -1,6 +1,7 @@
 // Night Parade. One frame is: the player's hand, the rules, the sound, the
 // street with everybody in it, and the paper on top. All of them share one beat.
 // A part that stumbles is reported once and the others carry on.
+import * as T from '../three.mjs'
 import {mount} from '../ui/index.mjs'
 import {createServer} from '../ui/server.mjs'
 import {createGame} from '../game/index.mjs'
@@ -34,7 +35,15 @@ async function build() {
   next.resize(innerWidth,innerHeight,devicePixelRatio||1)
   next.serenade=song=>{ singing=song }
   const lead=(ui.show?.game??game).state.lead
-  await next.prepare?.(lead.x,lead.y)
+  // The graphics card gets its programs ready while the houses are being built,
+  // so the first picture does not wait for them one by one.
+  const city=next.prepare(lead.x,lead.y), state=view.look((ui.show?.game??game).state)
+  await new Promise(r=>setTimeout(r,60))
+  const compile=async part=>{ try { next.renderer.setRenderTarget(scrap); const done=next.renderer.compileAsync(part,next.camera,next.scene); next.renderer.setRenderTarget(null); await done } catch(e) { console.warn('Programs will be made on the way',e) } }
+  const scrap=new T.WebGLRenderTarget(4,4,{type:T.HalfFloatType})
+  const people=cast&&Promise.race([cast.ready,new Promise(r=>setTimeout(r,4000))]).then(()=>{ cast.update(state,{dt:.016,beat:0,t:0,camera:next.camera}); return compile(cast.root) })
+  await Promise.all([city,compile(next.scene),people])
+  scrap.dispose()
   world=next; ui.attach({world,cast})
   requestAnimationFrame(()=>requestAnimationFrame(()=>doc.classList.add('has-world')))
   canvas.addEventListener('webglcontextlost',lost,{once:true})
