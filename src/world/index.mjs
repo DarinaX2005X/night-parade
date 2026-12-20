@@ -138,7 +138,7 @@ export function createWorld(canvas,{houses=allHouses,lamps=allLamps,quality='aut
     field.add(LIGHT.pool,state.lead.x,state.lead.y,150,150,0,.34,.25,.2,.25+.4*Math.min(1,(state.groove??0)/100))
     field.draw(renderer)
   }
-  const flip=new T.Matrix4().makeScale(1,-1,1), glassCam=new T.PerspectiveCamera(); glassCam.matrixAutoUpdate=false; glassCam.matrixWorldAutoUpdate=false
+  const flip=new T.Matrix4().makeScale(1,-1,1), glassCam=new T.PerspectiveCamera(); glassCam.userData.mirror=true; glassCam.matrixAutoUpdate=false; glassCam.matrixWorldAutoUpdate=false
   function reflect() { // the same lens under the street, left and right exchanged
     glassCam.matrixWorld.multiplyMatrices(flip,camera.matrixWorld); glassCam.matrixWorldInverse.copy(camera.matrixWorldInverse).multiply(flip)
     glassCam.projectionMatrix.copy(camera.projectionMatrix); const e=glassCam.projectionMatrix.elements; e[0]*=-1; e[4]*=-1; e[8]*=-1; e[12]*=-1

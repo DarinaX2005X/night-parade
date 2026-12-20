@@ -195,8 +195,18 @@ export class Forge {
     const g=new T.BufferGeometry(), n=this.n, A=(a,s,norm)=>new T.BufferAttribute(a.slice(0,n*s),s,norm)
     g.setAttribute('position',A(this.pos,3)); g.setAttribute('normal',A(this.nor,4,true))
     g.setAttribute('tint',A(this.tint,4,true)); g.setAttribute('aux',A(this.aux,4,true)); g.setAttribute('fx',A(this.fxa,4))
-    g.setIndex(new T.BufferAttribute(new Uint32Array(this.base.concat(this.finer)),1))
-    g.userData={near:this.base.length+this.finer.length,far:this.base.length}
+    // Largest pieces first. A distant block stops early and only loses what would
+    // be smaller than a couple of pixels. Anything that shines always stays.
+    const sizes=[16,8,4,0], parts=sizes.map(()=>[]), P=this.pos, I=this.base
+    for(let i=0;i<I.length;i+=3) {
+      const a=I[i]*3,b=I[i+1]*3,c=I[i+2]*3, ux=P[b]-P[a],uy=P[b+1]-P[a+1],uz=P[b+2]-P[a+2], vx=P[c]-P[a],vy=P[c+1]-P[a+1],vz=P[c+2]-P[a+2]
+      const size=this.aux[I[i]*4+1]?99:Math.hypot(uy*vz-uz*vy,uz*vx-ux*vz,ux*vy-uy*vx)/2
+      parts[size>=16?0:size>=8?1:size>=4?2:3].push(I[i],I[i+1],I[i+2])
+    }
+    const all=new Uint32Array(I.length+this.finer.length), ends=[]; let at=0
+    for(const part of parts) { all.set(part,at); ends.push(at+=part.length) }
+    all.set(this.finer,at); g.setIndex(new T.BufferAttribute(all,1))
+    g.userData={near:all.length,far:I.length,large:ends[0],plain:ends[1],shade:ends[2]}
     return g
   }
 }

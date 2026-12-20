@@ -17,7 +17,8 @@ import {lookFor, order, looks as people} from './folk.mjs'
 import {starters, outfit, outfits} from './outfits.mjs'
 
 const CROWD = 24, kinds = ['drum', 'bass', 'brass', 'keys']
-const NEAR = 560, MID = 1050
+const NEAR = 380, MID = 900
+const FULL = .8                                  // how finely the four are modelled
 const hash = n => { const s = Math.sin(n * 91.7 + 4.1) * 43758.5453; return s - Math.floor(s) }
 // Scene words for a pose, in the cast's own vocabulary.
 const poses = {asleep: 'sleep', sleepwalk: 'sleep', basket: 'stand', 'behind-glass': 'wait', hidden: 'sneak', crouch: 'sneak', loaf: 'loaf', ride: 'wait', telescope: 'telescope',
@@ -44,7 +45,7 @@ export function createCast({bendMaterial, palette} = {}) {
   const look = {}                                 // townspeople: name -> [near, far]
   for (const name of Object.keys(people)) look[name] = [null, null]
   const folk = (name, far) => look[name][far] ??= atelier.get('folk', name, far ? .34 : .5)
-  const tailor = kind => atelier.get(kind, wearing[kind], 1, kind === 'drum' ? {shell: wearing.shell} : undefined)
+  const tailor = kind => atelier.get(kind, wearing[kind], FULL, kind === 'drum' ? {shell: wearing.shell} : undefined)
 
   // --- actors, found by who they are
   const A = {x: 0, y: 0, z: 0, dx: 0, dz: 1, act: 'stand', also: null, tier: 0, look: null, play: undefined, mood: null}
@@ -212,7 +213,7 @@ export function createCast({bendMaterial, palette} = {}) {
     else if (wearing[slot]) wearing[slot] = id
     if (slot === 'lantern') return atelier.wait('lantern', wearing.lantern, .6)
     const kind = slot === 'mara' || slot === 'drum' ? 'drum' : o?.kind || slot
-    return atelier.wait(kind, wearing[kind], 1, kind === 'drum' ? {shell: wearing.shell} : undefined)
+    return atelier.wait(kind, wearing[kind], FULL, kind === 'drum' ? {shell: wearing.shell} : undefined)
   }
   function hero(kind, {item, pose = 'stand'} = {}) {
     heroKind = kind === 'mara' ? 'drum' : kind || null
@@ -249,8 +250,8 @@ export function createCast({bendMaterial, palette} = {}) {
   }
 
   // The four come first, then the neighbours in the order the game hands them out.
-  atelier.wait('drum', wearing.drum, 1, {shell: wearing.shell}).then(() => firstDone())
-  for (const k of ['bass', 'brass', 'keys']) atelier.get(k, wearing[k], 1)
+  atelier.wait('drum', wearing.drum, FULL, {shell: wearing.shell}).then(() => firstDone())
+  for (const k of ['bass', 'brass', 'keys']) atelier.get(k, wearing[k], FULL)
   for (const n of order) folk(n, 0)
   atelier.get('lantern', wearing.lantern, .6); folk('clerk', 0); look.registrar = atelier.get('registrar', '', .9); look.cat = atelier.get('cat', '', .8)
   for (const n of order) folk(n, 1)

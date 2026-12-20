@@ -34,6 +34,9 @@ export function createCity({reach=2500}={}) {
     if(f.n) {
       c.mesh=new T.Mesh(f.geometry(),solid); c.mesh.castShadow=c.mesh.receiveShadow=true; c.mesh.customDepthMaterial=depth
       c.mesh.frustumCulled=false; c.mesh.matrixAutoUpdate=false; root.add(c.mesh)
+      // Mouldings and glazing bars are left out of shadows and puddles.
+      const g=c.mesh.geometry, u=g.userData, shade=()=>g.setDrawRange(0,u.shade), plain=()=>g.setDrawRange(0,u.plain), back=()=>g.setDrawRange(0,u.now??u.far)
+      c.mesh.onBeforeShadow=shade; c.mesh.onAfterShadow=back; c.mesh.onBeforeRender=(r,s,cam)=>{ if(cam.userData.mirror) plain() }; c.mesh.onAfterRender=back
       const b=c.mesh.geometry; b.computeBoundingBox(); c.top=b.boundingBox.max.y
     }
     if(p.i.length) { c.glass=new T.Mesh(p.geometry(),glass); c.glass.frustumCulled=false; c.glass.matrixAutoUpdate=false; root.add(c.glass) }
@@ -66,7 +69,7 @@ export function createCity({reach=2500}={}) {
       const dx=b.x-cx,dy=b.y-cy, z=dx*fx+dy*fy, u=Math.abs(-dx*fy+dy*fx)
       const seen=z>-S*.75 && u*c-z*s<S*.78 && d<reach+S
       const near=d<shadow, on=seen||near
-      if(b.mesh) { b.mesh.visible=on; b.mesh.castShadow=near; const g=b.mesh.geometry, n=d<1150?g.userData.near:g.userData.far; g.setDrawRange(0,n); if(on) { stats.blocks++; stats.tris+=n/3 } }
+      if(b.mesh) { b.mesh.visible=on; b.mesh.castShadow=near; const g=b.mesh.geometry, u=g.userData, n=d<900?u.near:d<1400?u.far:d<2100?u.plain:u.large; u.now=n; g.setDrawRange(0,n); if(on) { stats.blocks++; stats.tris+=n/3 } }
       if(b.glass) b.glass.visible=seen
     }
   }

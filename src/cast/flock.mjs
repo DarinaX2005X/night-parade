@@ -126,6 +126,10 @@ totalEmissiveRadiance+=diffuseColor.rgb*vFinish.z*2.6*vCloth.z;`)
     mesh.castShadow = mesh.receiveShadow = true
     mesh.frustumCulled = false
     mesh.count = 0; mesh.visible = false
+    const {start, count} = geometry.userData, whole = () => g.setDrawRange(0, start), rough = () => g.setDrawRange(start, count)
+    mesh.onBeforeShadow = rough; mesh.onAfterShadow = whole
+    mesh.onBeforeRender = (_r, _s, camera) => { if (camera.userData.mirror) rough() }
+    mesh.onAfterRender = whole
     const h = {mesh, max, n: 0,
       add(body, matrix, tint, glow = 1) {
         if (h.n >= max) return
@@ -153,6 +157,6 @@ totalEmissiveRadiance+=diffuseColor.rgb*vFinish.z*2.6*vCloth.z;`)
       }
       texture.needsUpdate = true
     },
-    stats() { let draws = 0, triangles = 0, people = 0; for (const h of herds) if (h.n) { draws++; people += h.n; triangles += h.n * h.mesh.geometry.index.count / 3 } tally.draws = draws; tally.triangles = triangles; tally.people = people; return tally }
+    stats() { let draws = 0, triangles = 0, people = 0; for (const h of herds) if (h.n) { draws++; people += h.n; triangles += h.n * h.mesh.geometry.userData.start / 3 } tally.draws = draws; tally.triangles = triangles; tally.people = people; return tally }
   }
 }

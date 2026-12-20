@@ -13,7 +13,7 @@ export function createAtelier() {
   } catch { worker = null }
   const here = async w => { try { plain ??= await import('./build.mjs'); w.yes(plain.model(...w.ask)) } catch (e) { w.no(e) } }
   const key = (who, item, detail, o) => who + '|' + item + '|' + detail + '|' + (o?.shell || '')
-  function ready(made, who, item) { made.mesh.used[J.extra] = 1; return {geometry: unpack(made.mesh), used: made.mesh.used, body: finish(made.body), who, item, triangles: made.mesh.index.length / 3} }
+  function ready(made, who, item) { made.mesh.used[J.extra] = 1; const geometry = unpack(made.mesh); geometry.userData = made.light; geometry.setDrawRange(0, made.light.start); return {geometry, used: made.mesh.used, body: finish(made.body), who, item, triangles: made.light.start / 3} }
   return {
     // The finished look if it is on the shelf, otherwise null and an order.
     get(who, item, detail = 1, o = {}) {
