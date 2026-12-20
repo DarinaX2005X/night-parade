@@ -6,6 +6,7 @@ import {mount} from '../ui/index.mjs'
 import {createServer} from '../ui/server.mjs'
 import {createGame} from '../game/index.mjs'
 import {createThings} from '../world/things.mjs'
+import {createCopper} from '../world/copper.mjs'
 import {createBeat} from './clock.mjs'
 import {createView,person} from './view.mjs'
 import {createTalk} from './street-talk.mjs'
@@ -33,7 +34,8 @@ async function build() {
   try { next=w.createWorld(canvas,{houses:game.houses,lamps:game.lamps}) } catch(e) { console.error(e); ui.open('trouble',{code:'webgl'}); return }
   cast??=run('Cast',()=>c?.createCast({bendMaterial:bend.bendMaterial,palette}))??null
   if(cast) next.setCast(cast)
-  things=run('Things',()=>createThings(next))
+  const corners=createThings(next), bridge=createCopper(next)
+  things={update(s,f) { corners.update(s,f); bridge.update(s,f) }}
   next.resize(innerWidth,innerHeight,devicePixelRatio||1)
   next.serenade=song=>{ singing=song }
   const lead=(ui.show?.game??game).state.lead

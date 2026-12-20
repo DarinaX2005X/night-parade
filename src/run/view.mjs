@@ -2,6 +2,8 @@
 // does not, so everybody is drawn part of the way between their last two
 // steps. The picture also needs a few things the rules have no word for: who
 // is being talked to, which window is being sung to.
+import {sagAt} from '../world/copper.mjs'
+
 const FAR=70 // a longer step than this was a jump, not a walk
 
 export function createView() {
@@ -15,14 +17,15 @@ export function createView() {
     for(const q of s.scenes) for(const a of q.cast) f(a)
   }
   const keep=a=>{ let r=seen.get(a); if(!r) seen.set(a,r={x:a.x,y:a.y,z:a.z??0,stride:a.stride??0,body:{}}); else { r.x=a.x; r.y=a.y; r.z=a.z??0; r.stride=a.stride??0 } }
-  let part=1
+  let part=1, bridge=null
   const between=a=>{
     const r=seen.get(a)
     if(!r) return a
     const b=Object.assign(r.body,a)
+    const sag=sagAt(bridge,a.x,a.y); if(sag) b.z=(a.z??0)+sag
     if(part<1&&Math.abs(a.x-r.x)+Math.abs(a.y-r.y)<FAR) {
       b.x=r.x+(a.x-r.x)*part; b.y=r.y+(a.y-r.y)*part
-      if(a.z!==undefined) b.z=r.z+(a.z-r.z)*part
+      if(a.z!==undefined) b.z=r.z+(a.z-r.z)*part+sag
       if(a.stride!==undefined) b.stride=r.stride+(a.stride-r.stride)*part
     }
     return b
@@ -35,7 +38,7 @@ export function createView() {
     before(state) { each(state,keep) },
     // The same state with everybody in between. `at` is 0..1 through the step.
     look(state,at=1,more=null) {
-      part=at
+      part=at; bridge=state.bridge
       if(of!==state) { of=state; page=Object.create(state) }
       page.lead=between(state.lead)
       page.band=fill(lists.band,state.band,between); page.crowd=fill(lists.crowd,state.crowd,between)

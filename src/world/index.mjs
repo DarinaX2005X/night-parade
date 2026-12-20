@@ -163,7 +163,7 @@ export function createWorld(canvas,{houses=allHouses,lamps=allLamps,quality='aut
   }
   const M=new T.Vector3(), F=new T.Matrix4()
   const world={
-    scene,camera,renderer,stats,lens,city,field,
+    scene,camera,renderer,stats,lens,city,field,motes,
     get yaw() { return lens.yaw }, set yaw(v) { lens.yaw=v },
     resize(w,h,dpr=1) { W=Math.max(1,w);H=Math.max(1,h);ratio=dpr; apply() },
     /** Camera heading, 0 = north, PI/2 = east. Forward is (sin h, -cos h). */
