@@ -32,3 +32,13 @@ The note contains a server-authored musician profile, game facts, allowed action
 ## Offline verification
 
 Run `node --test tests/inference.mjs` with Node 22. The suite injects an in-memory transport and synthetic environment for every case. It covers opt-in, payload filtering, strict bounds, order recording, polling, exact settlement, malformed replies, refusal, network interruption, duplicate keys and read-only recovery. Repeat with updated fixtures whenever the listing contract changes. A supervised, separately authorized live order remains necessary to validate provider latency, model behavior and the actual ledger entry.
+
+## Windows operator helper
+
+The [local key entry window](../tools/Save%20Overpay%20Key.cmd) invokes [Overpay.ps1](../tools/Overpay.ps1) in Save mode. Use a named, expiring [developer key](https://overpay.com/account/api_keys) with a small total spend cap. The hidden prompt saves an encrypted string under the current Windows profile in LocalAppData. [Windows DPAPI](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.security/convertfrom-securestring) protects it at rest. Programs running as that Windows user can recover it. Never send the token to another person or paste it into chat, source, a browser game field or a command line. Clear the clipboard after use. Revoke the key on Overpay when done.
+
+Save and Status do not connect to Overpay. No ordinary game process loads the protected file. Run the following from the repository in PowerShell only for the indicated authorization.
+
+- Check for a saved file with `.\tools\Overpay.ps1 -Action Status`. This does not test the account.
+- With permission to incur a maximum $0.02 provider charge, run `.\tools\Overpay.ps1 -Action Probe -AllowLive`. The [diagnostic](../tools/probe.mjs) places one order using a fictional question to Inez, without a player payment. An uncertain result keeps a pending record under the ignored local data directory. Verify it before any repeat. This is an operator diagnostic, separate from a paid chapter.
+- With separate approval for paid chapters and the testnet daemon configured, start a fresh server with `.\tools\Overpay.ps1 -Action Serve -AllowLive`. This supplies the token to the child process. Keep its terminal private and stop the live service after testing. Never run the operator launcher from a public-facing web service.
