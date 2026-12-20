@@ -30,11 +30,12 @@ export function createCity({reach=2500}={}) {
     if(made.solid) {
       const g=geometry(made.solid,c), u=g.userData=made.solid.ends, m=c.mesh=new T.Mesh(g,solid)
       m.castShadow=m.receiveShadow=true; m.customDepthMaterial=depth; m.frustumCulled=false; m.matrixAutoUpdate=false; root.add(m)
-      // Mouldings and glazing bars are left out of shadows and puddles.
-      const shade=()=>g.setDrawRange(0,u.shade), plain=()=>g.setDrawRange(0,u.plain), whole=()=>g.setDrawRange(0,u.now??u.far)
-      m.onBeforeShadow=shade; m.onAfterShadow=whole; m.onBeforeRender=(r,s,cam)=>{ if(cam.userData.mirror) plain() }; m.onAfterRender=whole
+      // Mouldings and glazing bars are left out of shadows. A puddle is a blur of
+      // big shapes and only holds the houses around it.
+      const shade=()=>g.setDrawRange(0,u.plain), glint=()=>g.setDrawRange(0,c.away<1150?u.large:0), whole=()=>g.setDrawRange(0,u.now??u.far)
+      m.onBeforeShadow=shade; m.onAfterShadow=whole; m.onBeforeRender=(r,s,cam)=>{ if(cam.userData.mirror) glint() }; m.onAfterRender=whole
     }
-    if(made.glass) { const m=c.glass=new T.Mesh(geometry(made.glass,c),glass); m.frustumCulled=false; m.matrixAutoUpdate=false; root.add(m) }
+    if(made.glass) { const m=c.glass=new T.Mesh(geometry(made.glass,c),glass), n=made.glass.at.index.length; m.onBeforeRender=(r,s,cam)=>{ if(cam.userData.mirror&&c.away>=1150) m.geometry.setDrawRange(0,0) }; m.onAfterRender=()=>m.geometry.setDrawRange(0,n); m.frustumCulled=false; m.matrixAutoUpdate=false; root.add(m) }
     c.state=2
   }
   function drop(c) { for(const m of ['mesh','glass']) if(c[m]) { root.remove(c[m]); c[m].geometry.dispose(); c[m]=null } c.state=0 }
@@ -49,7 +50,7 @@ export function createCity({reach=2500}={}) {
   }
   const stats={blocks:0,tris:0}
   // Show what the lens can see, plus what may throw a shadow into the frame.
-  function cull(x,y,camera,fx,fy,half,shadow=820) {
+  function cull(x,y,camera,fx,fy,half,shadow=760) {
     stats.blocks=stats.tris=0; drawn.length=0
     const cx=camera.position.x,cy=camera.position.z, c=Math.cos(half),s=Math.sin(half)
     for(const b of cells.values()) {
@@ -59,8 +60,8 @@ export function createCity({reach=2500}={}) {
       const dx=b.x-cx,dy=b.y-cy, z=dx*fx+dy*fy, u=Math.abs(-dx*fy+dy*fx)
       const seen=z>-S*.75 && u*c-z*s<S*.78 && d<reach+S
       const near=d<shadow, on=seen||near
-      b.z=z
-      if(b.mesh) { b.mesh.visible=on; b.mesh.castShadow=near; const g=b.mesh.geometry, e=g.userData, n=d<720?e.near:d<1400?e.far:d<2100?e.plain:e.large; e.now=n; g.setDrawRange(0,n); if(on) { stats.blocks++; stats.tris+=n/3 } }
+      b.z=z; b.away=d
+      if(b.mesh) { b.mesh.visible=on; b.mesh.castShadow=near; const g=b.mesh.geometry, e=g.userData, n=d<560?e.near:d<1000?e.far:d<1650?e.plain:e.large; e.now=n; g.setDrawRange(0,n); if(on) { stats.blocks++; stats.tris+=n/3 } }
       if(b.glass) b.glass.visible=seen
       if(on) drawn.push(b)
     }

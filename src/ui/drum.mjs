@@ -21,7 +21,9 @@ function emblem() {
   return p
 }
 export function createDrum(canvas) {
-  const c=canvas.getContext('2d')
+  // A canvas this small is drawn by the processor, so the first print does not
+  // have to wait for the graphics process to start.
+  const plain={willReadFrequently:true}, c=canvas.getContext('2d',plain)
   const moon=emblem()
   let w=0,h=0,dpr=1,R=100,cx=0,cy=0,my=0,M=24,travel=60,start=0,sweep=0,base
   let shown=0,kick=0,last=null,struck=-9,burst=[],beatAt=0,tierAt=-9,tier=0,turn=0
@@ -42,7 +44,7 @@ export function createDrum(canvas) {
   // Everything that does not move is printed once.
   function print() {
     base=document.createElement('canvas'); base.width=w*dpr; base.height=h*dpr
-    const g=base.getContext('2d'); g.scale(dpr,dpr); g.translate(cx,cy)
+    const g=base.getContext('2d',plain); g.scale(dpr,dpr); g.translate(cx,cy)
     g.fillStyle='rgba(8,11,26,.5)'; g.beginPath(); g.arc(6,8,R+2,0,tau); g.fill()
     g.fillStyle=INK; g.beginPath(); g.arc(0,0,R+2,0,tau); g.fill()
     g.lineWidth=R*.1; g.strokeStyle='#304068'; g.beginPath(); g.arc(0,0,R*.93,start,start+sweep); g.stroke()

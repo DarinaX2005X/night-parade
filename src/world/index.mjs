@@ -24,7 +24,7 @@ const lin=c=>new T.Color(c), tau=Math.PI*2
 // `least` is as soft as it may get. `busy` is the time in ms the graphics chip
 // may spend on one picture, so that there is room for everything else.
 export const qualities={
-  auto:{most:1.5e6,from:1.15e6,least:.62e6,busy:10.5,reach:2200},
+  auto:{most:1.5e6,from:1.1e6,least:.6e6,busy:10.5,reach:2000},
   smooth:{most:.95e6,from:.8e6,least:.5e6,busy:8,reach:1900},
   sharp:{most:2.6e6,from:2.1e6,least:1.1e6,busy:14.5,reach:2500}
 }
