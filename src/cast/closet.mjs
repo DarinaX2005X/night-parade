@@ -54,7 +54,7 @@ const streamer = (c, s, root, path, w, tone, o = {}) => {
 export const closet = {
   // ---- the four sealed editions --------------------------------------------------
   'mara-copper-moon'(c, s) {
-    const sky = dye('#1e2768', {r: .5}), deep = dye('#131a48', {r: .5}), copper = ink.copper, glow = dye('#ffe0a0', {r: .5, g: .5})
+    const sky = dye('#1e2768', {r: .5}), deep = dye('#131a48', {r: .5}), copper = ink.copper, glow = dye('#ffe0a0', {r: .5, g: .36})
     trousers(c, s, {paint: ivory, stripe: [[copper, .8, 0]], r: {seat: 5.6, deep: 4.9, thigh: 3.6, knee: 2.8, cuff: 2.5, end: 12}})
     boots(c, s, {paint: copper, sole: deep, top: 15, shaft: 3.3, band: gold})
     // A hammered breastplate over a midnight jacket.
@@ -171,7 +171,7 @@ export const closet = {
   },
 
   'mara-deep-water'(c, s) {
-    const brass = ink.brass, sea = dye('#0d6f8c', {r: .34}), abyss = dye('#0c3560', {r: .4}), foam = dye('#a8ffe4', {r: .4, g: .5}), jelly = dye('#4fd8cc', {r: .22, g: .28}), pearl = dye('#fff2f0', {r: .12})
+    const brass = ink.brass, sea = dye('#0d6f8c', {r: .34}), abyss = dye('#0c3560', {r: .4}), foam = dye('#a8ffe4', {r: .4, g: .3}), jelly = dye('#4fd8cc', {r: .22, g: .16}), pearl = dye('#fff2f0', {r: .12})
     trousers(c, s, {paint: abyss, r: {seat: 5.2, deep: 4.6, thigh: 3.4, knee: 2.6, cuff: 2.4, end: 11}})
     boots(c, s, {paint: brass, sole: abyss, top: 12.5, shaft: 3.3, size: 1.06, band: foam})
     const t = torso(c, s, bust(s, {hem: s.hip, hemW: 6.2, hemD: 5.2, waistW: 5}), {paint: (a, v) => Math.sin(a * 9 + Math.floor(v * 13) * Math.PI) > .72 ? jelly : sea})

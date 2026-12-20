@@ -279,7 +279,7 @@ function inez(c, id) {
           const a = .16 + u * (tau - .32), r = mix(3.9, w, v ** .55), sc = .7 * Math.sin(a * 9) * v
           return [Math.sin(a) * r * 1.08, s.shoulder + 2 - len * v ** 1.15 + (v > .8 ? sc * .9 : 0) + Math.abs(Math.sin(a)) * v * 3, Math.cos(a) * r * .86 - .4 - v * 1.2 + sc * .25]
         }, .42, {paint: tone, lining: line, edge: foam, bead: .36, flip: true, skin: p => {
-          const v = clamp((s.shoulder + 2 - p[1]) / 25), x = Math.abs(p[0]) / (Math.abs(p[0]) + Math.abs(p[2]) + .01), arm = ease(.1, .5, v) * ease(.4, .8, x) * .55
+          const v = clamp((s.shoulder + 2 - p[1]) / 25), x = Math.abs(p[0]) / (Math.abs(p[0]) + Math.abs(p[2]) + .01), arm = ease(.1, .5, v) * ease(.4, .8, x) * .16
           return [[J.chest, Math.max(.08, 1 - v * .7 - arm)], [J.skirt, v * .7], [p[0] > 0 ? J.armL : J.armR, arm]] }})
       collar(c, s, {paint: sea, lining: foam, edge: foam, h: 6.4, r: 4.4, flare: 3.4, gap: .55, y: 1})
       c.blob(0, s.shoulder + .7, 5, 1.5, 1.5, .8, {paint: ink.gold, skin: J.chest})
@@ -394,7 +394,7 @@ function sol(c, id) {
       const t = torso(c, s, bust(s, belly), {paint: (a, v) => { const q = Math.min(a, tau - a); return q < .42 + .2 * v ? cream : black }})
       for (const [d] of sides) {
         c.cloth(5, 12, (u, v) => t.on(d * (.36 + .1 * v + u * (.2 + .5 * Math.sin(Math.PI * Math.min(1, v * .85 + .1)))), mix(s.waist - 2, s.shoulder + 1.4, v), .4), .4, {paint: satin, flip: d < 0, bead: .24, skin: t.skin})
-        c.cloth(8, 12, (u, v) => { const a = Math.PI - d * mix(.05, .95, u); return [Math.sin(a) * (8.2 + v * 1.2), s.hip + 4 - v * (17 - 4 * u), Math.cos(a) * (7.2 + v * 1.4)] }, .45, {paint: black, lining: ink.coral, edge: black, flip: d > 0, skin: p => { const q = clamp((s.hip + 4 - p[1]) / 12); return [[J.hips, 1 - q], [d > 0 ? J.tailL : J.tailR, q]] }})
+        c.cloth(8, 12, (u, v) => { const a = Math.PI - d * mix(.05, .95, u); return [Math.sin(a) * (8.2 + v * 1.2), s.hip + 4 - v * (17 - 4 * u), Math.cos(a) * (7.2 + v * 1.4)] }, .45, {paint: black, lining: ink.coral, edge: satin, flip: d < 0, skin: p => { const q = clamp((s.hip + 4 - p[1]) / 12); return [[J.hips, 1 - q], [d > 0 ? J.tailL : J.tailR, q]] }})
       }
       s.put('tailL', 3, s.hip + 2, -6.6); s.put('tailR', -3, s.hip + 2, -6.6)
       s.springs.push(spring(s, 'tailL', [3, s.hip - 10, -8], {k: 70, damp: 6, lim: .8}), spring(s, 'tailR', [-3, s.hip - 10, -8], {k: 70, damp: 6, lim: .8}))

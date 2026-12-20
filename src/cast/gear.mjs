@@ -102,7 +102,7 @@ const shells = {
     for (const y of [-3.4, 3.4]) band(c, r + .15, y, .36, ink.gold)
     cords(c, 9, r, h, rope, .34)
     for (let i = 0; i < 9; i++) { const a = (i * 2 + .5) / 18 * tau, y = 1.6; c.at(c.pose(Math.sin(a) * (r + .55), y, Math.cos(a) * (r + .55), 0, a, 0), () => c.blob(0, 0, 0, 1, 1.5, .5, {square: 2.6, nu: 10, nv: 7, paint: hide, skin: B})) }
-    c.at(c.pose(0, 0, r + .5), () => { c.blob(0, 0, 0, 2.9, 2.9, .5, {nu: 20, nv: 8, paint: ink.gold, skin: B}); c.at(c.pose(0, 0, .45), () => star(c, 2.5, {paint: red, skin: B, waist: .44})) })
+    c.at(c.pose(0, 0, r + 1.1), () => { c.blob(0, 0, 0, 3, 3, .6, {nu: 20, nv: 8, paint: ink.gold, skin: B}); c.at(c.pose(0, 0, .45), () => star(c, 2.5, {paint: red, skin: B, waist: .44})) })
     return {r, h}
   },
 
