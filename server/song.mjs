@@ -59,7 +59,7 @@ function bar(source) {
   const notes = []
   let t = 0
   for (const token of String(source).trim().split(/[\s,]+/).slice(0,16)) {
-    const match = /^(r|\d{1,2}):(\d*\.?\d+)$/i.exec(token)
+    const match = /^(r(?=:?\d|:?\.)|\d{1,2}(?=:)):?(\d*\.?\d+)$/i.exec(token)
     if (!match) continue
     const len = Math.min(4,Math.max(.5,half(Number(match[2]))))
     if (t >= 4) break
@@ -177,7 +177,8 @@ export function finishSong(text,request) {
   if (!title || title.length > TITLE) return {why:`The title must be 1 to ${TITLE} characters.`}
   if (lines.some(l => !l || l.length > LINE)) return {why:'Every line must be 1 to 34 characters.'}
   if ([title,...lines].some(odd)) return {why:'Use letters and ordinary punctuation only.'}
-  const reason = [title,...lines].map(l => meant(l,request)).find(Boolean) || meant(lines.join(' / '),request)
+  // Titles Are Written Like This, so capitals in one say nothing about names.
+  const reason = [title.toLowerCase(),...lines].map(l => meant(l,request)).find(Boolean) || meant(lines.join(' / '),request)
   if (reason) return {why:reason}
   const notes = repairMelody(raw.bars,request.mood)
   if (!notes) return {why:'The four bars were not readable as degree:length tokens.'}

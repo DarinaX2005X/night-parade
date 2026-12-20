@@ -16,6 +16,9 @@ test('a good answer becomes a song the engine can play, with the name put back h
   assert.ok(playable(song))
   assert.equal(song.lines[2],'You left it, let it rain, Dana')
   assert.equal(song.for,'Dana')
+  assert.equal(finish({title:'Umbrella Left Behind'}).song.title,'Umbrella Left Behind')
+  assert.ok(finish({title:'I Love You Dana'}).why)
+  assert.deepEqual(finish({bars:['5:1 4:.5 3:1 r1.5',...good.bars.slice(1)]}).song.notes[3].at,4)
   assert.ok(finishSong('```json\n'+JSON.stringify(good)+'\n```',request).song)
 })
 
