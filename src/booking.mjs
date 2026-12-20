@@ -26,7 +26,7 @@ export function booking(mode,{damaged=false,lesson=false,company=null}={}) {
  const {lead,actors} = sim
  const followers = actors.filter(a=>a.kind==='fan')
  const players = actors.filter(a=>a.kind!=='fan')
- const game = {mode,gig,city,company,bridge,lesson,lead,actors,followers,players,t:0,phase:'play',remaining:gig.limit,
+ const game = {strike:0,mode,gig,city,company,bridge,lesson,lead,actors,followers,players,t:0,phase:'play',remaining:gig.limit,
                zone:'lane',route:'',arrived:0,count:0,queued:0,events:[],clock:false}
  const emit = (kind,data) => game.events.push({kind,data,time:game.t})
  const joined = new Set()
@@ -93,6 +93,11 @@ export function booking(mode,{damaged=false,lesson=false,company=null}={}) {
     m[p.kind]=end ? p.arrived : p.joined && d<555
     m.previews[p.kind]=(end||p.joined)?0:Math.max(0,Math.min(1,(610-d)/455))**1.65
   }
+  if(game.exchange){
+    m.exchange=game.exchange
+    m.strike=game.strike
+  }
+  for(const p of players)if(!p.joined&&game.beat<p.silentUntil&&game.exchange?.kind!==p.kind)m.previews[p.kind]=0
   if(guest && (end ? game.answered&&guest.arrived : game.answered||!guest.joined)) m.letter=guest.kind
   return m
  }

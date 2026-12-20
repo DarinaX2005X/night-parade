@@ -56,7 +56,7 @@ function localStore() {
   try {return globalThis.localStorage} catch {return null}
 }
 
-export function createTour({chapter=false,onReplay,company,saveKey='parade.v1',onShow=()=>{},
+export function createTour({chapter=false,streetEncounters=false,onReplay,company,saveKey='parade.v1',onShow=()=>{},
   onTalk=()=>{},onCostume=()=>{},storage=localStore(),root=globalThis.document?.getElementById('walk')}={}) {
   const key=saveKey+(chapter?'.promise.1':'.tour.1')
   let s=restore(storage,key)
@@ -139,13 +139,13 @@ export function createTour({chapter=false,onReplay,company,saveKey='parade.v1',o
       if(!player)continue
       const consent=cast.joined.includes(kind)
       if(consent && player.joined)continue
-      const close=distance(player,g.lead)<100
+      const close=distance(player,g.lead)<(streetEncounters?145:100)
       const name=voices[kind]
-      tour.task=close&&!consent?'Talk to '+name:(consent?'Collect ':'Find ')+name
-      tour.progress=kind==='brass'?'Inez wants the first note':cast.promise?'Inez needs Sol for her solo':'Ask Sol to play'
+      tour.task=close&&!consent?(streetEncounters?'Play with ':'Talk to ')+name:(consent?'Collect ':'Find ')+name
+      tour.progress=close&&streetEncounters&&!consent?'Echo the rhythm or talk':kind==='brass'?'Inez wants the first note':cast.promise?'Inez needs Sol for her solo':'Ask Sol to play'
       navigate(player)
       if(!close)talking=''
-      if(close && !consent && talking!==kind){talking=kind;onTalk(kind)}
+      if(!streetEncounters && close && !consent && talking!==kind){talking=kind;onTalk(kind)}
       return true
     }
     return false

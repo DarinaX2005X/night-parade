@@ -50,11 +50,13 @@ export function applyChoice(company,actor,choice,beat){
  if(!choice.allowed.includes(choice.action)||actor.joined||company.snapshot().outcome)return false
  const {action,context}=choice
  if(action==='refuse'||action==='listen'){
+   if(action==='refuse')company.hesitate(kind,true)
    actor.expression=action
    actor.silentUntil=action==='refuse'?beat+4:0
    return true
  }
  if(!['join','lead','partner'].includes(action))return false
+ company.hesitate(kind,false)
  if(context.previous==='matched'&&company.snapshot().trust[kind]<0)company.act(kind,'story')
  if(!company.canJoin(kind)&&!company.act(kind,'invite').ok)return false
  if(action==='lead')actor.frontUntil=beat+12
@@ -118,12 +120,14 @@ export function instincts(g,remote){
    g.beat=beat
    for(const a of g.players){
      if(a.actingUntil<beat)a.expression=''
-     if(!close(a))pending.delete(a.kind)
      if(a.frontUntil)a.inFront=beat<a.frontUntil && !g.concert
      if(a.inFront)a.expression='lead'
      if(a.joined||!close(a)){
        pending.delete(a.kind)
-       if(!close(a)){a.visit=0;a.greeted=false}
+       if(!close(a)){
+         if(a.greeted)g.company.hesitate(a.kind,false)
+         a.visit=0;a.greeted=false
+       }
        continue
      }
      if(g.exchange?.kind===a.kind)continue

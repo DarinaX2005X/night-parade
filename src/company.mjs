@@ -105,6 +105,7 @@ export function createCompany({chapter=false,saveKey,ask,restore}={}){
   }
   let s=sheet(raw)
   if(raw?.outcome&&Array.isArray(raw.outcome.arrived))s.outcome=ending(s,raw.outcome.opening,raw.outcome.arrived)
+  const wary=new Set()
   let revision=0,dead=false,pane=null,saved=true
   function persist(){
     revision++
@@ -115,7 +116,7 @@ export function createCompany({chapter=false,saveKey,ask,restore}={}){
   function allowed(kind){
     if(dead||!isPlayer(kind)||s.outcome)return []
     const actions=[],member=s.joined.includes(kind),heard=s.heard.includes(kind)
-    if(s.trust[kind]>=0||heard){
+    if(!wary.has(kind)&&(s.trust[kind]>=0||heard)){
       if(kind==='brass'&&!s.promise)actions.push('promise')
       if(!member)actions.push('invite')
       if(member){
@@ -125,7 +126,7 @@ export function createCompany({chapter=false,saveKey,ask,restore}={}){
         if(route&&s.route!==route)actions.push(route)
       }
     }
-    if(!heard)actions.push('story')
+    if(!heard||wary.has(kind))actions.push('story')
     actions.push('pass')
     return actions
   }
@@ -136,7 +137,8 @@ export function createCompany({chapter=false,saveKey,ask,restore}={}){
     let line
     switch(action){
       case 'story':
-        s.heard.push(kind)
+        wary.delete(kind)
+        if(!s.heard.includes(kind))s.heard.push(kind)
         line=s.trust[kind]<0?'Thanks for listening. I’ll give this another try. Let’s agree on the cue.':p.story
         break
       case 'invite':
@@ -207,7 +209,7 @@ export function createCompany({chapter=false,saveKey,ask,restore}={}){
   }
   function reset(){
     if(dead)return
-    pane?.dispose();pane=null
+    pane?.dispose();pane=null;wary.clear()
     s=sheet({trust:s.trust,memory:s.memory})
     persist()
   }
@@ -227,6 +229,12 @@ export function createCompany({chapter=false,saveKey,ask,restore}={}){
   }
   return {
     allowed,act,snapshot,settle,talk,propose,reset,nextShow,
+    hesitate(kind,hold){
+      if(!isPlayer(kind)||s.joined.includes(kind))return
+      if(hold)wary.add(kind)
+      else wary.delete(kind)
+      revision++
+    },
     canJoin:kind=>kind==='fan'||(!dead&&s.joined.includes(kind)),
     get open(){return !!pane},
     destroy(){dead=true;revision++;pane?.dispose();pane=null}

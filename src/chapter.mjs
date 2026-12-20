@@ -40,7 +40,12 @@ export function setupChapter(start){
      if(reply.state==='active'){
        if(credential)localStorage.setItem(keyName,credential)
        status('AI chapter ready · '+reply.turnsLeft+' turns left · $'+(reply.spent/1e6).toFixed(6)+' spent by the game'+(reply.held?' · Cost pending':''))
-       button('Continue with Overpay',()=>{page.close();start(true)})
+       const label=document.createElement('label'),optIn=document.createElement('input')
+       optIn.type='checkbox'
+       label.className='aiPermission'
+       label.append(optIn,document.createTextNode('Allow musicians to decide on approach and after a rhythm reply. Overpay stores limited band facts with the order. Each decision can use one paid turn, up to $'+(reply.ceiling/1e6).toFixed(2)+' each.'))
+       actions.append(label)
+       button('Continue with Overpay',()=>{page.close();start(true,optIn.checked)})
        button('Copy private recovery code',async()=>{
          try{await navigator.clipboard.writeText(token);checkout.textContent='Private access copied. Keep this code safe. Anyone with it can use this chapter.'}
          catch{checkout.textContent='Clipboard unavailable. Continue on this device.'}

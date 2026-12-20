@@ -1,3 +1,4 @@
+import {street} from './street.mjs'
 import {sample} from './turn.mjs'
 import {drawHarbor,drawFront} from './harbor.mjs'
 import {drawPerson} from './cast.mjs'
@@ -67,6 +68,7 @@ export function paintWorld(canvas,g,cam,beat,t,dt,reduced,skin,stick,depth=true,
  const {c,w,h}=fit(canvas)
  const lead=sample(g.lead,depth?f:1),actors=depth?g.actors.map(a=>sample(a,f)):g.actors, final=g.phase==='finale', playing=final&&lead.arrived
  const collapse=g.phase==='breaking'||g.phase==='lost', concert=!!g.concert
+ if(g.street&&g.city&&!concert&&!g.study&&depth)return street(c,w,h,g,lead,actors,t,beat,dt,skin,reduced,stick)
  const view=cam.update({lead,actors,width:w,height:h,dt:dt*(g.fast?2.6:1),phase:g.phase,reduced,tour:g.city},depth)
  if(collapse){
    const u=reduced?1:Math.min(1,g.bridge.age/.65)

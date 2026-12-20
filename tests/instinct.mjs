@@ -80,3 +80,14 @@ test('A bad answer gets the local choice and a second encounter does not spend a
  assert(!company.snapshot().promise)
  engine.destroy()
 })
+
+test('A refusal changes how an invitation works. Listening to the story earns another chance.',()=>{
+ const {g,company,actor}=scenario()
+ g.fast=true
+ const choice=musicianChoice(company,actor.kind,'arrival',g)
+ assert.equal(choice.action,'refuse')
+ applyChoice(company,actor,choice,2)
+ assert(!company.act('brass','invite').ok)
+ assert(company.act('brass','story').ok)
+ assert(company.act('brass','invite').ok)
+})

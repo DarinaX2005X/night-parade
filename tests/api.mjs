@@ -85,3 +85,29 @@ test('If either service is disabled, offer no invoice',async()=>{
  assert.equal((await call('invoice')).status,503)
  api.close()
 })
+
+test('A Terra event has a larger hold. Switching tier later preserves the original reservation.',async()=>{
+ const folder=mkdtempSync(join(tmpdir(),'parade-recover-'))
+ const file=join(folder,'ledger.sqlite')
+ try{
+   const first=fixture({ceiling:90000,async run(input,save,id){
+      assert.equal(input.event,'arrival')
+      assert.equal(input.text,undefined)
+      await save(id)
+      throw Object.assign(Error(),{cost:null,orderId:id})
+   }},file)
+   await first.call('invoice');await first.call('status')
+   const response=await first.call('talk',{...question(),text:undefined,event:'arrival'})
+   assert.equal(response.status,503)
+   assert.equal(first.db.prepare('SELECT held FROM turns').get().held,90000)
+   first.api.close()
+   const next=fixture({async reconcile(id,nonce,hold){
+     assert.equal(hold,90000)
+     return {orderId:id,cost:24012}
+   }},file)
+   const result=await next.call('status')
+   assert.equal(result.data.spent,24012)
+   assert.equal(result.data.held,0)
+   next.api.close()
+ }finally{rmSync(folder,{recursive:true,force:true})}
+})

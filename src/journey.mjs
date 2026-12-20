@@ -1,3 +1,5 @@
+import {streetBand} from './rhythm.mjs'
+import {stageControls} from './viewControls.mjs'
 import {createTour} from './tour.mjs'
 import {createLesson} from './lesson.mjs'
 import {createCompany} from './company.mjs'
@@ -13,6 +15,8 @@ export function companyFor(mode,live){
 export function journey(g,controls,{startSet,skin,saveLesson,onReplay}){
  let shift=false,rush=false,target=null,wasOpen=false,map=false
  const {company}=g
+ const view=stageControls(g)
+ const band=company?streetBand(g,g.live&&g.agency?ask:null):null
  const touch=matchMedia('(pointer:coarse)').matches
  const sprint=$('rush'),talk=$('talk')
  const stop=()=>{controls.clear();shift=rush=false}
@@ -20,6 +24,7 @@ export function journey(g,controls,{startSet,skin,saveLesson,onReplay}){
  function speak(kind){
    if(!company||blocked()||g.concert||g.tour?.showing)return
    stop()
+   band?.cancel()
    company.talk(kind,g,stop)
  }
  function press(e){
@@ -53,7 +58,7 @@ export function journey(g,controls,{startSet,skin,saveLesson,onReplay}){
    saveLesson();g.lesson=false;g.guide.destroy();g.guide=null;stop()
  })
  if(company){
-   g.tour=createTour({onReplay,chapter:g.mode==='chapter',company,saveKey:'bellwater.'+g.mode+(g.live?'.personal':'.local'),onShow:startSet,onTalk:speak,onCostume:skin})
+   g.tour=createTour({onReplay,streetEncounters:true,chapter:g.mode==='chapter',company,saveKey:'bellwater.'+g.mode+(g.live?'.personal':'.local'),onShow:startSet,onTalk:speak,onCostume:skin})
  }
  function update(dt,beat){
    g.guide?.update(g,dt,beat)
@@ -62,13 +67,16 @@ export function journey(g,controls,{startSet,skin,saveLesson,onReplay}){
    const d=a=>Math.hypot(a.x-g.lead.x,a.y-g.lead.y)
    target=company&&!g.concert?g.players.filter(p=>d(p)<145).sort((a,b)=>Number(a.joined)-Number(b.joined)||d(a)-d(b))[0]:null
    if(target)talk.textContent='Talk to '+names[target.kind]+(touch?'':' · E')
-   talk.hidden=!target
+   talk.hidden=!target||!!g.exchange
+   band?.update(target,dt,beat)
+   view.update()
    sprint.setAttribute('aria-pressed',g.fast?'true':'false')
    $('travel').hidden=!g.city||!!g.concert
  }
- return {update,blocked,stop,fast:()=>g.city&&(shift||rush),destroy(){
+ return {steer:view.steer,update,blocked,stop,fast:()=>g.city&&(shift||rush),destroy(){
    stop()
    $('travel').hidden=true
+   band?.destroy();view.destroy()
    g.guide?.destroy()
    g.tour?.destroy()
    company?.destroy()

@@ -89,11 +89,11 @@ function home(){
  $('record').textContent=list.join('   ·   ')
  $('record').hidden=!list.length
 }
-function begin(mode,{lesson=false,live=false}={}){
+function begin(mode,{lesson=false,live=false,agency=false}={}){
  show('walk')
  const company=companyFor(mode,live)
  g=booking(mode,{company,lesson,damaged:mode==='full'})
- g.live=live;cam=lenses();input=createInput(canvas)
+ g.live=live;g.agency=agency;g.audioBeat=()=>music&&!blind?music.beat():g.beat;cam=lenses();input=createInput(canvas)
  trip=journey(g,input,{startSet,onReplay:()=>queueMicrotask(repeat),skin:s=>g.costume=s,saveLesson:()=>save('lesson',true)})
  trip.update(0,0)
  msg='';until=-1;endBeat=0
@@ -115,8 +115,8 @@ function startSet(show){
  foley?.cue('finale',endBeat)
 }
 function startFirst(){begin('full',{lesson:!load('lesson',false)})}
-function repeat(){begin(g.mode,{lesson:!!g.lesson,live:g.live})}
-setupChapter(live=>begin('chapter',{live}))
+function repeat(){begin(g.mode,{lesson:!!g.lesson,live:g.live,agency:g.agency})}
+setupChapter((live,agency=false)=>begin('chapter',{live,agency}))
 $('tour').onclick=()=>begin('tour')
 function openPanel(title,settings,buttons,detail=''){
  $('headline').textContent=title
@@ -365,7 +365,7 @@ $('hold').onclick=toggleFreeze
 $('original').onclick=()=>selectView(false)
 $('depth').onclick=()=>selectView(true)
 function scene(dt,beat,reduced){
- const {ix,iy,stick}=input.read()
+ const {ix,iy,stick}=trip.steer(input.read(),dt,$('calm').checked)
  if(trip.blocked()){input.clear();return}
  g.fast=trip.fast()&&!!(ix||iy)
  if(!g.concert){
@@ -439,6 +439,7 @@ else if(location.search==='') {
 if(location.search==='?band')show('room')
 if(location.search==='?map')show('chart')
 if(location.search==='?story')$('story').click()
+if(location.search==='?tour')$('tour').focus()
 if(location.search==='?letters')openLetters()
 requestAnimationFrame(frame)
 

@@ -133,6 +133,26 @@ export function createCrowd({roam=false,fragile=false,city=false,canJoin=()=>tru
     tip=tip.next={x:lead.x,y:lead.y,s:tip.s+dist(tip,lead),dx:lead.dx,dy:lead.dy}
   }
 
+  // The players make room on the street for a call. Work in world space,
+  // independent of camera rotation. Original corner positions remain fixed.
+  const waiting=city?actors.slice(0,members.length).map(actor=>({actor,u:0,v:0,offset:0})):[]
+  function makeRoom(dt){
+    for(const p of waiting){
+      const a=p.actor
+      if(a.joined)continue
+      const mark=members[a.id-1]
+      const d=dist(mark,lead)
+      if(!p.offset&&d<208){
+        const sign=lead.x>mark.x?-1:1
+        p.offset=sign*(a.kind==='bass'?74:51)
+      }
+      if(d>290)p.offset=0
+      const dx=mark.x+p.offset-a.x
+      steer(p,Math.min(78,Math.max(-78,5*dx)),0,dt*530)
+      walk(p,slide(a,p.u*dt,0),dt)
+      if(!a.speed){a.dx=0;a.dy=1}
+    }
+  }
   function recruit() {
     for(const a of actors) {
       const fan=a.kind==='fan'
@@ -234,6 +254,10 @@ export function createCrowd({roam=false,fragile=false,city=false,canJoin=()=>tru
       return p.spot
     }
     const dest=trail(p,end)
+    if(!p.fan && p.actor.inFront && dist(lead,p.actor)<170){
+      const u={x:lead.x+lead.dx*72+lead.dy*p.side*.61,y:lead.y+lead.dy*72-lead.dx*p.side*.61}
+      if(visible(lead,u)&&visible(p.actor,u))return u
+    }
     if(clearCopper && dest.x<0 && dest.y<830 && p.actor.y>=830) return {x:dest.x,y:830}
     if(p.fan && p.actor.y>=gateY && dest.y<gateY && Math.abs(dest.x)<600) {
       const g=dest.x<0?gates[0]:gates[1]
@@ -304,6 +328,7 @@ export function createCrowd({roam=false,fragile=false,city=false,canJoin=()=>tru
     time+=dt
     drive(dt,ix,iy)
     rescue()
+    if(city)makeRoom(dt)
     recruit()
     const end=tip.s+dist(lead,tip)
     for(let i=1;i<moving.length;i++) follow(moving[i],dt,end)
