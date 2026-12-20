@@ -14,12 +14,13 @@
 <link rel="stylesheet" href="src/ui/sheets.css">
 <link rel="stylesheet" href="src/ui/serenade.css">
 <link rel="stylesheet" href="src/ui/title.css">
+<style>#blink{position:fixed;inset:0;background:#0a0f20;opacity:0;pointer-events:none}#blink.on{animation:blink 1.1s}@keyframes blink{0%{opacity:1}35%{opacity:1}100%{opacity:0}}</style>
 </head>
 <body>
 <canvas id="street" aria-label="The street in Bellwater"></canvas>
 <main id="paper"></main>
 <noscript><p class="plain">Night Parade is a game and needs JavaScript. Turn it on and open the page again.</p></noscript>
 <p class="plain late" role="alert">Part of the street did not arrive. Check your connection and load the page again.</p>
-<script type="module" src="src/ui/boot.mjs"></script>
+<script type="module" src="src/run/start.mjs"></script>
 </body>
 </html>
