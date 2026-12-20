@@ -266,10 +266,14 @@ window.addEventListener('keydown',e=>{
  if(current==='home'&&e.key==='Enter'&&e.target===document.body)startFirst()
 })
 function interrupt(){
- if(current==='walk')pause()
+ if(current==='walk'){
+   if(trip?.blocked()){trip.stop();context?.suspend()}
+   else pause()
+ }
  if(current==='room'){stop();room.sync()}
  if($('mail').open){stop();refreshLetter()}
 }
+window.addEventListener('focus',()=>{if(current==='walk'&&!paused&&music)context?.resume().catch(()=>{blind=true})})
 window.addEventListener('blur',interrupt)
 window.addEventListener('pagehide',interrupt)
 document.addEventListener('freeze',interrupt)
@@ -302,7 +306,7 @@ function hud(){
    $('clock').style.color=g.remaining<=6?'#ff8970':''
  }
  const atFork=g.lead.y<=1130 && g.lead.y>=825
- const steer=atFork?(g.mode==='brass'&&!got?'Go left for Inez':'Left for speed, right for a crowd'):g.zone==='stage'?'Wait for the crowd or go on stage':''
+ const steer=atFork?(g.mode==='brass'&&!got?'Go left for Inez':g.bridge?'Heavy crowd? Take the wide quay':'Left for speed, right for a crowd'):g.zone==='stage'?'Wait for the crowd or go on stage':''
  if(g.bridge?.state==='strain'){
    set('progress','Bridge strain · '+Math.round(g.bridge.load*100)+'%')
    set('prompt',g.bridge.load>.38?'Turn back! The boards are cracking':'Weak timber · Watch the load')

@@ -6,7 +6,7 @@
 #walk:has(#travel:not([hidden])) #startHelp{bottom:105px}
 #liveMap{width:min(99vw,1450px);padding:0;border:0;overflow:hidden;max-height:94dvh}
 #chartSurface{height:min(78dvh,950px);overflow:auto}
-#chartSurface>div{position:relative;width:max(96%,940px);margin:auto}
+#chartSurface>div{position:relative;width:max(96%,900px);margin:auto}
 #chartSurface img{width:100%;display:block}
 #position{position:absolute;background:var(--coral);border:3px solid var(--paper);border-radius:50%;box-shadow:0 0 0 4px #101629;width:18px;height:18px;transform:translate(-50%,-50%)}
 #closeMap{padding:12px}
@@ -41,3 +41,8 @@
 @media(max-height:540px) and (orientation:landscape){.launch{gap:7px}#go{font-size:17px;padding:10px 13px}#tour,#explore{font-size:15px}}
 @media(max-width:360px){.launch{gap:9px}#go{font-size:17px}#tour,#explore{font-size:15px}#travel button{padding:7px 11px}#travel #where{right:103px}}
 
+@media(max-width:640px){
+ #liveMap{width:98vw}
+ #chartSurface>div{width:clamp(730px,220vw,1050px)}
+ #chartSurface{height:min(76dvh,158vw)}
+}

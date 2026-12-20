@@ -13,6 +13,7 @@ export function companyFor(mode,live){
 export function journey(g,controls,{startSet,skin,saveLesson,onReplay}){
  let shift=false,rush=false,target=null,wasOpen=false,map=false
  const {company}=g
+ const touch=matchMedia('(pointer:coarse)').matches
  const sprint=$('rush'),talk=$('talk')
  const stop=()=>{controls.clear();shift=rush=false}
  const blocked=()=>!!(map||company?.open||g.tour?.blocked)
@@ -36,7 +37,7 @@ export function journey(g,controls,{startSet,skin,saveLesson,onReplay}){
    dot.style.top=pos.y/12+'%'
    $('liveMap').showModal()
    const box=$('chartSurface')
-   box.scrollLeft=dot.offsetLeft-box.clientWidth/2
+   box.scrollLeft=dot.offsetLeft-box.clientWidth/2+(Math.abs(g.lead.x)<700?12:0)
    box.scrollTop=dot.offsetTop-box.clientHeight/2
  }
  $('closeMap').onclick=()=>$('liveMap').close()
@@ -60,7 +61,7 @@ export function journey(g,controls,{startSet,skin,saveLesson,onReplay}){
    if(wasOpen!==blocked()){stop();wasOpen=blocked()}
    const d=a=>Math.hypot(a.x-g.lead.x,a.y-g.lead.y)
    target=company&&!g.concert?g.players.filter(p=>d(p)<145).sort((a,b)=>Number(a.joined)-Number(b.joined)||d(a)-d(b))[0]:null
-   if(target)talk.textContent='Talk to '+names[target.kind]+' · E'
+   if(target)talk.textContent='Talk to '+names[target.kind]+(touch?'':' · E')
    talk.hidden=!target
    sprint.setAttribute('aria-pressed',g.fast?'true':'false')
    $('travel').hidden=!g.city||!!g.concert

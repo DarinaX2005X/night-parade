@@ -1,6 +1,6 @@
 import {createVolume} from './volume.mjs'
 
-// Human-authored story facts are the source of truth for dialogue, music and replay.
+// Scripted story facts are the source of truth for dialogue, music and replay.
 // The only persistent payload is a small, validated score sheet. Never store messages.
 const cast = {
   brass:{

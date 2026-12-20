@@ -122,7 +122,10 @@ export function createTour({chapter=false,onReplay,company,saveKey='parade.v1',o
     tour.target=p
     if(!p) {tour.waypoint=lastTarget=null;tour.guide=[];return}
     if(!lastTarget || distance(lastTarget,p)>10 || elapsed>=guideAt) {
-      const path=walkRoute(lead,p)
+      const preferred=p===moon && lead.y>=830 && Math.abs(lead.x)<960 && lead.y<=1850 ? snapshot().route : null
+      const via=preferred?{x:preferred==='copper'?-235:440,y:680}:null
+      // A promise changes the suggested path. Either crossing remains steerable.
+      const path=via ? [...walkRoute(lead,via),...walkRoute(via,p).slice(1)] : walkRoute(lead,p)
       tour.guide=path
       tour.waypoint=path[1]||p
       guideAt=elapsed+.16
@@ -193,6 +196,9 @@ export function createTour({chapter=false,onReplay,company,saveKey='parade.v1',o
     tour.progress=here?listeners+' here · '+band.length+' players':
       chapter?(snapshot().promise?'Inez expects to open':'Decide who opens') :
       until>elapsed?notice:shifts[tour.shift]+' · '+g.count+' following'
+    if(!here&&d.id==='moon'&&g.lead.y>=830&&snapshot().route){
+      tour.progress=snapshot().route==='quay'?'Sol asked for Lantern Quay':'Kai asked for Copper Bridge'
+    }
     navigate(d)
     if(!here)auto=true
     if(here && ready && still(g.lead) && auto && ui) {auto=false;bill()}

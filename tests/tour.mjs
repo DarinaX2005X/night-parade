@@ -219,3 +219,17 @@ test('The chapter guide reaches both musicians before the show with live consent
   assert.ok(tour.completed,tour.task)
   assert.ok(tour.lastShow.kept && tour.lastShow.duet)
 })
+
+test('An agreed crossing steers the guide without removing the alternative',()=>{
+  const company=createCompany()
+  const tour=createTour({company,storage:cache()})
+  const {g}=group()
+  g.lead={x:0,y:985,speed:0}
+  for(const [voice,side,x] of [['bass','copper',-235],['keys','quay',440]]){
+    assert(company.act(voice,'invite').ok)
+    assert(company.act(voice,side).ok)
+    tour.update(g,.2)
+    assert(tour.guide.some(point=>point.y===680&&point.x===x))
+    assert(inside(-235,680)&&inside(440,680))
+  }
+})
