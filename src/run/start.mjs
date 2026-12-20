@@ -14,6 +14,9 @@ import {createDeliveries} from './deliveries.mjs'
 const STEP=1/120, RATE=112/60
 const doc=document.documentElement, root=document.getElementById('paper')
 let canvas=document.getElementById('street')
+// Let the still picture of the street reach the screen before the work begins.
+await Promise.race([document.getElementById('still')?.decode().catch(()=>{}),new Promise(r=>setTimeout(r,1200))])
+await new Promise(r=>document.hidden?r():requestAnimationFrame(()=>setTimeout(r)))
 
 const told=new Set()
 function run(name,f) { try { return f() } catch(e) { if(!told.has(name)) { told.add(name); console.error(name+' failed',e) } } }

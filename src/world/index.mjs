@@ -43,6 +43,7 @@ export function createWorld(canvas,{houses=allHouses,lamps=allLamps,quality=save
   const renderer=new T.WebGLRenderer({canvas,antialias:false,alpha:false,stencil:false,powerPreference:'high-performance'})
   renderer.shadowMap.enabled=true; renderer.shadowMap.type=T.PCFSoftShadowMap; renderer.info.autoReset=false
   renderer.setPixelRatio(1); renderer.shadowMap.autoUpdate=false
+  renderer.debug.checkShaderErrors=location.search.includes('shaders') // reading the logs stops the page for a third of a second
   const scene=new T.Scene(), lens=createLens(), camera=lens.camera, post=createPost(renderer)
   const city=createCity(), skyline=createSkyline(), field=new LightField()
   S.uSigns.value=paintSigns()
