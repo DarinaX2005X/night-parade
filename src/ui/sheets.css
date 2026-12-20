@@ -84,8 +84,8 @@
 .plates::after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,#0000 24.6%,#0a0f2055 24.9%,#fff3d622 25.1%,#0000 25.6% 49.6%,#0a0f2055 49.9%,#fff3d622 50.1%,#0000 50.6% 74.6%,#0a0f2055 74.9%,#fff3d622 75.1%,#0000 75.6%),linear-gradient(#0000 49.6%,#0a0f2055 49.9%,#fff3d622 50.1%,#0000 50.7%)}
 .blueplate{filter:grayscale(1) contrast(.72) brightness(.66) sepia(1) hue-rotate(188deg) saturate(2.1)}
 #np .town-name{position:absolute;left:var(--x);top:var(--y);translate:-50% 0;min-height:48px;text-align:center;padding:0 8px;transition:transform .14s var(--slip)}
-.town-name b{display:block;font:400 clamp(17px,2.7cqw,30px)/1 var(--shout);color:var(--butter);paint-order:stroke;-webkit-text-stroke:7px #0d1c33;white-space:nowrap}
-.town-name span{font:700 clamp(13px,1.6cqw,16px)/1.1 var(--say);color:var(--gold);paint-order:stroke;-webkit-text-stroke:5px #0d1c33;white-space:nowrap}
+.town-name b{display:block;font:400 clamp(17px,2.7cqw,30px)/1 var(--shout);color:var(--butter);paint-order:stroke;-webkit-text-stroke:5px #0d1c33;white-space:nowrap}
+.town-name span{font:700 clamp(13px,1.6cqw,16px)/1.1 var(--say);color:var(--gold);paint-order:stroke;-webkit-text-stroke:4px #0d1c33;white-space:nowrap}
 .town-name.dark b,.town-name.dark span{color:#a9bbe6}
 @media(hover:hover){#np .town-name:hover{transform:scale(1.07)}} #np .town-name[aria-pressed=true]{transform:scale(1.14)} #np .town-name[aria-pressed=true] b{color:#fff;-webkit-text-stroke-color:var(--brick)}
 .here,.goal{position:absolute;left:var(--x);top:var(--y);translate:-50% -58%;pointer-events:none} #np .here .icon{width:clamp(34px,4.4cqw,52px);height:auto;filter:drop-shadow(2px 3px 0 #0a0f20)}
@@ -147,6 +147,7 @@
 #np .entry{display:flex;align-items:center;gap:16px;width:100%;min-height:55px;font:400 31px/1 var(--hand);transition:transform .14s var(--slip)} #np .entry .icon{width:34px;height:34px} .entry span{position:relative} .entry span::after{content:'';position:absolute;left:-4px;right:-6px;bottom:-5px;height:5px;background:var(--coral);clip-path:polygon(0 40%,50% 0,100% 30%,98% 80%,40% 60%,1% 100%);transform:scaleX(0);transform-origin:0 0;transition:transform .2s var(--slip)} .entry:focus-visible span::after{transform:none} @media(hover:hover){#np .entry:hover{transform:translateX(8px)} .entry:hover span::after{transform:none}}
 #np .settings .sheetbody>h1{font-size:60px;--plate:#06252d;margin-bottom:22px} .two{display:grid;grid-template-columns:1fr 1fr;gap:34px;align-items:start}
 #np .knobs{padding:26px 30px 30px;display:grid;gap:6px} #np .knobs h2{font-size:34px;margin-bottom:6px}
+.keylist>div{display:flex;justify-content:space-between;align-items:center;gap:14px;min-height:37px;font-size:17px} .keylist dd{display:flex;gap:4px;font-size:16px;color:var(--dusk);text-align:right} #np .keylist kbd{background:var(--ink);color:var(--butter)}
 .setting{display:grid;grid-template-columns:1fr auto;align-items:center;gap:0 14px;min-height:58px;font-weight:700;font-size:18px} .setting output{font-variant-numeric:tabular-nums;font-weight:400} .slidebox{grid-column:1/-1}
 /* A slider is a paper tab on a ruled ink line. */
 .slide{-webkit-appearance:none;appearance:none;display:block;width:100%;height:44px;background:none;margin:0;cursor:pointer;touch-action:none}

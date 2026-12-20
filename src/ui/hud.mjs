@@ -39,7 +39,7 @@ export function skyline(seed=3,{w=190,height=54,count=8}={}) {
 export function createHud({act,open,project,yaw}) {
   const canvas=h('canvas',{'aria-hidden':'true'})
   const press=verb=>({onpointerdown:e=>{ if(e.button>0) return; e.preventDefault(); act(verb,e) },onclick:e=>{ if(e.detail===0) act(verb,e) }})
-  const drumButton=h('button.drum',{'aria-label':'Hit the drum',...press('hit')},canvas)
+  const drumButton=h('button.drum',{'aria-label':'Hit the drum','data-drum':'',...press('drum')},canvas)
   const drum=createDrum(canvas)
   const powers=players.map(([kind,label],i)=>({kind,
     b:h('button.power.cut.on-paper',{'aria-label':label,title:label,data:{kind},...press(kind)},icon(kind,'bare'),h('span.fill',icon(kind)),h('kbd',String(i+1)))}))
@@ -159,17 +159,19 @@ export function createHud({act,open,project,yaw}) {
     put(pointer,'transform',`translate(${(innerWidth/2+Math.cos(target)*rx).toFixed(0)}px,${(innerHeight*.47+Math.sin(target)*ry).toFixed(0)}px) rotate(${(target*180/Math.PI).toFixed(0)}deg)`)
   }
   const replay=(kind,name)=>{ const p=powers.find(x=>x.kind===kind)?.b; if(!p) return; p.classList.remove('fired','no'); void p.offsetWidth; p.classList.add(name) }
-  let coachNow=''
+  let coachNow='', held=0
   return {
     el,update,resize,notice,rankUp,hit:(q,t)=>drum.hit(q,t),drumButton,ticket,
     // Keys in square brackets are printed as keycaps.
     coach(text='') {
-      if(text===coachNow) return
+      if(text===coachNow||performance.now()<held) return
       coachNow=text; coach.hidden=!text
       if(!text) return
       fill(coachText,text.split(/(\[[^\]]+\])/).map(x=>x[0]==='['?h('kbd',x.slice(1,-1)):x))
       coach.classList.remove('in'); void coach.offsetWidth; coach.classList.add('in')
     },
+    // Says which of the three camera heights is on, then gets out of the way.
+    view(name) { coachNow='view'; coach.hidden=false; fill(coachText,{close:'Close behind Mara',street:'Street view',high:'From the rooftops'}[name]??'Another view'); coach.classList.remove('in'); void coach.offsetWidth; coach.classList.add('in'); held=performance.now()+1300 },
     flash:kind=>replay(kind,'fired'), refuse:kind=>replay(kind,'no'),
     caught() { beam.hidden=false; beam.classList.remove('on'); void beam.offsetWidth; beam.classList.add('on'); setTimeout(()=>{ beam.hidden=true },1600) }
   }

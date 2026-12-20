@@ -91,6 +91,7 @@
 
 .caught{position:absolute;inset:0;background:radial-gradient(circle at 50% 56%,#ffe9b1aa 0 17%,#ffd87344 17.5% 24%,#101629cc 25%);opacity:0}
 .caught.on{animation:caught 1.5s} @keyframes caught{6%{opacity:1}22%{opacity:.7}30%{opacity:1}100%{opacity:0}}
+.stick.hurry .knob{background-color:var(--gold)}
 .stick{position:absolute;left:0;top:0;z-index:2;pointer-events:none}
 .stick i{position:absolute;left:-58px;top:-58px;width:116px;height:116px;clip-path:polygon(50% 0,60% 12%,86% 14%,88% 40%,100% 50%,88% 60%,86% 86%,60% 88%,50% 100%,40% 88%,14% 86%,12% 60%,0 50%,12% 40%,14% 14%,40% 12%);background:#101629;opacity:.45}
 .knob{position:absolute;left:-27px;top:-27px;width:54px;height:54px;background:var(--butter) var(--paper);background-blend-mode:multiply;clip-path:polygon(14% 8%,84% 2%,100% 80%,82% 98%,10% 94%,0 24%)}

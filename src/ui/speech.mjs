@@ -68,7 +68,8 @@ export function createSpeech({project,choose,say,leave}) {
       form=h('form.ownwords.cut.c.on-paper',{style:{'--i':list.length},onsubmit:e=>{ e.preventDefault(); const v=input.value.trim(); if(!v||sent) { input.focus(); return } speak(v,input) }},input,h('button.round.gold',{type:'submit','aria-label':'Say it'},icon('horn')))
       input.addEventListener('keydown',e=>{ if(e.key==='Escape') { e.stopPropagation(); input.blur() } })
     }
-    fill(replies,list,form,h('button.word.bye',{onclick:()=>leave()},'Walk on'))
+    const out=options.some(o=>o.id==='bye'||o.id==='later'||options.length===1)
+    fill(replies,list,form,!out&&h('button.word.bye',{onclick:()=>leave()},'Walk on'))
     replies.hidden=false
   }
   function speak(text,input) {

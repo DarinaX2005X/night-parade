@@ -10,7 +10,7 @@ export function createSettings() {
   const raw=read(PREFS,{}), calm=matchMedia('(prefers-reduced-motion:reduce)')
   const v={
     music:limit(raw.music,0,100,85), street:limit(raw.street,0,100,80), nudge:limit(raw.nudge,-200,200,0),
-    still:typeof raw.still==='boolean'?raw.still:null, buzz:raw.buzz!==false, large:raw.large===true, lefty:raw.lefty===true,
+    still:typeof raw.still==='boolean'?raw.still:null, buzz:raw.buzz!==false, large:raw.large===true,
     taught:{walk:raw.taught?.walk===true,drum:raw.taught?.drum===true}, read:Array.isArray(raw.read)?raw.read.slice(0,400):[]
   }
   const watchers=new Set()
@@ -25,7 +25,7 @@ export function createSettings() {
     seen:id=>v.read.includes(id), see(id) { if(!v.read.includes(id)) { v.read.push(id); write(PREFS,v) } },
     watch(f) { watchers.add(f); f(self); return ()=>watchers.delete(f) }
   }
-  for(const name of ['music','street','nudge','buzz','large','lefty']) Object.defineProperty(self,name,{get:()=>v[name]})
+  for(const name of ['music','street','nudge','buzz','large']) Object.defineProperty(self,name,{get:()=>v[name]})
   return self
 }
 

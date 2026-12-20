@@ -2,6 +2,7 @@
 import {h,fill,put} from './dom.mjs'
 import {icon} from './icons.mjs'
 import {frame} from './sheet.mjs'
+import {labels} from '../input/index.mjs'
 
 export function pause(ctx) {
   const go=(name,props)=>()=>ctx.open(name,props)
@@ -26,7 +27,7 @@ function toggle(label,value,change,detail) {
 }
 
 export function settings(ctx) {
-  const s=ctx.settings, v=ctx.frame
+  const s=ctx.settings, hand=ctx.hand
   const timing=slider('Drum timing',{min:-200,max:200,step:5,value:s.nudge,say:n=>n===0?'As it is':n>0?`${n} ms later`:`${-n} ms earlier`,change:n=>s.set('nudge',n)})
   // Eight taps along with the music tell us how late this pair of headphones is.
   let taps=[]
@@ -43,7 +44,9 @@ export function settings(ctx) {
     if(steady) { timing.set(Math.max(-200,Math.min(200,ms))); tapNote.textContent='Done. The drum now listens when you do.' }
     else tapNote.textContent='Those were all over the place. Try eight steady taps once more.'
   }
-  const q=ctx.world?.quality
+  // The keys as they are printed on this keyboard, or the thumbs on glass.
+  const touch=matchMedia('(pointer:coarse)').matches, guide=h('dl.keylist')
+  labels().then(list=>fill(guide,list.filter(b=>touch?b.touch:b.keys.length||b.mouse).map(b=>h('div',h('dt',b.label),h('dd',touch?b.touch:b.keys.length?b.keys.map(k=>h('kbd',k)):b.mouse)))))
   return frame(ctx,{name:'settings',label:'Settings'},
     h('h1.plate','Settings'),
     h('div.two',
@@ -51,13 +54,19 @@ export function settings(ctx) {
         slider('Music',{value:s.music,say:n=>n?n+'%':'Off',change:n=>s.set('music',n)}).row,
         slider('Street',{value:s.street,say:n=>n?n+'%':'Off',change:n=>s.set('street',n)}).row,
         timing.row,tapNote,pad),
-      h('div.knobs.cut.c.on-paper',h('h2','Comfort'),
+      h('div.knobs.cut.c.on-paper',h('h2','Camera and hands'),
+        slider('Camera distance',{value:Math.round(hand.values.distance*100),say:n=>n<30?'Close':n<65?'Street':'High',change:n=>hand.set('distance',n/100)}).row,
+        slider('Turning speed',{min:40,max:200,step:10,value:Math.round(hand.values.turn*100),say:n=>n===100?'Normal':n<100?'Slower':'Faster',change:n=>hand.set('turn',n/100)}).row,
+        toggle('Camera follows Mara',hand.values.follow,n=>hand.set('follow',n),'It swings round behind her as she walks'),
+        toggle('Look up by dragging down',hand.values.invert,n=>hand.set('invert',n)),
+        !touch&&toggle('Walk with the mouse',hand.values.split,n=>hand.set('split',n),'Drag on the left half to walk, on the right half to look'),
+        touch&&toggle('Drum under the left thumb',hand.values.lefty,n=>hand.set('lefty',n))),
+      h('div.knobs.cut.b.on-paper',h('h2','Comfort'),
         toggle('Less movement',s.still,n=>s.set('still',n),'The camera and the paper stay calm'),
         toggle('Larger words',s.large,n=>s.set('large',n)),
-        toggle('Drum under the left thumb',s.lefty,n=>s.set('lefty',n),'For touch screens'),
-        'vibrate' in navigator&&toggle('Tick on a perfect hit',s.buzz,n=>s.set('buzz',n),'On phones that can vibrate'),
-        ctx.world?.setQuality&&toggle('Lighter picture',ctx.world.quality==='low',n=>ctx.world.setQuality(n?'low':'high'),'For older laptops and phones'),
-        h('div.foot',h('button.word',{onclick:()=>{ s.again(); ctx.toStreet() }},'Show me how to play again'),h('button.word',{onclick:()=>ctx.open('orders')},'My orders and key'),h('button.word',{onclick:()=>ctx.open('service')},'Service status')))))
+        touch&&'vibrate' in navigator&&toggle('Tick on a perfect hit',s.buzz,n=>s.set('buzz',n)),
+        h('div.foot',h('button.word',{onclick:()=>{ s.again(); ctx.toStreet() }},'Show me how to play again'),h('button.word',{onclick:()=>ctx.open('orders')},'My orders and key'),h('button.word',{onclick:()=>ctx.open('service')},'Service status'))),
+      h('div.knobs.cut.c.on-paper',h('h2',touch?'What your thumbs do':'What the keys do'),guide)))
 }
 
 const troubles={

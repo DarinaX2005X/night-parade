@@ -2,13 +2,16 @@
 // update() once a frame. It never draws the world and never keeps score.
 //
 //   const ui=mount(root,{game,world,cast,sound,server})
-//   ui.input    {x,y,hurry} in screen space, y = -1 is away from the camera
-//   ui.paused   true while a sheet of paper covers the street
-//   ui.update(state,events,{dt,beat,t,reduced})
+// Each frame:
+//   const hand=ui.read(dt,{heading:world.heading,beat})   the player's hand
+//   if(!ui.paused) game.step(dt,{...hand.move,beat})      a sheet of paper stops the street
+//   world.setView(hand.view)
+//   ui.update(game.state,events,{dt,beat,t})              events are game.drain()
+// Drum hits, powers, calls and typed words go to the game from here.
 import {h,put} from './dom.mjs'
 import {createHud} from './hud.mjs'
 import {createSpeech} from './speech.mjs'
-import {createInput} from './input.mjs'
+import {createInput} from '../input/index.mjs'
 import {createSettings} from './keep.mjs'
 import {createServer} from './server.mjs'
 import {tell} from './news.mjs'
@@ -29,53 +32,46 @@ export function mount(root,{game=null,world=null,cast=null,sound=null,server=cre
   let current=null, under=[], returnTo=null
 
   const project=(x,y,z)=>world?.project?.(x,y,z)??null
-  const street=()=>!current&&!state?.talk
-  // The sound module knows which beat was in the player's ears at that moment.
-  const beatNow=e=>(e?.timeStamp&&sound?.beatAt?.(e.timeStamp)||sound?.beat?.()||frame.beat)-settings.nudge/1000*112/60
+  // Where the beat was in the player's ears when the hand came down.
+  const nudged=(beat,e)=>(beat??(e?.timeStamp&&sound?.beatAt?.(e.timeStamp))??sound?.beat?.()??frame.beat)-settings.nudge/1000*112/60
 
-  function act(verb,e) {
-    if(current) return
-    if(verb==='hit') {
-      if(state?.talk||!game) return
-      const r=game.hit(beatNow(e))
-      if(r) hud.hit(r.quality,r.tier)
-      sound?.hit?.({...r,stamp:e?.timeStamp})
+  // Every verb, whether it came from a key, a thumb, a gamepad or a button.
+  function press(p,e) {
+    const {type,beat=null}=p
+    if(current) return true
+    if(state?.talk) {
+      const n={bass:1,brass:2,keys:3}[p.kind]
+      if(n) speech.key(n); else if(type==='pause') leave(); else if(type==='call') game?.call()
+      return true
+    }
+    if(type==='drum') {
+      if(!game) return true
+      const r=game.hit(nudged(beat,e))
+      if(r) { hud.hit(r.quality,r.tier); sound?.hit?.({...r,stamp:e?.timeStamp}) }
       if(navigator.vibrate&&settings.buzz&&r?.quality==='perfect') navigator.vibrate(9)
       tally.hits++
-    } else if(verb==='call') game?.call()
-    else {
-      const r=game?.power(verb,beatNow(e))
-      r?.ok===false?hud.refuse(verb):hud.flash(verb)
-    }
+    } else if(type==='call') game?.call()
+    else if(type==='power') { const r=game?.power(p.kind,nudged(beat,e)); r?.ok===false?hud.refuse(p.kind):hud.flash(p.kind) }
+    else if(type==='view') hud.view(p.name)
+    else if(sheets[type]) open(type)
+    return true
   }
   const play=h('div.play')
-  const hud=createHud({act,open:name=>open(name),project,yaw:()=>world?.yaw??0})
+  const hud=createHud({act:(id,e)=>input.press(id,e),open:name=>open(name),project,yaw:()=>world?.heading??world?.yaw??0})
   const speech=createSpeech({project,choose:id=>game?.choose(id),say:text=>game?.say(text),leave:()=>leave()})
   const desk=h('div.desk')
   const alarm=h('p.sr',{role:'alert'})
   const el=h('div',{id:'np'},play,hud.el,speech.el,desk,alarm)
   root.append(el)
-  const tally={hits:0,walked:0,coach:0}
+  const tally={hits:0,walked:0}
 
   function leave() {
     const bye=state?.talk?.options?.find(o=>o.id==='bye'||o.id==='later')
     if(game?.close) game.close(); else if(bye) game?.choose(bye.id)
   }
-  const input=createInput(play,{
-    live:()=>!current,
-    verb(name,e) {
-      if(state?.talk) {
-        const n=e?.code?.startsWith('Digit')||e?.code?.startsWith('Numpad')?Number(e.code.at(-1)):0
-        if(n) speech.key(n)
-        else if(name==='pause') leave()
-        else if(name==='call') game?.call()
-        return
-      }
-      if(['hit','call','bass','brass','keys'].includes(name)) act(name,e)
-      else if(name==='left'||name==='right') world?.orbit?.(name==='left'?-Math.PI/8:Math.PI/8)
-      else open(name)
-    }
-  })
+  const input=createInput(play,{live:()=>!current,onPress:press})
+  const knob=h('div.knob'), stick=h('div.stick',{hidden:true,'aria-hidden':'true'},h('i'),knob)
+  play.append(stick)
   // While someone is talking, any number answers and Enter picks up the pen.
   function keys(e) {
     if(e.ctrlKey||e.metaKey||e.altKey) return
@@ -148,19 +144,20 @@ export function mount(root,{game=null,world=null,cast=null,sound=null,server=cre
     if(back?.isConnected&&el.contains(back)) back.focus({preventScroll:true}); else document.activeElement?.blur?.()
   }
   function covered(on) {
-    hud.el.inert=on; play.inert=on; speech.el.inert=on; speech.el.hidden=on
+    hud.el.inert=on; play.inert=on; speech.el.inert=on; speech.el.hidden=on; if(on) input.clear()
     el.classList.toggle('covered',on)
     document.documentElement.classList.toggle('np-covered',on)
     ui.onpause?.(on)
   }
   const ctx={
-    game,world,cast,sound,server,settings,open,close,toStreet,project,
+    game,server,settings,
+    get ready() { return ui.ready }, get world() { return world }, get cast() { return cast }, get sound() { return sound },hand:input.settings,open,close,toStreet,project,
     get state() { return state }, get frame() { return frame },
     notice:hud.notice, alert(text) { alarm.textContent=''; requestAnimationFrame(()=>{ alarm.textContent=text }) }
   }
 
   function still() { el.classList.toggle('still',settings.still) }
-  settings.watch(()=>{ still(); sound?.volumes?.({music:settings.music/100,street:settings.street/100}); el.classList.toggle('large',settings.large); el.classList.toggle('lefty',settings.lefty) })
+  settings.watch(()=>{ still(); sound?.volumes?.({music:settings.music/100,street:settings.street/100}); el.classList.toggle('large',settings.large) })
   addEventListener('resize',hud.resize)
 
   // A few words for someone who has never held the sticks. Each goes away for
@@ -170,7 +167,7 @@ export function mount(root,{game=null,world=null,cast=null,sound=null,server=cre
     if(s.hint!==undefined) { hud.coach(s.hint?(s.hint.text??s.hint):''); return }
     const touch=matchMedia('(pointer:coarse)').matches
     if(!settings.taught.walk) {
-      if(input.moved) tally.walked+=frame.dt
+      if(input.moving) tally.walked+=frame.dt
       if(tally.walked>1.2) settings.learn('walk')
       hud.coach(touch?'Slide your left thumb to walk':'Walk with the arrow keys, or drag the street')
     } else if(!settings.taught.drum) {
@@ -180,11 +177,26 @@ export function mount(root,{game=null,world=null,cast=null,sound=null,server=cre
   }
 
   const ui={
-    el,ctx,open,close,toStreet,settings,onpause:null,
-    get input() { return input.read() },
+    el,ctx,hand:input,open,close,toStreet,settings,onpause:null,ready:null,
+    read(dt,now) {
+      const out=input.read(dt,now), at=out.stick
+      put(stick,'hidden',!at)
+      if(at) { put(stick,'transform',`translate(${at.x.toFixed(0)}px,${at.y.toFixed(0)}px)`); put(knob,'transform',`translate(${at.dx.toFixed(0)}px,${at.dy.toFixed(0)}px)`); put(stick,'.hurry',!!at.hurry) }
+      put(el,'.lefty',!!input.settings.values.lefty)
+      return out
+    },
     get paused() { return !!current },
+    // A view may bring a night of its own to show behind the paper.
+    get show() { return current?.view.show??null },
     get screen() { return current?.name??'street' },
     notice:hud.notice,
+    // The paper is ready before the street is. The street joins when it is built.
+    attach(parts) {
+      ({world=world,cast=cast,sound=sound}=parts)
+      if(current) world?.shot?.(current.view.shot??shots[current.name]??null)
+      current?.view.attach?.()
+      settings.set('music',settings.music)
+    },
     update(next,events=[],at={}) {
       state=next; frame={...frame,...at}; frame.reduced=settings.still
       if(!current) { hud.update(next,frame); speech.update(next,frame); coach(next) }
