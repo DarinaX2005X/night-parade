@@ -190,11 +190,19 @@ test('Q and F turn an eighth, C steps through three views, V looks ahead', () =>
   const {page, run} = hand()
   page.down('KeyF'); run(4); page.up('KeyF')
   let r = run(40); assert.ok(Math.abs(r.view.yaw - Math.PI / 4) < .01); assert.equal(r.view.hands, true)
-  r = run(140); assert.equal(r.view.hands, false, 'the camera may follow again')
+  r = run(300); assert.equal(r.view.hands, true, 'the view stays where it was put')
   const names = []
   for (let i = 0; i < 3; i++) { page.down('KeyC'); page.up('KeyC'); r = run(60); names.push(r.view.name) }
   assert.deepEqual(names, ['high', 'close', 'street'])
   page.down('KeyV'); r = run(); assert.equal(r.view.recenter, true); assert.equal(run().view.recenter, false)
+})
+
+test('a turned view survives a walk into it and returns after a corner', () => {
+  const {page, run, now} = hand()
+  page.down('KeyF'); run(2); page.up('KeyF'); now.heading = .6
+  page.down('KeyW'); assert.equal(run(400).view.follow, false)
+  page.up('KeyW'); page.down('KeyA'); run(10); assert.equal(run().view.follow, false)
+  const r = run(60); assert.equal(r.view.follow, true); assert.equal(r.view.hands, false)
 })
 
 test('the player’s camera comes back on the next visit', () => {

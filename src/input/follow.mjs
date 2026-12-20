@@ -95,7 +95,8 @@ export function follow(p, now, dt, walls = null) {
   const z = clamp(v.zoom)
   let far = z < .4 ? 235 + 97 * z / .4 : 332 + 330 * ((z - .4) / .6) ** 1.2
   far *= 1 + .42 * n + .06 * toward
-  far += 130 * clamp(1.15 / (now.aspect || 1.6) - .35)
+  const tall = clamp(1.15 / (now.aspect || 1.6) - .9) // a phone held upright
+  far += 190 * tall
   const side = 30 * (1 - ramp(.35, .8, tilt)) * (now.aspect < 1 ? .4 : 1)
 
   if (walls) {
@@ -124,7 +125,7 @@ export function follow(p, now, dt, walls = null) {
   const ahead = 60 + 90 * low
   p.lx = p.fx + s * ahead + p.leadX * low - c * side * .6
   p.ly = p.fy + c * ahead + p.leadY * low + s * side * .6
-  p.lz = 70 - 34 * (1 - low)
+  p.lz = 70 - 34 * (1 - low) - 42 * tall * low
   p.fov = 36 + 4 * n
   return p
 }

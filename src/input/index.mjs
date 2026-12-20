@@ -1,7 +1,7 @@
 // Keys, mouse, touch and gamepad, read once per frame as one hand:
 //   move   a direction on the map, ready for game.step
 //   view   what the player wants from the camera, ready for world.setView
-//   presses  the verbs since the last read, each with the beat it really fell on
+//   presses  the verbs since the last read, each with the beat and time it really fell on
 //   stick  where to draw the touch stick, or null
 // Nothing here draws, and a frame without a press allocates nothing.
 import {createWalk, placeOf, actionOf, bindings, labels} from './keys.mjs'
@@ -36,9 +36,9 @@ export function createInput(element, {settings = createSettings(), live = () => 
     else if (id === 'recenter') look.recenter()
     // Judge the moment the hand came down, not the frame that noticed it.
     const when = beat === null ? null : beat + Math.max(-60, Math.min(60, at - readAt)) * BEATS
-    const p = POWERS[id] ? {type: 'power', kind: id, beat: when} : {type: id, beat: when}
+    const p = POWERS[id] ? {type: 'power', kind: id, beat: when, at} : {type: id, beat: when, at}
     if (id === 'view') p.name = look.view.name
-    if (!onPress?.(p)) waiting.push(p)
+    if (!onPress?.(p, {timeStamp: at})) waiting.push(p)
   }
   const pad = createPad((id, at) => { if (live()) press(id, at) })
 
@@ -193,7 +193,8 @@ export function createInput(element, {settings = createSettings(), live = () => 
     const p = padSeen ? pad.read(pads()) : pad.state
     if (p.active) result.device = 'pad'
     if (open && p.zoom) look.zoom(p.zoom * dt * .8)
-    look.read(dt, open ? p.lookX : 0, open ? p.lookY : 0)
+    for (let i = 0; i < hands.length; i++) if (hands[i].job === 'look' && hands[i].far) look.hold()
+    look.read(dt, open ? p.lookX : 0, open ? p.lookY : 0, walking ? Math.abs(turn(travel - heading)) : 0)
     if (look.turned) { walk.turned(look.turned); stick.frame.turned(look.turned); padFrame.turned(look.turned) }
 
     let from = walk.read(dt), hurry = shift
