@@ -10,7 +10,7 @@ const boxes=houses.map(h=>{ const s=Math.abs(Math.sin(h.side))>.5, x=h.x-Math.si
 
 export function createLens() {
   const camera=new T.PerspectiveCamera(36,1.6,9,9000)
-  let yaw=0, manual=0, back=false, view={yaw:0,pitch:0,zoom:.3}, zoom=.3, pitch=0, auto=true, reach=0, lift=0, lean=.165, aspect=1.6, shot=null, from=null, since=9, span=1.4, crowd=0, near=boxes, scan=0
+  let yaw=0, manual=0, back=false, view={yaw:0,pitch:0,zoom:.3}, zoom=.3, pitch=0, auto=true, reach=0, lift=0, cut=0, lean=.165, aspect=1.6, shot=null, from=null, since=9, span=1.4, crowd=0, near=boxes, scan=0
   const now={p:new T.Vector3(0,110,2000),l:new T.Vector3(0,70,1600),fov:36}, focus=new T.Vector3(), speed=new T.Vector3(), seen=new T.Vector3(1e9,0,0)
   const goal={p:new T.Vector3(),l:new T.Vector3(),fov:36}
   const inside=(x,y,z)=>near.some(b=>z<b[4]&&x>b[0]&&x<b[2]&&y>b[1]&&y<b[3])
@@ -23,15 +23,17 @@ export function createLens() {
     const want=(316+351*far_)*(1+.22*n)*(1+.26*tall), up=Math.max(.06,Math.min(1.15,.20+.40*far_+.17*n+pitch))
     const fx=Math.sin(yaw),fy=-Math.cos(yaw), off=.165*(1-.6*tall)*(1-.2*far_)
     const place=(d,e,q)=>[focus.x-(fx*Math.cos(q)+fy*Math.sin(q))*d*Math.cos(e),48+Math.sin(e)*d,focus.z-(fy*Math.cos(q)-fx*Math.sin(q))*d*Math.cos(e)]
-    // A wall in the way: try the other shoulder, then look over it, then close in.
+    // A wall in the way: try the other shoulder, then a small climb. When she
+    // stands with her back to a house neither helps, and the house is cut away.
     let best=0,angle=up,turned=off
-    search: for(const e of [0,.16,.34,.55]) for(const q of lean<0?[-off,0,off]:[off,0,-off]) {
+    search: for(const e of [0,.12,.24]) for(const q of lean<0?[-off,0,off]:[off,0,-off]) {
       let d=80; for(;d<want;d+=22) { const [x,h,y]=place(d,up+e,q); if(inside(x,y,h)) break }
       const free=Math.min(want,d-22); if(free>best+40) { best=free; angle=up+e; turned=q }
       if(free>=want*.94) break search
     }
-    best=Math.max(150,best)
-    reach=reach?reach+(best-reach)*(1-Math.exp(-dt*(best<reach?7:1.6))):best
+    const walled=best<want*.9; if(walled) { angle=up+.10; turned=lean<0?-off:off }
+    cut+=((walled?1:0)-cut)*(1-Math.exp(-dt*(walled?9:4))); best=want
+    reach=reach?reach+(best-reach)*(1-Math.exp(-dt*3)):best
     lift+=((angle-up)-lift)*(1-Math.exp(-dt*(angle-up>lift?4:1.2)))
     lean+=(turned-lean)*(1-Math.exp(-dt*2.2))
     const e=Math.min(1.2,up+lift), [x,h,y]=place(reach,e,lean), aim=e-(.142-.04*far_), a=yaw
@@ -70,6 +72,7 @@ export function createLens() {
   }
   return {
     camera,focus,
+    get cut() { return cut },
     get yaw() { return yaw }, set yaw(v) { yaw=v },
     orbit(dx) { yaw=turn(yaw+dx); manual=2.4 },
     // The player's view. yaw and pitch arrive as running totals, so what counts
@@ -84,7 +87,7 @@ export function createLens() {
     resize(a) { aspect=a; camera.aspect=a },
     shot(name,time=1.5) { const next=name&&shots[name]?name:null; if(next===shot) return; from={p:now.p.clone(),l:now.l.clone(),fov:now.fov}; since=0; span=time; shot=next; this.t0=null },
     get name() { return shot??'follow' },
-    cut() { since=99 },
+    jump() { since=99 },
     update(state,dt,t,reduced) {
       const L=state.lead
       if(Math.hypot(L.x-seen.x,L.y-seen.z)>500) { near=boxes.filter(b=>L.x>b[0]-1100&&L.x<b[2]+1100&&L.y>b[1]-1100&&L.y<b[3]+1100); seen.set(L.x,0,L.y); if(Math.hypot(L.x-focus.x,L.y-focus.z)>700) { focus.set(L.x,0,L.y); since=99; if(L.dx||L.dy) yaw=Math.atan2(L.dx,-L.dy) } }

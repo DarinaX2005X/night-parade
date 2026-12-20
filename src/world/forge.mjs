@@ -129,18 +129,20 @@ export class Forge {
   // Foliage: pointed, folded leaves around a dark heart, cut like paper. The
   // shape is the leaves, so no two plants share an outline.
   leaves(x,y,z,s,r,colours,n=30,sy=1) {
-    const w=this.weight, c0=rgb(colours[0]); n=Math.round(n*1.5)
+    const w=this.weight, c0=rgb(colours[0]); n=Math.round(n*1.1)
     this.c=c0.map(v=>v*.34); this.ball(x,y,z,s*.68,8,sy)
     for(let i=0;i<n;i++) { // shingled from the top down, every tip lifting a little
       const u=1-1.86*(i+.5)/n, a=i*2.39996+r()*.8, q=Math.sqrt(Math.max(0,1-u*u)), d=[q*Math.cos(a),u,q*Math.sin(a)], tw=(r()-.5)*1.5
       const t=[-Math.sin(a),0,Math.cos(a)], down=[u*Math.cos(a),-q,u*Math.sin(a)]
       const go=[0,1,2].map(k=>(down[k]*Math.cos(tw)+t[k]*Math.sin(tw))*(i%3?1:-.7)+d[k]*(.42+r()*.35)), m=Math.hypot(...go), g=go.map(v=>v/m)
-      const sd=[g[1]*d[2]-g[2]*d[1],g[2]*d[0]-g[0]*d[2],g[0]*d[1]-g[1]*d[0]], sm=Math.hypot(...sd)||1, l=s*(.60+r()*.34), b=s*(.21+r()*.09)
+      const sd=[g[1]*d[2]-g[2]*d[1],g[2]*d[0]-g[0]*d[2],g[0]*d[1]-g[1]*d[0]], sm=Math.hypot(...sd)||1, l=s*(.60+r()*.34), b=s*(.23+r()*.08)
       const root=d.map(v=>v*s*.64), P=(f,o,h,nn)=>this.v(x+root[0]+g[0]*l*f+sd[0]/sm*o+d[0]*h,y+(root[1]+g[1]*l*f+sd[1]/sm*o+d[1]*h)*sy,z+root[2]+g[2]*l*f+sd[2]/sm*o+d[2]*h,...nn,w)
       const k=rgb(colours[Math.floor(r()*colours.length)]), e=.62+.55*Math.max(0,u)+r()*.34; this.c=k.map(v=>Math.min(1,v*e))
-      const n1=d.map((v,j)=>v-sd[j]/sm*.5), n2=d.map((v,j)=>v+sd[j]/sm*.5), h=b*.5
-      const A=P(0,0,h,n1),B=P(.45,-b,0,n1),C=P(1,0,h*.4,n1),D=P(0,0,h,n2),E=P(.45,b,0,n2),F=P(1,0,h*.4,n2)
-      this.tri(A,B,C).tri(D,F,E).tri(C,B,A).tri(E,F,D)
+      const side=o=>d.map((v,j)=>v+o*sd[j]/sm*.5), h=b*.55, shape=[[.22,.72],[.55,1],[.84,.74],[.98,.28]]
+      for(const o of [-1,1]) { // two rounded halves folded along the vein
+        const nn=side(o), v=[P(0,0,h*.6,nn),...shape.map(([f,w])=>P(f,o*b*w,0,nn)),P(1,0,h*.2,nn),P(.5,0,h,nn)], m=v[6]
+        for(let k=0;k<5;k++) { o<0?this.tri(m,v[k],v[k+1]):this.tri(m,v[k+1],v[k]) ; if(s>10) o<0?this.tri(m,v[k+1],v[k]):this.tri(m,v[k],v[k+1]) }
+      }
     }
     return this
   }

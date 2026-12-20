@@ -116,7 +116,7 @@ gl_Position=projectionMatrix*mvPosition;
  */
 export function bendMaterial(material,options={}) {
   if(material.userData.np) return material
-  const {rim=1,sleep=0,glow=1,haze=true,clear=rim===1,head='',vhead='',vertex='',albedo='',emit='',after='',extra={}}=options
+  const {rim=1,sleep=0,glow=rim===1?.62:1,haze=true,clear=rim===1,head='',vhead='',vertex='',albedo='',emit='',after='',extra={}}=options
   const before=material.onBeforeCompile, key=material.customProgramCacheKey?.bind(material)
   material.userData.np=true
   material.onBeforeCompile=function(shader,renderer) {
@@ -136,6 +136,7 @@ export function bendMaterial(material,options={}) {
       vec3 npN=normalize((vec4(normal,0.)*viewMatrix).xyz);
       vec4 npF=npField(vNp.xz+npN.xz*38.);
       float npLift=exp(-max(vNp.y-105.,0.)/105.)*(npN.y<0.?mix(1.,.12,min(1.,-npN.y*1.3)):1.);
+      ${rim<1?'npF.rgb*=mix(1.,clamp(.16+.62*max(npF.r,npF.g),0.,1.),length(npN.xz)); // walls keep a cool side away from the lamp':''}
       vec3 npWarm=npF.rgb*npLift*${glow.toFixed(3)}+npRings(vNp)*(.55+.45*npN.y);
       reflectedLight.indirectDiffuse+=npWarm*diffuseColor.rgb;
     `)

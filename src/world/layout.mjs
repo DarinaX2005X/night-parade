@@ -141,6 +141,7 @@ for(const e of order) {
   for(let i=0;i<n;i++) {
     const s=e.from+e.length*Math.min(.97,(i+(n===1?.5:(e.nx+e.ny>0?.72:.28)))/n)
     const [x,y]=at(e,s,9)
+    if(landmarkPlots.some(p=>Math.abs(x-p.x)<190&&y>p.y-60&&y<p.y+1000)) continue // keep every stage in plain sight
     if(roads.some(r=>x>r[0]-6&&x<r[2]+6&&y>r[1]-6&&y<r[3]+6) || lampNear(x,y,isCore(e)?170:215)) continue
     lamps.push({id:lamps.length,x:Math.round(x),y:Math.round(y),district:districtAt(x,y).id,side:facing(e),water:!!waterAt(...at(e,s,46))})
   }
@@ -182,6 +183,7 @@ for(const h of houses) {
 // Lines of flags, lanterns and washing from one facade to the one opposite.
 const strung={moon:['bunting','lanterns','laundry'],glass:['lanterns','vines','bunting'],rail:['cables','bunting','lanterns'],
   ferry:['bunting','laundry','signals'],salt:['laundry','bunting','laundry'],rain:['cloths','lanterns','cloths'],rope:['ropes','laundry','bunting']}
+const inSight=(x,y,w=230)=>landmarkPlots.some(p=>Math.abs(x-p.x)<w && y>p.y-40 && y<p.y+1250)
 export const spans=[]
 for(const h of houses) {
   const nx=Math.sin(h.side), ny=Math.cos(h.side)
@@ -192,9 +194,11 @@ for(const h of houses) {
     const along=Math.abs((o.x-h.x)*ny)+Math.abs((o.y-h.y)*nx), across=(o.x-h.x)*nx+(o.y-h.y)*ny
     if(across>120&&across<420&&along<70&&(!best||along<best.along)) best={o,along}
   }
-  if(!best || spans.some(s=>Math.hypot(s.x-h.x,s.y-h.y)<250)) continue
+  // Nothing hangs across the view of a stage, or over the mouth of a junction.
+  const mx=(h.x+(best?.o.x??h.x))/2, my=(h.y+(best?.o.y??h.y))/2
+  if(!best || spans.some(s=>Math.hypot(s.x-h.x,s.y-h.y)<250) || inSight(mx,my)) continue
   const rnd=random(h.seed^0x1234), top=Math.min(h.h,best.o.h)-24-rnd()*50
-  spans.push({x:h.x,y:h.y,u:best.o.x,v:best.o.y,z:Math.max(165,Math.min(300,top)),house:h.id,other:best.o.id,
+  spans.push({x:h.x,y:h.y,u:best.o.x,v:best.o.y,z:Math.max(262,Math.min(345,top+40)),house:h.id,other:best.o.id,
     district:h.district,type:strung[h.district][Math.floor(rnd()*3)],seed:h.seed})
 }
 

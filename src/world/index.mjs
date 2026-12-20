@@ -14,6 +14,8 @@ import {createSkyline} from './skyline.mjs'
 import {createLens} from './lens.mjs'
 import {paintSigns} from './signs.mjs'
 import {createMotes,MOTE} from './motes.mjs'
+import {movers} from './landmarks.mjs'
+import {Forge} from './forge.mjs'
 import {inside} from '../map.mjs'
 
 const lin=c=>new T.Color(c), tau=Math.PI*2
@@ -45,6 +47,8 @@ export function createWorld(canvas,{houses=allHouses,lamps=allLamps,quality='aut
   const water=new T.Mesh(patch(7200,90),waterMaterial()); water.position.y=-30; water.frustumCulled=false; water.renderOrder=2
   const sky=new T.Mesh(new T.SphereGeometry(1,24,16),skyMaterial()); sky.frustumCulled=false; sky.renderOrder=9
   const motes=createMotes(); scene.add(ground,water,sky,skyline,city.root,motes.mesh)
+  const turning=movers.map(m=>{ const i=districts.findIndex(d=>d.id===m.id), f=new Forge(); m.build(f,VENUE0+i); const o=new T.Mesh(f.geometry(),city.materials.solid); o.customDepthMaterial=city.materials.depth
+    o.position.set(landmarkPlots[i].x+m.x,m.y,landmarkPlots[i].y+m.z); o.castShadow=o.receiveShadow=true; o.frustumCulled=false; scene.add(o); return {o,m,i} })
   // where feet meet the stone, whatever the lamps are doing
   const feet=new T.InstancedMesh(new T.CircleGeometry(1,20).rotateX(-Math.PI/2),new T.ShaderMaterial({transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,uniforms:U,
     vertexShader:'varying vec2 p; '+bendVertex+'void main(){ p=position.xz; vec4 w=instanceMatrix*vec4(position,1.); gl_Position=projectionMatrix*viewMatrix*vec4(npBend(w.xyz),1.); }',
@@ -96,7 +100,7 @@ export function createWorld(canvas,{houses=allHouses,lamps=allLamps,quality='aut
       const k=r.t/r.T; r.r=r.R*(1-Math.pow(1-k,2.1)); const f=Math.min(1,k*9)*Math.pow(1-k,.8)
       v.set(r.x,r.y,r.r,r.w*(.7+.6*k)); c.set(r.c.r*f,r.c.g*f,r.c.b*f,r.mark)
     })
-    const a=state.awake,l=state.lit, ease=1-Math.exp(-dt*6)
+    const a=state.awake,l=state.lit, ease=1-Math.exp(-dt*4)
     for(let i=0;i<wake.length;i++) {
       const g=a?.[i]??0
       if(first) { wake[i]=g; woken[i]=g>.45?60:-1 }
@@ -120,7 +124,7 @@ export function createWorld(canvas,{houses=allHouses,lamps=allLamps,quality='aut
     field.begin(cx,cy)
     for(const h of near) {
       const w=wake[h.id]; if(w<.02&&flash[h.id]<.02) continue
-      const t=woken[h.id], on=t<0?w*.2:w*Math.min(1,t*1.6)*(1+.6*Math.exp(-t*3)), nx=Math.sin(h.side),ny=Math.cos(h.side), c=lampLight[h.district], k=on*pulse
+      const t=woken[h.id], on=t<0?w*.2:w*Math.min(1,Math.max(0,t-.12)*1.7)*(1+.6*Math.exp(-t*2.4)), nx=Math.sin(h.side),ny=Math.cos(h.side), c=lampLight[h.district], k=on*pulse
       field.add(LIGHT.awake,h.x+nx*46,h.y+ny*46,h.w*.5+150,h.w*.5+150,0,0,0,0,w)
       field.add(LIGHT.pool,h.x+nx*30,h.y+ny*30,h.w*.5+18,70,h.side,c.r*.85*k,c.g*.42*k,c.b*.16*k,0)
       const big=h.kind==='home'||h.kind==='tall'?.95:1.35
@@ -176,7 +180,7 @@ export function createWorld(canvas,{houses=allHouses,lamps=allLamps,quality='aut
       advance(state,dt)
       lens.update(state,dt,t,reduced)
       const L=lens.focus, fx=Math.sin(lens.yaw), fy=-Math.cos(lens.yaw)
-      U.uFocus.value.copy(L); U.uEye.value.copy(camera.position); S.uCut.value.set(L.x,56,L.z,1)
+      U.uFocus.value.copy(L); U.uEye.value.copy(camera.position); S.uCut.value.set(L.x,56,L.z,lens.name==='follow'?1+lens.cut:1)
       // the sky of the district, crossed slowly
       const id=districtAt(L.x,L.z).id, k=warmed?1-Math.exp(-dt*.8):1; sky6.forEach((u,i)=>u.value.lerp(skies[id][i],k))
       // the moon keeps ahead of the walk, a little to the left, at its own pace
@@ -192,7 +196,7 @@ export function createWorld(canvas,{houses=allHouses,lamps=allLamps,quality='aut
       skyline.userData.city.value=state.awakeShare??0
       renderer.info.reset()
       lights(state,beat)
-      motes.flush()
+      motes.flush(); for(const {o,m,i} of turning) { o.visible=Math.hypot(o.position.x-L.x,o.position.z-L.z)<2300; if(!reduced) m.turn(o,dt,venue[i]) }
       let nf=0; const foot=(o,r)=>{ if(nf<140&&o) { F.makeScale(r,1,r*.86); F.setPosition(o.x+4,.6,o.y+3); feet.setMatrixAt(nf++,F) } }
       foot(state.lead,19); for(const k of ['band','clerks','crowd']) for(const o of state[k]??[]) foot(o,16); if(state.registrar) foot(state.registrar,18)
       for(const s of state.scenes??[]) for(const o of s.cast??[]) foot(o,16)

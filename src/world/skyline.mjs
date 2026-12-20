@@ -9,7 +9,7 @@ import {random} from './layout.mjs'
 
 export function createSkyline() {
   const f=new Forge(), r=random(77), pi=Math.PI, win=[]
-  for(const [R,n,lo,hi,layer] of [[5200,76,160,520,1],[3700,58,40,330,0]]) for(let i=0;i<n;i++) {
+  for(const [R,n,lo,hi,layer] of [[5200,76,90,400,1],[3700,58,-40,190,0]]) for(let i=0;i<n;i++) {
     const a=(i+r()*.6)/n*pi*2, w=R*2*pi/n*(.7+r()*.6), h=lo+Math.pow(r(),1.7)*(hi-lo), kind=r()
     f.save().turn(a).move(0,-820,-R); f.weight=layer; f.ink('#ffffff',0)
     f.brick(0,0,0,w,820+h,40)
@@ -25,7 +25,7 @@ export function createSkyline() {
   const g=f.geometry(), vs=`attribute vec4 tint; varying vec3 vP; varying float vL,vH; uniform vec3 uFocus; void main(){ vec3 p=position; vL=tint.a; vH=p.y; vec3 w=p+vec3(cameraPosition.x,0.,cameraPosition.z); vP=w; gl_Position=projectionMatrix*viewMatrix*vec4(w,1.); gl_Position.z=gl_Position.w*(.9999-.00002*(1.-vL)); }`
   const u={...uniforms,...shared,uCity:{value:0}}
   const m=new T.ShaderMaterial({uniforms:u,vertexShader:vs,fragmentShader:`varying vec3 vP; varying float vL,vH; ${fieldFragment} uniform vec3 uSky0,uSky1,uSky2;
-    void main(){ vec3 h=npHazeColor(vP-uEye); vec3 c=mix(mix(uSky1,uSky0,.35),h,vL>.5?.62:.40); c=mix(h,c,smoothstep(-420.,160.,vH)*.95+.0); gl_FragColor=vec4(c,1.); }`})
+    void main(){ vec3 h=npHazeColor(vP-uEye); vec3 c=mix(mix(uSky1,uSky0,.35),h,vL>.5?.72:.50); c=mix(h,c,smoothstep(-420.,160.,vH)*.95+.0); gl_FragColor=vec4(c,1.); }`})
   const city=new T.Mesh(g,m); city.frustumCulled=false; city.renderOrder=8
   const wg=new T.BufferGeometry(), P=[],S=[],I=[]
   win.forEach(([a,b,c,d,s,l],i)=>{ P.push(...a,...b,...c,...d); for(let k=0;k<4;k++) S.push(s,l); I.push(i*4,i*4+1,i*4+2,i*4,i*4+2,i*4+3) })

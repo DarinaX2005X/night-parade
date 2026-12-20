@@ -42,7 +42,7 @@ void npMove(inout vec3 p, inout vec3 n){
   vTint=tint; vAux=vec3(aux.x,aux.y*4.,0.);
   if(kind<.5) return;
   vec4 s=npState(fx.x);
-  float open=npSwing((s.g-ph*.34)*1.25)*smoothstep(0.,.4,s.r);
+  float open=npSwing((s.g-ph*.85+.05)*1.25)*smoothstep(0.,.4,s.r);
   if(kind<2.5){
     float sg=kind<1.5?-1.:1.;
     float a=sg*(open*2.72+(uPulse*.05*s.r+s.b*.22)*(1.-uQuiet));
@@ -92,6 +92,8 @@ void npCutaway(vec3 p){
   vec3 q=p-e; float t=dot(q,a), side=length(q-a*t);
   float k=smoothstep(70.,150.,length(q));
   if(t>0.&&t<L-52.) k=min(k,smoothstep(34.,78.,side));
+  // With a wall at her back the fourth wall goes, as in a theatre.
+  if(uCut.w>1.&&p.y>7.) k=min(k,mix(1.,smoothstep(-9.,0.,t-(L-46.)),uCut.w-1.));
   if(k<npDither(gl_FragCoord.xy)) discard;
 }
 `
@@ -152,7 +154,7 @@ export function glassMaterial() {
   return bendMaterial(m,{name:'glass',extra,
     vhead:`attribute vec4 pane,who; varying vec4 vPane,vWho; varying vec3 vNorm; varying vec3 vOn; ${stateGlsl}`,
     vertex:`vPane=pane; vWho=who; vNorm=normal; { vec4 s=npState(who.x); float ph=fract(who.z);
-      float t=s.g-ph*.34; float on=smoothstep(0.,.10,t)*(1.+1.1*exp(-max(t-.05,0.)*4.5))*smoothstep(0.,.4,s.r);
+      float t=s.g-ph*.85; float on=smoothstep(0.,.10,t)*(1.+1.1*exp(-max(t-.05,0.)*4.5))*smoothstep(0.,.4,s.r);
       vOn=vec3(on*(1.+uPulse*.07*(1.-uQuiet)),s.b,smoothstep(0.,1.1,t)); }`,
     head:`varying vec4 vPane,vWho; varying vec3 vNorm; varying vec3 vOn; uniform sampler2D uSigns; uniform vec3 uSky1,uSky2,uMoonDisc; ${cut}
       float h1(float n){ return fract(sin(n*91.7)*4375.5); }
