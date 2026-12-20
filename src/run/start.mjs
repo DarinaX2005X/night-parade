@@ -107,7 +107,7 @@ const dark=document.createElement('div'); dark.id='blink'; dark.setAttribute('ar
 function blink() { dark.classList.remove('on'); void dark.offsetWidth; dark.classList.add('on') }
 
 // ---- The frame
-let last=performance.now(), t=0, rest=0, night=game, window_=null, seenBeat=0
+let last=performance.now(), t=0, rest=0, night=game, window_=null, seenBeat=0, sunk=false
 function frame(now) {
   requestAnimationFrame(frame)
   const dt=Math.min(.1,Math.max(0,(now-last)/1000)); last=now; t+=dt
@@ -135,15 +135,18 @@ function frame(now) {
   if(show||ui.paused) seenBeat=b
 
   const events=night.drain(), s=view.look(night.state,at,show?.window?{window:show.window}:null)
+  const deep=sunk; sunk=(night.state.lead.z??0)<-20
   for(const e of events) {
     if(e.type==='talk') talk(e,game)
-    if(e.type==='tram') { blink(); view.clear() }
+    if(e.type==='tram'||e.type==='bridge'&&e.state==='down'&&deep) { blink(); view.clear() }
   }
   if(sound) run('Sound',()=>{ for(const e of events) sound.event(e); sound.update(s,{yaw:world?.heading??0}) })
   if(world) run('Street',()=>{
     if(!show&&!ui.paused) direct(s)
     if(cast) for(const e of events) cast.event(e)
-    if(!ui.paused) world.setView(hand.view)
+    // A bridge giving way is seen from higher up, with both banks in the picture.
+    const giving=!show&&s.bridge?.state==='breaking'&&Math.hypot(s.lead.x-s.bridge.x,s.lead.y-675)<420
+    if(!ui.paused) world.setView(giving?{...hand.view,zoom:Math.max(.8,hand.view.zoom),pitch:Math.max(.42,hand.view.pitch)}:hand.view)
     if(shot==='talk'&&s.talkAt) clearView(s)
     run('Things',()=>things?.update(s,{dt,beat:b,t,reduced:ui.settings.still}))
     world.render(s,{dt,beat:b,t,reduced:ui.settings.still,events})
