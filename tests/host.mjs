@@ -67,23 +67,23 @@ test('the serverless door keeps the same rules and never opens without a databas
 
 test('the remote watcher answers two questions, only with the secret, and fails closed',async () => {
   const asked = []
-  const payments = {probe:async () => true,invoice:async (...q) => { asked.push(q); return {memo:'m'} },inspect:async (...q) => { asked.push(q); return {status:'seen',confirmations:1,extra:0} }}
+  const payments = {probe:async () => ({ok:true,reason:null,height:7}),invoice:async (...q) => { asked.push(q); return {memo:'m'} },inspect:async (...q) => { asked.push(q); return {status:'seen',confirmations:1,extra:0} }}
   assert.throws(() => createWatcher({payments,secret:'short'}))
   const server = createWatcher({payments,secret}).listen(0,'127.0.0.1'); await once(server,'listening')
   const NP_WATCH_URL = 'http://127.0.0.1:'+server.address().port
   const remote = choosePayments({NP_WATCH_URL,NP_WATCH_SECRET:secret})
   assert.equal(remote.ready,true)
-  assert.equal(await remote.probe(),true)
+  assert.deepEqual(await remote.probe(),{ok:true,reason:null,height:7})
   assert.deepEqual(await remote.invoice('order-1',5),{memo:'m'})
   assert.equal((await remote.inspect('order-1',{amount:5,since:1,need:3})).status,'seen')
   assert.deepEqual(asked,[['order-1',5],['order-1',{amount:5,since:1,need:3}]])
   const wrong = choosePayments({NP_WATCH_URL,NP_WATCH_SECRET:'d'.repeat(64)})
-  assert.equal(await wrong.probe(),false)
+  assert.deepEqual(await wrong.probe(),{ok:false,reason:'unreachable',height:null})
   await assert.rejects(wrong.invoice('order-1',5),/unavailable/)
   assert.equal((await fetch(NP_WATCH_URL+'/rpc',{method:'POST',headers:{authorization:'Bearer '+secret},body:'{}'})).status,404)
   assert.equal((await fetch(NP_WATCH_URL+'/probe')).status,404)
   server.close(); server.closeAllConnections(); await once(server,'close')
-  assert.equal(await remote.probe(),false)
+  assert.equal((await remote.probe()).reason,'unreachable')
   assert.equal(choosePayments({NP_WATCH_URL:'http://watch.test',NP_WATCH_SECRET:secret}).ready,false) // never in clear text
   assert.equal(choosePayments({}).ready,false)
 })

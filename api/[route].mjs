@@ -2,7 +2,7 @@
 // Orders live in Redis here, payments are watched by server/watch.mjs on another machine.
 import {answer,once} from '../server/http.mjs'
 
-const open = once(async () => (await import('../server/api.mjs')).createApi())
+const open = once(async () => (await import('../server/api.mjs')).createApi({background:false}))
 
 export async function POST(request) {
   let result

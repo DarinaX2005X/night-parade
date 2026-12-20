@@ -59,19 +59,28 @@ function client(cookie, request) {
   };
 }
 
-async function snapshot(rpc) {
+// 'ready' means every block and memo up to the tip has been read, which is what it takes to call
+// something paid. For a few seconds after each block the wallet is only 'reading'. It still
+// follows the chain then, so a buyer can be given an address. 'behind' is good for nothing.
+async function look(rpc) {
   const tip = await rpc('getblockchaininfo');
   if (tip.chain !== 'test') throw unavailable();
   const wallet = await rpc('getwalletinfo');
   if (wallet.private_keys_enabled !== false || wallet.transparent || wallet.import_error ||
       wallet.fetch_memos === false) throw unavailable();
   const age = Math.floor(Date.now() / 1000) - tip.time;
-  if (!integer(tip.blocks) || !isHash(tip.bestblockhash) || tip.blocks !== tip.headers ||
-      !integer(tip.time) || age < -300 || age > 1800 || tip.initialblockdownload !== false ||
-      tip.warnings !== '' || tip.upgrades?.['37a5165b']?.status !== 'active' ||
-      wallet.scanning !== false || !integer(wallet.enhanced_through) ||
-      wallet.enhanced_through < tip.blocks) return null;
-  return tip;
+  const lag = tip.headers - tip.blocks;
+  if (!integer(tip.blocks) || !isHash(tip.bestblockhash) || !integer(lag) || lag > 3 ||
+      !integer(tip.time) || age < -300 || age > 1800 ||
+      tip.warnings !== '' || tip.upgrades?.['37a5165b']?.status !== 'active') return { tip, state: 'behind' };
+  const read = lag === 0 && tip.initialblockdownload === false && wallet.scanning === false &&
+    integer(wallet.enhanced_through) && wallet.enhanced_through >= tip.blocks;
+  return { tip, state: read ? 'ready' : 'reading' };
+}
+
+async function snapshot(rpc) {
+  const { tip, state } = await look(rpc);
+  return state === 'ready' ? tip : null;
 }
 
 async function derive(rpc, orderId) {
@@ -190,7 +199,7 @@ export function createPayments(env = process.env, { request = fetch, readCookie 
   }
 
   const invoice = (orderId, amount) => run(orderId, amount, async rpc => {
-    if (!await snapshot(rpc)) throw unavailable();
+    if ((await look(rpc)).state === 'behind') throw unavailable();
     const { address, memo } = await derive(rpc, orderId);
     const price = (amount / 1e8).toFixed(8);
     const uri = `zcash:${address}?amount=${price}&memo=${Buffer.from(memo).toString('base64url')}`;
@@ -204,9 +213,13 @@ export function createPayments(env = process.env, { request = fetch, readCookie 
     return inspectHistory(rpc, await derive(rpc, orderId), tip, { amount, since, need });
   });
 
-  // Can a buyer pay right now? Answers false for any doubt.
+  // Can a buyer pay right now, and if not, why?
   async function probe() {
-    try { return ready && !!await snapshot(await connect()); } catch { return false; }
+    if (!ready) return { ok: false, reason: 'not_configured', height: null };
+    try {
+      const { tip, state } = await look(await connect());
+      return { ok: state !== 'behind', reason: state === 'behind' ? 'behind' : null, height: tip.blocks };
+    } catch { return { ok: false, reason: 'unreachable', height: null }; }
   }
   return { ready, invoice, inspect, probe };
 }

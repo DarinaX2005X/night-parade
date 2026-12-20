@@ -1,0 +1,148 @@
+// The real order client against a pretend Overpay that can be switched off and on.
+// No network, key, wallet or money.
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {mkdtempSync,rmSync} from 'node:fs'
+import {tmpdir} from 'node:os'
+import {join} from 'node:path'
+import {createApi} from '../server/api.mjs'
+import {sqliteStore} from '../server/store.mjs'
+
+const key = 'Bearer '+'a'.repeat(64)
+const words = {for:'Dana',line:'Dana, you left your umbrella and I hope it rains',mood:'tender',lead:'keys',consent:true}
+const written = JSON.stringify({title:'Your Umbrella',lines:['You left your umbrella here','It dries beside my door','You left it, let it rain','So stay a little more'],
+  bars:['5:1 4:.5 3:1.5 r:1','4:1 5:.5 6:1.5 r:1','5:1 6:.5 8:1.5 r:1','6:1 5:1 3:2'],gift:'boats',window:'violet'})
+
+// Answers in the shapes recorded from the live service on 20 December 2026.
+function provider() {
+  const orders = new Map(), p = {mode:'up',songs:0,asked:0,orders}
+  p.fetchImpl = async (url,options) => {
+    if (p.mode === 'unreachable') throw new TypeError('fetch failed')
+    if (p.mode === 'bad key') return Response.json({error:'x',code:'unauthorized'},{status:401})
+    if (p.mode === 'no credit') return Response.json({error:'x',code:'insufficient_credits'},{status:402})
+    if (options.method === 'POST') {
+      const body = JSON.parse(options.body), note = JSON.parse(body.buyer_note), id = 'order-'+(orders.size+1)
+      const song = note.messages[0].role === 'system'
+      p.asked++
+      const order = {id,client_session_id:body.client_session_id,listing:{id:body.listing_id},variant_key:note.model,payment_status:'paid',authorized_cents:body.authorization_cents}
+      if (p.mode === 'down') Object.assign(order,{fulfillment_status:'rejected',refund_status:'refunded',captured_cents:0,settled_amount_cents:0,delivered_content:null,
+        rejection:{reason_code:'upstream_unavailable',message:'The model provider could not serve this request.'}})
+      else {
+        if (song) p.songs++
+        const cents = song ? .6 : .01
+        Object.assign(order,{fulfillment_status:'delivered',captured_cents:cents,settled_amount_cents:cents,delivered_content:JSON.stringify({description:song ? written : 'ready'})})
+      }
+      orders.set(id,order)
+      return Response.json({data:order},{status:201})
+    }
+    return Response.json({data:orders.get(url.split('/').at(-1))})
+  }
+  return p
+}
+async function open(file,p,clock,chain,{env,...more} = {}) {
+  const store = await sqliteStore(file)
+  const api = await createApi({store,now:() => clock.at,random:() => .5,wait:async () => {},fetchImpl:p.fetchImpl,
+    env:{OVERPAY_ENABLED:'1',OVERPAY_TOKEN:'fixture',...env},
+    payments:{ready:true,probe:async () => ({ok:true,reason:null,height:4765000}),
+      invoice:async id => ({uri:'zcash:'+id}),inspect:async id => chain.get(id) ?? {status:'waiting',confirmations:0}},...more})
+  const call = async (route,body = {}) => { const r = await api.handle(route,body,key); return {status:r.status,...r.data} }
+  return {api,store,call,settle:async () => { for (let i = 0; i < 40; i++) await new Promise(r => setTimeout(r,2)) }}
+}
+
+test('up, down, up again: a paid song waits through a restart and is composed once, by itself',async () => {
+  const folder = mkdtempSync(join(tmpdir(),'parade-outage-')), file = join(folder,'shop.sqlite')
+  const p = provider(), chain = new Map(), clock = {at:Date.parse('2026-12-20T12:00:00Z')}
+  let s
+  try {
+    s = await open(file,p,clock,chain)
+    const before = (await s.call('health')).inference
+    assert.deepEqual(before,{service:'Overpay',state:'ok',reason:null,cause:null,checked:'2026-12-20T12:00:00.000Z',lastDelivered:null})
+    const {order} = await s.call('order',{kind:'serenade'})
+    chain.set(order,{status:'paid',confirmations:3,reference:'n1',extra:0})
+
+    p.mode = 'down'
+    const away = await s.call('compose',{order,...words})
+    assert.deepEqual([away.status,away.error,away.state,away.saved,away.made],[503,'composer_away','paid',true,'hand'])
+    const health = await s.call('health')
+    assert.deepEqual([health.inference.state,health.inference.reason,health.inference.cause],['away','upstream_unavailable','service'])
+    assert.deepEqual([health.game,health.payments.state,health.payments.height],['ok','ok',4765000])
+    const shop = await s.call('shop')
+    assert.deepEqual([shop.ready,shop.ai],[true,false])
+    assert.equal((await s.call('order',{kind:'serenade'})).order,order) // the paid one, not a new sale
+    const asked = p.asked
+    for (let i = 0; i < 20; i++) await s.call('status',{order})
+    await s.settle()
+    assert.equal(p.asked,asked) // polling a page does not hammer a service that is down
+
+    // Pauses grow, and nobody has to visit for the server to keep asking.
+    const times = []
+    for (let i = 0; i < 240; i++) { clock.at += 15_000; const n = p.asked; await s.api.tick(); if (p.asked > n) times.push(clock.at) }
+    const gaps = times.slice(1).map((t,i) => (t-times[i])/1000)
+    assert.ok(gaps[0] < gaps.at(-1) && gaps.at(-1) <= 615,gaps.join())
+    assert.ok(times.length >= 6 && times.length <= 12,String(times.length))
+
+    s.api.close()
+    s = await open(file,p,clock,chain) // the server restarts during the outage
+    assert.equal((await s.call('status',{order})).saved,true)
+    assert.ok(!JSON.stringify((await s.store.get('order:'+order)).value).includes('umbrella'))
+
+    p.mode = 'up'
+    clock.at += 700_000
+    await s.api.tick()
+    assert.equal((await s.call('shop')).ai,true)
+    await Promise.all([s.call('status',{order}),s.call('status',{order}),s.call('status',{order})])
+    await s.settle()
+    const done = await s.call('status',{order})
+    assert.deepEqual([done.made,done.saved,done.composing],[true,false,false])
+    const song = await s.call('compose',{order}) // the page collects it without sending the line again
+    assert.deepEqual([song.status,song.made,song.song.title,song.cost],[200,'ai','Your Umbrella',.006])
+    for (let i = 0; i < 5; i++) await s.call('status',{order})
+    await s.settle()
+    assert.equal(p.songs,1)
+    const after = (await s.call('health')).inference
+    assert.deepEqual([after.state,after.reason,after.lastDelivered !== null],['ok',null,true])
+    const {pots,holds} = (await s.store.get('ledger')).value
+    assert.deepEqual(holds,{})
+    assert.ok(pots.song.spent <= 6000+400,String(pots.song.spent)) // one song and a few one-word questions
+    s.api.close()
+  } finally { try { s.api.close() } catch {} ; rmSync(folder,{recursive:true,force:true}) }
+})
+
+test('a fault on our side is never reported as theirs',async () => {
+  const cases = [
+    ['up',{env:{OVERPAY_TOKEN:''}},'no_key','ours'],
+    ['up',{env:{NP_SONG_USD_TOTAL:'0.01'}},'spend_cap','ours'],
+    ['bad key',{},'key_refused','ours'],
+    ['no credit',{},'insufficient_credits','ours'],
+    ['unreachable',{},'unreachable','unclear'],
+    ['down',{},'upstream_unavailable','service']
+  ]
+  for (const [mode,more,reason,blame] of cases) {
+    const p = Object.assign(provider(),{mode}), s = await open(':memory:',p,{at:Date.now()},new Map(),more)
+    const {inference} = await s.call('health')
+    assert.deepEqual([inference.state,inference.reason,inference.cause],['away',reason,blame],mode)
+    assert.equal((await s.call('shop')).ai,false)
+    s.api.close()
+  }
+})
+
+test('the status page says nothing it should not, and notices a broken database',async () => {
+  const s = await open(':memory:',provider(),{at:Date.now()},new Map())
+  const text = JSON.stringify(await s.call('health'))
+  for (const word of ['fixture','order-','balance','utest','Bearer']) assert.ok(!text.includes(word),word)
+  s.api.close()
+  assert.deepEqual([(await s.call('health')).game,(await s.call('health')).inference.reason],['away','not_checked'])
+})
+
+test('a function finishes the waiting song before it answers, because it cannot work afterwards',async () => {
+  const p = provider(), chain = new Map(), clock = {at:Date.now()}, s = await open(':memory:',p,clock,chain,{background:false})
+  const {order} = await s.call('order',{kind:'serenade'})
+  chain.set(order,{status:'paid',confirmations:3,reference:'n1',extra:0})
+  p.mode = 'down'
+  await s.call('compose',{order,...words})
+  p.mode = 'up'
+  clock.at += 700_000
+  assert.equal((await s.call('status',{order})).made,true)
+  assert.equal(p.songs,1)
+  s.api.close()
+})

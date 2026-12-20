@@ -10,6 +10,8 @@ const port = Number(process.env.PORT || 4212)
 const script = 'text/javascript; charset=utf-8'
 const types = {'.html':'text/html; charset=utf-8','.mjs':script,'.js':script,'.css':'text/css; charset=utf-8','.json':'application/json; charset=utf-8','.woff2':'font/woff2','.svg':'image/svg+xml','.png':'image/png','.webp':'image/webp'}
 const shop = once(async () => (await import('./server/api.mjs')).createApi())
+// Learns by itself when the AI service goes away and when it is back. Quiet while it works.
+setInterval(() => shop().then(api => api.tick()).catch(() => {}),15_000).unref()
 const reply = (res,status,data) => { res.writeHead(status,{'Content-Type':'application/json'}); res.end(JSON.stringify(data)) }
 
 createServer(async (req,res) => {

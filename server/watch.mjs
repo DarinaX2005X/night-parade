@@ -38,7 +38,10 @@ export function createRemotePayments(env = process.env,request = fetch) {
     ready,
     invoice:(order,amount) => ask('/invoice',{order,amount}),
     inspect:(order,{amount,since,need}) => ask('/inspect',{order,amount,since,need}),
-    probe:async () => { try { return (await ask('/probe',{})).ready === true } catch { return false } }
+    async probe() {
+      if (!ready) return {ok:false,reason:'not_configured',height:null}
+      try { return await ask('/probe',{}) } catch { return {ok:false,reason:'unreachable',height:null} }
+    }
   }
 }
 
@@ -51,7 +54,7 @@ export function createWatcher({payments = createPayments(),secret = process.env.
       let text = ''
       for await (const chunk of req.setEncoding('utf8')) if ((text += chunk).length > 1024) return reply(413,{})
       const {order,amount,since,need} = JSON.parse(text)
-      if (req.url === '/probe') return reply(200,{ready:await payments.probe()})
+      if (req.url === '/probe') return reply(200,await payments.probe())
       if (req.url === '/invoice') return reply(200,await payments.invoice(order,amount))
       if (req.url === '/inspect') return reply(200,await payments.inspect(order,{amount,since,need}))
       reply(404,{})

@@ -92,7 +92,7 @@ test('disabled by default and for non-testnet, relative or repo cookie paths', a
     assert.equal(p.ready, false);
     await assert.rejects(p.invoice(order, price), issue);
     await assert.rejects(p.inspect(order, { amount: price }), issue);
-    assert.equal(await p.probe(), false);
+    assert.deepEqual(await p.probe(), { ok: false, reason: 'not_configured', height: null });
   }
   const f = fixture();
   await assert.rejects(f.invoice('bad\nreference'), issue);
@@ -152,19 +152,21 @@ test('wrong network, signer, ownership or receiver types never produce an invoic
   }
 });
 
-test('a syncing or stale wallet says so and never issues an invoice', async () => {
-  for (const change of [
-    f => f.chain.headers++, f => f.chain.initialblockdownload = true, f => f.chain.time -= 1900,
-    f => f.chain.warnings = 'network mismatch', f => f.wallet.enhanced_through = null,
-    f => f.wallet.scanning = { pending_enhancements: 1 }
+test('a wallet still reading the last block can give an address but never confirms a payment', async () => {
+  for (const [change, usable] of [
+    [f => f.chain.headers += 3, true], [f => f.chain.initialblockdownload = true, true],
+    [f => f.wallet.enhanced_through = null, true], [f => f.wallet.scanning = { pending_enhancements: 1 }, true],
+    [f => f.chain.headers += 4, false], [f => f.chain.headers = null, false],
+    [f => f.chain.time -= 1900, false], [f => f.chain.warnings = 'network mismatch', false]
   ]) {
     const f = fixture();
-    assert.equal(await f.probe(), true);
+    assert.deepEqual(await f.probe(), { ok: true, reason: null, height });
     await f.receive();
     change(f);
     assert.deepEqual(await f.inspect(), syncing);
-    assert.equal(await f.probe(), false);
-    await assert.rejects(f.invoice(), issue);
+    assert.deepEqual(await f.probe(), { ok: usable, reason: usable ? null : 'behind', height });
+    if (usable) assert.match((await f.invoice()).uri, /^zcash:utest1/);
+    else await assert.rejects(f.invoice(), issue);
   }
 });
 

@@ -20,11 +20,13 @@ export const ceiling = tier => tier.authorization * 10_000
 
 export class InferenceError extends Error {
   // cost null means the charge is unknown. The caller must keep its reservation.
-  constructor(code, cost = null, orderId = null) {
+  // reason is set only when the service did not do its work, so nobody mistakes a bad lyric for an outage.
+  constructor(code, cost = null, orderId = null, reason) {
     super(code)
-    Object.assign(this, {code,cost,orderId})
+    Object.assign(this, {code,cost,orderId,reason})
   }
 }
+const plain = code => typeof code === 'string' && /^[a-z0-9_]{1,48}$/.test(code) ? code : null
 
 function micros(cents,authorization) {
   // Overpay's monetary fields have at most four decimal places in cents.
@@ -41,6 +43,13 @@ function delivered(content) {
         delivery.tool_calls?.length || typeof delivery.description !== 'string') return null
     return delivery.description
   } catch { return null }
+}
+
+// Why an order was not delivered, in the service's own code.
+function refusal(order) {
+  let code = order.rejection?.reason_code
+  try { code ??= JSON.parse(order.delivered_content)?.reason_code } catch {}
+  return plain(code) ?? order.fulfillment_status
 }
 
 function settlement(order, id, key, {model,authorization}) {
@@ -90,19 +99,21 @@ export function createOverpay({env=process.env, fetchImpl=globalThis.fetch, wait
         const refused = body && ([401,402,404].includes(res.status) ||
           (res.status === 422 && ['authorization_out_of_bounds','unknown_variant','invalid_authorization',
             'validation_failed','authorization_not_supported','invalid_client_session_id'].includes(payload?.code)))
-        throw new InferenceError('order_refused',refused ? 0 : null)
+        throw new InferenceError('order_refused',refused ? 0 : null,null,
+          res.status === 401 ? 'key_refused' : plain(payload?.code) ?? 'http_'+res.status)
       }
       return payload
     } catch (error) {
       if (error instanceof InferenceError) throw error
-      throw new InferenceError(signal.aborted ? 'order_timeout' : 'order_unavailable')
+      throw signal.aborted ? new InferenceError('order_timeout',null,null,'timeout') :
+        new InferenceError('order_unavailable',null,null,'unreachable')
     }
   }
 
   // note is the serialized {model,messages,max_tokens}. onOrder stores the provider's order
   // number before anything else happens, so a crash can never lead to a second purchase.
   async function buy({tier,note,key=randomUUID(),onOrder,deadline=18_000,polls=20}) {
-    if (!ready) throw new InferenceError('inference_disabled',0)
+    if (!ready) throw new InferenceError('inference_disabled',0,null,'no_key')
     if (!isId(key) || typeof onOrder !== 'function') throw new InferenceError('invalid_turn',0)
     const body = JSON.stringify({
       listing_id:listing, buyer_note:note, authorization_cents:tier.authorization,
@@ -118,12 +129,14 @@ export function createOverpay({env=process.env, fetchImpl=globalThis.fetch, wait
         if (attempt) await wait(Math.min(attempt*250,1000),undefined,{signal})
         const order = (await request('/'+id,signal))?.data
         const settled = settlement(order,id,key,tier)
-        if (settled) return {...settled,text:settled.status === 'delivered' ? delivered(order.delivered_content) : null}
+        if (!settled) continue
+        const text = settled.status === 'delivered' ? delivered(order.delivered_content) : null
+        return {...settled,text,reason:text === null ? refusal(order) : null}
       }
-      throw new InferenceError('order_pending')
+      throw new InferenceError('order_pending',null,id,'timeout')
     } catch (error) {
-      if (error instanceof InferenceError) throw new InferenceError(error.code,error.cost,id)
-      throw new InferenceError('order_timeout',null,id)
+      if (error instanceof InferenceError) throw new InferenceError(error.code,error.cost,id,error.reason)
+      throw new InferenceError('order_timeout',null,id,'timeout')
     }
   }
 

@@ -66,10 +66,10 @@ export function createComposer(options = {}) {
 
   // Returns {song,cost,orderId}, {refused,cost,orderId} or {why,cost,orderId}. Throws when nothing came back.
   async function compose(request,onOrder,key,correction) {
-    const {text,cost,orderId} = await overpay.buy({
+    const {text,reason,cost,orderId} = await overpay.buy({
       tier,note:composingNote(request,tier.model,correction),key,onOrder,deadline:45_000,polls:50
     })
-    if (text === null) throw new InferenceError('composer_unavailable',cost,orderId)
+    if (text === null) throw new InferenceError('composer_unavailable',cost,orderId,reason)
     return {...finishSong(text,request),text,cost,orderId}
   }
 
@@ -84,9 +84,9 @@ export function createComposer(options = {}) {
   async function check(onOrder,key) {
     const note = JSON.stringify({model:tier.model,max_tokens:16,messages:[{role:'user',content:'Reply with the word ready.'}]})
     try {
-      const {text,cost} = await overpay.buy({tier,note,key,onOrder,deadline:12_000})
-      return {ok:text !== null,cost}
-    } catch (e) { return {ok:false,cost:e.cost} }
+      const {text,reason,cost} = await overpay.buy({tier,note,key,onOrder,deadline:8000})
+      return {ok:text !== null,reason,cost}
+    } catch (e) { return {ok:false,reason:e.reason ?? e.code,cost:e.cost} }
   }
   return {ready:overpay.ready,ceiling:ceiling(tier),compose,recover,check}
 }

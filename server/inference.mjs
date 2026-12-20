@@ -105,8 +105,9 @@ export function createInference(options = {}) {
     if (!overpay.ready) throw new InferenceError('inference_disabled',0)
     const turn = prepare(input,tier.model)
     if (!turn || typeof onOrder !== 'function') throw new InferenceError('invalid_turn',0)
-    const {text,cost,orderId} = await overpay.buy({tier,note:turn.note,key:requestKey,onOrder})
-    const answer = text !== null && reply(text,turn)
+    const {text,reason,cost,orderId} = await overpay.buy({tier,note:turn.note,key:requestKey,onOrder})
+    if (text === null) throw new InferenceError('dialogue_unavailable',cost,orderId,reason)
+    const answer = reply(text,turn)
     if (!answer) throw new InferenceError('dialogue_unavailable',cost,orderId)
     return {...answer,orderId,cost}
   }

@@ -15,14 +15,14 @@ const a = 'Bearer '+'a'.repeat(64), b = 'Bearer '+'b'.repeat(64)
 const words = {for:'Dana',line:'Dana, you left your umbrella and I hope it rains',mood:'tender',lead:'keys',consent:true}
 const written = JSON.stringify({title:'Your Umbrella',lines:['You left your umbrella here','It dries beside my door','You left it, let it rain','So stay a little more'],
   bars:['5:1 4:.5 3:1.5 r:1','4:1 5:.5 6:1.5 r:1','5:1 6:.5 8:1.5 r:1','6:1 5:1 3:2'],gift:'boats',window:'violet'})
-const fail = (code,cost,orderId) => Object.assign(new Error(code),{code,cost,orderId})
+const fail = (code,cost,orderId,reason) => Object.assign(new Error(code),{code,cost,orderId,reason})
 
 async function shop({store,composer,music,payments,...more} = {}) {
   store ??= await sqliteStore(':memory:')
   const chain = new Map(), bought = [], clock = {at:Date.parse('2026-12-20T12:00:00Z')}
   const api = await createApi({
     store,env:{},now:() => clock.at,
-    payments:{ready:true,probe:async () => true,
+    payments:{ready:true,probe:async () => ({ok:true,reason:null,height:100}),
       invoice:async (id,amount) => ({uri:'zcash:'+id,address:'utest',amount:String(amount),memo:'NP1'}),
       inspect:async id => chain.get(id) ?? {status:'waiting',confirmations:0},...payments},
     composer:{ready:true,ceiling:90_000,check:async () => ({ok:true,cost:20}),recover:async () => null,
@@ -119,12 +119,12 @@ test('wrong payments stay out, a double payment is reported, a reorganisation ta
 
 test('an unreachable watcher closes new checkouts and changes nothing that was decided',async () => {
   let up = true
-  const s = await shop({payments:{probe:async () => up}}), order = await s.paidOrder()
+  const s = await shop({payments:{probe:async () => ({ok:up})}}), order = await s.paidOrder()
   await s.call('status',{order})
   up = false
   s.clock.at += 9000
   const down = async () => { throw new Error('Testnet checkout unavailable') }
-  const t = await shop({store:s.store,now:() => s.clock.at,payments:{probe:async () => false,inspect:down,invoice:down}})
+  const t = await shop({store:s.store,now:() => s.clock.at,payments:{probe:async () => ({ok:false,reason:'unreachable',height:null}),inspect:down,invoice:down}})
   const open = await t.call('shop')
   assert.deepEqual([open.ready,open.ai,open.network],[false,true,'testnet'])
   assert.deepEqual(await t.call('order',{kind:'edition',item:editions[0]}),{status:503,error:'checkout_closed'})
@@ -137,7 +137,7 @@ test('a restart in the middle reads the old order back and never buys twice',asy
   const folder = mkdtempSync(join(tmpdir(),'parade-shop-')), file = join(folder,'shop.sqlite')
   try {
     let remote
-    const first = await shop({store:await sqliteStore(file),composer:{compose:async (r,onOrder) => { await onOrder('remote-1'); throw fail('order_timeout',null,'remote-1') }}})
+    const first = await shop({store:await sqliteStore(file),composer:{compose:async (r,onOrder) => { await onOrder('remote-1'); throw fail('order_timeout',null,'remote-1','timeout') }}})
     const order = await first.paidOrder()
     const cut = await first.call('compose',{order,...words})
     assert.deepEqual([cut.status,cut.error,cut.state,cut.made],[503,'composer_away','paid','hand'])
@@ -181,8 +181,9 @@ test('a malformed answer is asked for once more with the reason, then the handma
   const s = await shop({composer:{compose:async (request,onOrder,key,why) => { asked.push(why); await onOrder(key); return {why:'It needs exactly four lines.',cost:3000,orderId:key} }}})
   const order = await s.paidOrder(), out = await s.call('compose',{order,...words})
   assert.deepEqual(asked,[undefined,'It needs exactly four lines.'])
-  assert.deepEqual([out.error,out.made,out.state],['composer_away','hand','paid'])
+  assert.deepEqual([out.error,out.made,out.state],['composer_stuck','hand','paid'])
   assert.equal(out.id,undefined)
+  assert.equal((await s.call('status',{order})).saved,false) // nothing keeps buying on its own
   for (let i = 0; i < 3; i++) await s.call('compose',{order,...words})
   assert.equal((await s.call('compose',{order,...words})).error,'attempts') // one payment has a worst case
   assert.equal(asked.length,settings({}).attempts)
@@ -214,14 +215,13 @@ test('another take replaces the song, the old link dies, and three is the end of
 test('nobody is asked to pay when the composer is silent or the budget is gone',async () => {
   let well = false, checks = 0
   const s = await shop({composer:{check:async () => { checks++; return {ok:well,cost:0} }}})
-  assert.equal((await s.call('shop')).ai,true)
   assert.deepEqual(await s.call('order',{kind:'serenade'}),{status:503,error:'composer_away'})
   assert.equal((await s.call('shop')).ai,false)
   await s.call('order',{kind:'serenade'})
   assert.equal(checks,1) // not once per click
   assert.equal((await s.call('order',{kind:'edition',item:editions[0]})).status,200) // a coat needs no composer
   well = true
-  s.clock.at += 61_000
+  s.clock.at += 60_000
   assert.equal((await s.call('shop')).ai,true)
   assert.equal((await s.call('order',{kind:'serenade'})).status,200)
 
@@ -240,10 +240,11 @@ test('nobody is asked to pay when the composer is silent or the budget is gone',
 
   // A provider outage costs nothing, so it never uses up what one payment may try.
   let away = true
-  const s2 = await shop({composer:{compose:async (request,onOrder,key) => { await onOrder(key); if (away) throw fail('composer_unavailable',0,key); return {...finishSong(written,request),cost:1,orderId:key} }}})
+  const s2 = await shop({composer:{compose:async (request,onOrder,key) => { await onOrder(key); if (away) throw fail('composer_unavailable',0,key,'upstream_unavailable'); return {...finishSong(written,request),cost:1,orderId:key} }}})
   const waiting = await s2.paidOrder()
-  for (let i = 0; i < 12; i++) assert.equal((await s2.call('compose',{order:waiting,...words})).error,'composer_away')
+  for (let i = 0; i < 12; i++) { s2.clock.at += 700_000; assert.equal((await s2.call('compose',{order:waiting,...words})).error,'composer_away') }
   away = false
+  s2.clock.at += 700_000
   assert.equal((await s2.call('compose',{order:waiting,...words})).status,200)
 })
 
