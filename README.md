@@ -38,6 +38,8 @@ You are Mara, and you have one borrowed hour before the first shift. The street 
 
 There are seven districts to wake, 16 street scenes with different endings, 20 ranks, 37 achievements and three new small jobs every day. The band has powers too: Kai's bass makes a crowd march in step, so [Copper Bridge](docs/screens/bridge.webp) holds instead of dropping everyone in the canal.
 
+![The band plays a serenade under somebody's window, with the title of the song on a red card](docs/screens/serenade.webp)
+
 **Who pays, and for what.** A serenade is a gift for someone you know. You write the line and choose the mood and who leads. An AI model writes the lyrics and the melody, the game checks them, and the band plays them. The other person gets a link, opens it, and the parade is already coming down their street. They need no account and no knowledge of the game.
 
 ## 3. Zcash integration
@@ -58,9 +60,26 @@ There are seven districts to wake, 16 street scenes with different endings, 20 r
 
 The operator handles the line in the clear while the song is being made, so you trust the operator not to record it. [The full account of payments, privacy and limits](docs/PAYMENT.md).
 
+**Two real purchases.** On December 20, 2026 we bought one of each with shielded testnet ZEC.
+
+| | Seen after sending | Paid after three blocks | Transaction |
+|---|---|---|---|
+| A serenade for Dana | 7 s | 86 s | `f4b8e880…e76722` |
+| The Firebird outfit | under 1 s | 63 s | `5e896c48…e52775` |
+
+The song was written once and its link opened for a stranger. The outfit arrived once, and another key could not claim it. [What was checked](docs/PAYMENT.md#two-real-payments).
+
 **In the game itself** the choice between chalk and a seal teaches the difference between a public and a shielded payment by its consequences. It uses play money and needs no wallet.
 
 **AI through Overpay.** Every song and every typed conversation goes through [Overpay's inference API](https://overpay.com/docs/services/inference), from the server only, with a spending cap per order, per day and in total. The model proposes and the game decides: an answer outside the allowed actions is ignored, and a song that cannot be played is repaired or refused. [Prompts, checks, models and real costs](docs/INFERENCE.md).
+
+The paid serenade cost $0.020 of AI. At $668 per ZEC, the rate that day, its price of 0.01 ZEC would be $6.68, so a real sale would cover the model many times over. A spoken reply costs about $0.0002, and those are free for the player. This is what Inez wrote from the line "You left your umbrella at mine and I hope it rains all week":
+
+> **Umbrella Stays at Mine**<br>
+> Your umbrella stayed at mine<br>
+> It's dry, and in no hurry<br>
+> Your umbrella's still at mine<br>
+> I hope it rains all week
 
 ## 4. Installation
 
@@ -123,7 +142,7 @@ npm ci
 node --test tests/*.mjs
 ```
 
-All 235 tests should pass in under a minute. They need no wallet, key, network or money.
+All 236 tests should pass in under a minute. They need no wallet, key, network or money.
 
 | What they cover | Where |
 |---|---|
@@ -138,7 +157,7 @@ In the running game, **Settings → Service status** shows whether payments and 
 
 ## 7. Project limitations
 
-- Payments work on the Zcash testnet only. Testnet coins have no value, and no real sale is claimed.
+- Payments work on the Zcash testnet only. Testnet coins have no value, and no real sale is claimed. Wrong, double and reorganised payments were tested against prepared replies, not on the live network.
 - A serenade link opens for anyone who has it. The sender can withdraw it.
 - The word checks on a message catch plain insults, threats and contact details. They miss slang and most languages other than English. The sender hears the song before sharing it.
 - The payment wallet runs on one computer. When it is off, the shop closes and the game goes on.
