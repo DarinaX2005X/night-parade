@@ -345,7 +345,11 @@ export async function createApi(options = {}) {
     await ledger.sweep()
     if (route === 'talk') return talk(owner,body,peer)
     if (route === 'order') return order(owner,auth,body,peer)
-    if (route === 'orders') return ok({orders:(await mine(owner)).map(o => view(o))})
+    if (route === 'orders') {
+      // Looks at the chain too, so something paid for after the page was closed still arrives.
+      const all = await Promise.all((await mine(owner)).map(refresh))
+      return ok({orders:all.map(({order,live}) => view(order,live))})
+    }
     // Someone else's order looks exactly like one that does not exist.
     const found = isUuid(body.order) && (await store.get(orderKey(body.order)))?.value
     if (!found || found.owner !== owner) return err(404,'no_order')

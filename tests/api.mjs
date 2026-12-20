@@ -270,6 +270,12 @@ test('a sealed edition is one coat per key, bought once and kept',async () => {
   assert.deepEqual((await s.call('orders')).orders.map(o => [o.order,o.item]),[[order,item]])
 })
 
+test('a list of orders notices a payment that came after the page was closed',async () => {
+  const s = await shop(), {order} = await s.call('order',{kind:'edition',item:editions[0]})
+  s.pay(order)
+  assert.deepEqual((await s.call('orders')).orders.map(o => [o.state,o.item]),[['paid',editions[0]]])
+})
+
 test('street talk is free for players and stops at each limit',async () => {
   const turn = more => ({id:randomUUID(),kind:'registrar',text:'Evening, Amos.',consent:true,context:{},allowed:['lantern','pass'],...more})
   const s = await shop({env:{NP_TALK_PER_PLAYER:'3',NP_TALK_PER_CONNECTION:'4'}})
