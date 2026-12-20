@@ -99,7 +99,7 @@ function seating(lead) {
   return {band,fans}
 }
 
-export function createCrowd({roam=false,city=false,canJoin=()=>true,locals=[]}={}) {
+export function createCrowd({roam=false,fragile=false,city=false,canJoin=()=>true,locals=[]}={}) {
   const {slide,visible}=geometry(city)
   const lead=person(0,'drum',0,1650)
   const actors=[...members,...listeners,...locals].map((m,i)=>person(i+1,m.kind||'fan',m.x,m.y))
@@ -197,13 +197,44 @@ export function createCrowd({roam=false,city=false,canJoin=()=>true,locals=[]}={
     p.actor.queued=true
   }
 
+  let retreat=false, clearCopper=false
+  function rescue(){
+    if(!fragile)return
+    const west=lead.x>=-268&&lead.x<=-202
+    if(lead.y<830 && lead.dy<0 && lead.speed>0) clearCopper=false
+    if(!retreat && west && lead.y>=530 && lead.y<820 && lead.dy>.6 && lead.speed>56){
+      retreat=true
+      clearCopper=true
+      gates[0].line.length=0
+      for(const p of moving){
+        if(p===head)continue
+        p.gate=null
+        p.actor.queued=false
+      }
+    }
+    if(retreat && (lead.y>=852 || (lead.speed>60 && lead.dy<-.7))){
+      // Re-form on the accessible side. Everyone still walks from their own feet.
+      recordTurn()
+      for(const p of moving)if(p!==head&&visible(p.actor,lead)){
+        p.anchor=tip
+        p.start=tip.s
+      }
+      retreat=false
+    }
+  }
   function target(p,end) {
+    if(retreat){
+      const a=p.actor
+      if(a.y>=830)return {x:a.x,y:Math.max(a.y,865)}
+      return {x:-235+(a.id%2?18:-18),y:915}
+    }
     if(p.gate) return queuedTarget(p)
     if(seats && p.actor.y<=520) {
       p.spot??=(p.fan?seats.fans:seats.band).shift()
       return p.spot
     }
     const dest=trail(p,end)
+    if(clearCopper && dest.x<0 && dest.y<830 && p.actor.y>=830) return {x:dest.x,y:830}
     if(p.fan && p.actor.y>=gateY && dest.y<gateY && Math.abs(dest.x)<600) {
       const g=dest.x<0?gates[0]:gates[1]
       if(g.line.length || time<g.free) {
@@ -256,11 +287,14 @@ export function createCrowd({roam=false,city=false,canJoin=()=>true,locals=[]}={
     let step=slide(a,p.u*dt,p.v*dt)
     // Keep a sightline to our last valid breadcrumb. If pressure from a
     // neighbor would strand us behind a corner, take the inside step.
-    if(!p.spot && !p.gate && !visible(step,p.anchor)) {
+    if(!retreat && !p.spot && !p.gate && !visible(step,p.anchor)) {
       const d=dist(a,p.anchor)
       const f=Math.min(1,cap*dt/(d||1))
       step=slide(a,(p.anchor.x-a.x)*f,(p.anchor.y-a.y)*f)
     }
+    // After a retreat, separation pressure must not send the back row
+    // onto Copper again while Mara is turning along the market wall.
+    if(clearCopper && a.y>=830 && step.x<0 && step.y<830) step.y=830
     meter(p,step)
     walk(p,step,dt)
     if(lead.arrived && onStage(a)) a.arrived=true
@@ -269,6 +303,7 @@ export function createCrowd({roam=false,city=false,canJoin=()=>true,locals=[]}={
   function step(dt,ix=0,iy=0) {
     time+=dt
     drive(dt,ix,iy)
+    rescue()
     recruit()
     const end=tip.s+dist(lead,tip)
     for(let i=1;i<moving.length;i++) follow(moving[i],dt,end)

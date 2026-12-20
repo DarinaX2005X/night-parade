@@ -1,10 +1,76 @@
 """Exercise the actual Web Audio graph in headless Chrome. No server or audio device."""
 import base64
+import io
+import sys
+import wave
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
 module = Path(__file__).resolve().parents[1] / "src" / "foley.mjs"
 url = "data:text/javascript;base64," + base64.b64encode(module.read_bytes()).decode()
+bridge = "data:text/javascript;base64," + base64.b64encode(module.with_name("bridge.mjs").read_bytes()).decode()
+crossing = r"""
+async ([url, bridge, mode, listen]) => {
+  const {createFoley} = await import(url)
+  const {createBridge} = await import(bridge)
+  const deck = createBridge()
+  const districts = ['moon','glass','rail','ferry','salt','rain','rope']
+  const tour = mode === 'tour'
+  const rate = listen ? 16000 : 48000
+  const ctx = new OfflineAudioContext(2, (tour ? 11.2 : 6) * rate, rate)
+  const start = performance.now()
+  const f = createFoley(ctx, ctx.destination)
+  const startup = performance.now()-start
+  let moment, lost
+  const lead = {x:-235,y:645,kind:'drum',joined:true}
+  const fans = Array.from({length:8},(_,i)=>({x:-232,y:634+i*8,kind:'fan',joined:true}))
+  function tick(i) {
+    const t = i/20
+    const district = tour ? districts[Math.floor(i/32)] : 'moon'
+    if (!tour) {
+      const retreat = mode==='retreat' && t>=2
+      lead.x = t<.5 || retreat ? 0 : -235
+      const n = retreat || t<1.25 ? 0 : t<2 ? 3 : 8
+      deck.step(.05,lead,fans.slice(0,n))
+      if (deck.state==='breaking') moment ??= ctx.currentTime
+      if (deck.state==='lost') lost ??= ctx.currentTime
+    }
+    const state={zone:tour?'lane':'copper',district,shift:tour?Math.floor(i/80):0,
+      speed:tour?125:0,beat:t*112/60,crowd:tour||mode==='retreat'?0:12,queue:0,bridge:tour?null:deck}
+    f.update(state)
+    if (mode==='repeat') f.update(state)
+    if (mode==='cancel' && moment!=null) f.stop()
+  }
+  tick(0)
+  const jobs=[]
+  for(let i=1;i<(tour ? 224 : 120);i++) {
+    jobs.push(ctx.suspend(i/20).then(()=>{ tick(i); return ctx.resume() }))
+  }
+  const buf = await ctx.startRendering()
+  await Promise.all(jobs)
+  const left=buf.getChannelData(0), right=buf.getChannelData(1)
+  function rms(at,duration) {
+    let power=0, n=0
+    for(let i=Math.round(at*rate); i<Math.round((at+duration)*rate); i++) {
+      power+=left[i]**2+right[i]**2
+      n++
+    }
+    return Math.sqrt(power/(2*n))
+  }
+  let peak=0, data=''
+  for (let i=0;i<left.length;i++) {
+    peak=Math.max(peak,Math.abs(left[i]),Math.abs(right[i]))
+    if (listen) {
+      const sample=Math.round((left[i]+right[i])*65534)
+      data+=String.fromCharCode(sample&255,(sample>>8)&255)
+    }
+  }
+  const startFall = moment ?? 2.25
+  return {startup,moment,lost,peak,pcm:btoa(data),
+    energy: tour ? districts.map((_,i)=>rms(i*1.6,1.6)) :
+      [rms(.59,.44),rms(1.48,.42), ...[0,.35,.95,1.30,2.1,3.24].map(t=>rms(startFall+t,.18))]}
+}
+"""
 run = r"""
 async ([url, rate]) => {
   const {createFoley} = await import(url)
@@ -88,6 +154,29 @@ if __name__ == "__main__":
     with sync_playwright() as p:
         browser = p.chromium.launch(channel="chrome")
         page = browser.new_page()
+        if "--listen" in sys.argv:
+            # Pipe the audition to a WAV reader. No recording is loaded by the game.
+            with wave.open(sys.stdout.buffer, "wb") as wav:
+                wav.setparams((1, 2, 16000, 0, "NONE", ""))
+                frames = [page.evaluate(crossing, [url, bridge, mode, True])["pcm"]
+                          for mode in ("fall", "tour")]
+                wav.writeframes(b"".join(map(base64.b64decode, frames)))
+            browser.close()
+            sys.exit()
+        takes = {}
+        for mode in ("fall", "repeat", "cancel", "retreat", "tour"):
+            take = takes[mode] = page.evaluate(crossing, [url, bridge, mode, False])
+            print(mode, "peak %.5f rms" % take["peak"], [round(x,5) for x in take["energy"]])
+            assert 0 < take["peak"] < .205
+        fall = takes["fall"]
+        assert 3.19 < fall["lost"] - fall["moment"] < 3.21
+        assert max(abs(a-b) for a,b in zip(takes["repeat"]["energy"],fall["energy"])) < 1e-5
+        assert max(takes["cancel"]["energy"][3:]) == 0
+        assert takes["retreat"].get("moment") is None
+        light, heavy, crack, tear, splash, wave2, debris, end = fall["energy"]
+        assert heavy > light and min(crack,tear,splash,wave2) > 2 * debris > end
+        assert max(takes["retreat"]["energy"][3:]) < light
+        assert min(takes["tour"]["energy"]) > .001
         for rate in (44100, 48000):
             solo, full, waiting, crossed = page.evaluate(run, [url, rate])
             for take in (solo, full):
