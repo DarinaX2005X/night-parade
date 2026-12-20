@@ -15,6 +15,10 @@ import {createRegistry} from './registry.mjs'
 import {createScenes} from './scenes/index.mjs'
 import {createSheet} from './sheet.mjs'
 import {createSet, seats} from './stage.mjs'
+import {nightOf} from './tonight.mjs'
+import {boardAt, tramStops} from './scenes/spots.mjs'
+
+export {boardAt, tramStops}
 
 export {houses, lamps}
 
@@ -54,12 +58,18 @@ export function createGame({save = null, seed = 1, now = Date.now, storage} = {}
     bridgeBlocks: (a, b) => bridge.state === 'down' && Math.abs(b.x - copper.x) < 60 && inGap(b) && !inGap(a)
   })
   const {lead, band, crowd} = parade
-  const registry = createRegistry({rnd, emit, profile})
+  let tonight = nightOf(p.night)
+  const on = id => tonight.id === id
+  const registry = createRegistry({rnd, emit, profile, extra: () => on('inspection') ? 1 : 0})
 
   const awake = new Float32Array(houses.length), lit = new Float32Array(lamps.length)
   const up = new Uint8Array(houses.length) // woken tonight
+  const bed = new Uint8Array(houses.length), dim = new Uint8Array(lamps.length) // still to settle after last night
   const counts = Object.fromEntries(districts.map(d => [d.id, 0]))
-  houses.forEach((h, i) => { if (profile.known[i]) { counts[h.district]++; awake[i] = DOZE } })
+  // A street whose lamps you pay for never goes quite dark again.
+  const dozes = h => p.patrons.includes(h.district) ? .5 : DOZE
+  houses.forEach((h, i) => { if (profile.known[i]) { counts[h.district]++; awake[i] = dozes(h) } })
+  lamps.forEach((l, i) => { if (p.patrons.includes(l.district)) lit[i] = 1 })
 
   const state = {
     t: 0, beat: 0, now: 0, lead, band, crowd, clerks: registry.clerks, registrar: null,
@@ -69,13 +79,13 @@ export function createGame({save = null, seed = 1, now = Date.now, storage} = {}
     objective: {title: '', detail: '', target: null, path: []}, journal: {near: null, far: null},
     district: {id: 'moon', name: 'Low Moon', venue: 'Moon Shell', awake: 0, stars: 0}, set: null,
     bridge, board: registry.board, following: 0, limit: profile.limit, march: false, waltz: false,
-    night: p.night, recap: null, intro: null, profile: null
+    night: p.night, tonight, recap: null, intro: null, profile: null
   }
   let free = 0          // beats since the game began. It never jumps, so cooldowns use it
   let musicBeat = null  // the last beat heard from the music
   let lastHit = -9, lastSlot = null, quiet = 0
   const ready = {bass: 0, brass: 0, keys: 0}
-  let march = 0, waltz = 0, roar = 0, dusk = 0
+  let march = 0, waltz = 0, roar = 0, dusk = false
   let pending = [], rings = [], lines = []
   let chatter = 6, saveIn = 5
   let falling = null, crossing = 0
@@ -106,7 +116,7 @@ export function createGame({save = null, seed = 1, now = Date.now, storage} = {}
     if (up[i]) return
     const h = houses[i]
     // The top floors hear the drum and roll over. A trumpet or a Roar gets them up.
-    if (h.kind === 'tall' && !high && state.tier < 3) {
+    if (h.kind === 'tall' && !high && state.tier < 3 && !on('moon')) {
       awake[i] = Math.max(awake[i], Math.min(.62, awake[i] + amount * .5))
       return
     }
@@ -128,7 +138,7 @@ export function createGame({save = null, seed = 1, now = Date.now, storage} = {}
     if (!sure && rnd() > odds) return
     pending.push({i, at: free + .5 + rnd() * .9})
     // Some homes send two. The second one had to find a slipper.
-    if (source === 'ring' && rnd() < .45) pending.push({i, at: free + 2 + rnd() * 1.5})
+    if (source === 'ring' && rnd() < (on('fair') ? .85 : .45)) pending.push({i, at: free + 2 + rnd() * 1.5})
   }
   function star(id) {
     const share = counts[id] / totals[id]
@@ -141,7 +151,7 @@ export function createGame({save = null, seed = 1, now = Date.now, storage} = {}
   function come(i) {
     if (parade.following() >= state.limit) {
       // The street is full. Now and then somebody throws a coin instead.
-      if (rnd() < .25) profile.reward({marks: 1}, 'window')
+      if (rnd() < (on('fair') ? .4 : .12)) profile.reward({marks: 1}, 'window')
       if (chatter <= 0) {
         chatter = 20
         say('crowd', rnd.pick(full), {name: 'From the window', x: houses[i].x, y: houses[i].y})
@@ -167,6 +177,7 @@ export function createGame({save = null, seed = 1, now = Date.now, storage} = {}
     if (lit[i] >= 1) return
     lit[i] = 1
     emit('lamp', {lamp: i})
+    if (on('fog')) ring({...lampSteps[i], radius: 175, force: .6})
     profile.bump('lamps')
     sheet.note('lamp', 1)
   }
@@ -177,12 +188,15 @@ export function createGame({save = null, seed = 1, now = Date.now, storage} = {}
     for (let n = rings.length - 1; n >= 0; n--) {
       const g = rings[n], from = g.r
       g.r = Math.min(g.radius, g.r + g.speed * beats)
-      const passing = (q, d) => d >= from && (!g.cone || d < 60 ||
-        ((q.x - g.x) * g.cone.x + (q.y - g.y) * g.cone.y) / d > g.cone.cos)
-      nearHouses(g.x, g.y, g.r, (i, d) => {
+      // Wind stretches a ring one way and flattens it the other.
+      const gust = (q, d) => on('wind') && d > 1 ? d / (1 + .45 * ((q.x - g.x) * tonight.dx + (q.y - g.y) * tonight.dy) / d) : d
+      const wide = on('wind') ? g.r * 1.45 : g.r
+      const passing = (q, far, d = gust(q, far)) => d >= from && d <= g.r && (!g.cone || far < 60 ||
+        ((q.x - g.x) * g.cone.x + (q.y - g.y) * g.cone.y) / far > g.cone.cos)
+      nearHouses(g.x, g.y, wide, (i, d) => {
         if (!up[i] && passing(doors[i], d) && (g.through || visible(g, doors[i]))) rouse(i, g.force, {high: g.high})
       })
-      nearLamps(g.x, g.y, g.r, (i, d) => {
+      nearLamps(g.x, g.y, wide, (i, d) => {
         if (lit[i] < 1 && passing(lamps[i], d) && (g.through || visible(g, lampSteps[i]))) light(i)
       })
       if (g.r >= g.radius) rings.splice(n, 1)
@@ -194,8 +208,8 @@ export function createGame({save = null, seed = 1, now = Date.now, storage} = {}
     nearHouses(lead.x, lead.y, 190, (i, d) => {
       if (!up[i] && d < near && houses[i].kind !== 'tall') { near = d; best = i }
     })
-    if (best >= 0 && visible(lead, doors[best])) rouse(best, dt * .75, {source: 'pass'})
-    nearLamps(lead.x, lead.y, 95, i => { if (lit[i] < 1 && visible(lead, lampSteps[i])) light(i) })
+    if (best >= 0 && !intro.dark && visible(lead, doors[best])) rouse(best, dt * .75, {source: 'pass'})
+    if (!intro.dark) nearLamps(lead.x, lead.y, 95, i => { if (lit[i] < 1 && visible(lead, lampSteps[i])) light(i) })
   }
 
   // ---- The drum
@@ -221,19 +235,19 @@ export function createGame({save = null, seed = 1, now = Date.now, storage} = {}
     const before = state.tier
     if (quality === 'off') {
       state.combo = 0
-      state.groove = Math.max(0, state.groove - 7)
+      state.groove = Math.max(0, state.groove - (on('hush') ? 14 : 7))
     } else {
       state.combo++
       profile.bump(quality)
       profile.best('bestCombo', state.combo)
       sheet.note(quality, 1)
       sheet.note('combo', state.combo)
-      state.groove = Math.min(100, state.groove + (quality === 'perfect' ? 4 : 2.5) * (1 - state.groove / 165))
+      state.groove = Math.min(100, state.groove + (quality === 'perfect' ? on('hush') ? 6.5 : 4 : 2.5) * (1 - state.groove / 165))
     }
     retier(before)
     const reach = quality === 'perfect' ? 1 : quality === 'good' ? .84 : .42
     // Iron sings. A hit on Copper Bridge carries further.
-    const radius = RADIUS[state.tier] * reach * (onCopper(lead) && quality !== 'off' ? 1.35 : 1) * (set ? 1.25 : 1)
+    const radius = RADIUS[state.tier] * reach * (onCopper(lead) && quality !== 'off' ? 1.35 : 1) * (set ? 1.25 : 1) * (on('fog') ? .85 : 1)
     ring({x: lead.x, y: lead.y, radius, force: FORCE[state.tier] * (quality === 'off' ? .3 : quality === 'good' ? .85 : 1)})
     emit('ring', {x: lead.x, y: lead.y, radius, quality, tier: state.tier})
     intro.hit(quality)
@@ -310,7 +324,7 @@ export function createGame({save = null, seed = 1, now = Date.now, storage} = {}
       if (p.seals < 1) return false
       p.seals--
     }
-    registry.book(id, how)
+    registry.book(id, how, venueNear(700)?.id === id)
     profile.touch()
     emit('book', {venue: id, sealed: how === 'sealed', guess: registry.board.guess, line: registry.board.line})
     journal.refresh()
@@ -339,7 +353,7 @@ export function createGame({save = null, seed = 1, now = Date.now, storage} = {}
     const k = d < 2 ? 0 : Math.min(1, 160 * dt / d)
     parade.place(lead, {x: lead.x + dx * k, y: lead.y + dy * k}, dt, 67)
     if (d < 3) { lead.speed = 0; parade.face(lead, {x: lead.x, y: lead.y + 300}, dt) }
-    set.listeners = Math.max(set.listeners, state.following)
+    set.listeners = state.following
     // Chalk on the board means somebody always turns up to read it.
     if (registry.open && !summoned && set.bar >= 2) {
       summoned = true
@@ -348,7 +362,9 @@ export function createGame({save = null, seed = 1, now = Date.now, storage} = {}
         registry.summon(from.x, from.y, venue)
       }
     }
+    const clean = set.phase === 'answer' && set.hits.every(Boolean)
     const phase = set.step(state.beat)
+    if (phase && clean && registry.fluster() && profile.once('line:fluster')) say('clerk', 'Drummer, female, hat… blast. Lost my place.', {name: 'Clerk'})
     if (!phase) return
     if (phase === 'bow') return closeSet(venue)
     emit('set', {phase, venue: set.venue, bar: set.bar, pattern: set.pattern, mine: set.mine})
@@ -374,7 +390,7 @@ export function createGame({save = null, seed = 1, now = Date.now, storage} = {}
     if (kept) { p.trust.brass = 1; profile.befriend('brass', 20) }
     if (broken) p.trust.brass = -1
     for (const k of s.band) profile.befriend(k, k === s.opener ? 14 : 9)
-    const marks = 4 + Math.floor(share / 5) + s.grade * 2
+    const marks = (3 + Math.floor(share / 8) + s.grade * 2) * (chalk && on('inspection') ? 2 : 1)
     const xp = Math.round((30 + share + s.grade * 12) * (dressed ? 1.5 : 1))
     const result = {
       venue: venue.id, name: venue.venue, opener: s.opener, grade: s.grade, listeners: share, sealed: !chalk,
@@ -385,7 +401,7 @@ export function createGame({save = null, seed = 1, now = Date.now, storage} = {}
         'They clapped. Some of them on the beat.'
     }
     profile.reward({xp, marks}, 'set')
-    if (firstHere) profile.claim('play:' + venue.id, {xp: 40, seal: 1}, venue.venue)
+    if (firstHere) profile.claim('play:' + venue.id, {xp: 40, marks: 5}, venue.venue)
     emit('set', {phase: 'bow', ...result})
     for (const m of band) m.seat = null
     set = state.set = null
@@ -404,28 +420,48 @@ export function createGame({save = null, seed = 1, now = Date.now, storage} = {}
     profile.touch()
   }
   function turnNight() {
-    const recap = {night: p.night, woken: p.counts.woken, rank: profile.rank}
+    const recap = {over: p.night, woken: p.counts.woken, rank: profile.rank}
     p.setsTonight = 0
     state.night = ++p.night
+    state.tonight = tonight = nightOf(p.night)
     profile.bump('nights')
-    dusk = 1
+    dusk = true
+    for (let i = 0; i < houses.length; i++) bed[i] = up[i]
+    lamps.forEach((l, i) => { dim[i] = lit[i] > 0 && !p.patrons.includes(l.district) ? 1 : 0 })
     for (const m of band) m.used = 0
     scenes.night()
-    emit('night', recap)
+    emit('night', {...recap, tonight})
     say('town', 'The ferry horn. Somewhere, a kettle. Same time tomorrow, then?', {name: 'Bellwater'})
+    say('town', tonight.line, {name: tonight.title, hold: 8})
   }
   // The city goes back to bed, but every home you have met leaves a lamp on.
+  // Each door closes once a night, and only where nobody is looking.
   function settleDown(beats) {
-    let busy = false
+    dusk = false
     for (let i = 0; i < houses.length; i++) {
-      if (!up[i] && awake[i] <= DOZE || dist(houses[i], lead) < 760) continue
-      const floor = profile.known[i] ? DOZE : 0
-      if (awake[i] > floor) { awake[i] = Math.max(floor, awake[i] - beats * .09); busy = true }
+      if (!bed[i]) continue
+      dusk = true
+      if (dist(houses[i], lead) < 760) continue
+      const floor = profile.known[i] ? dozes(houses[i]) : 0
       up[i] = 0
+      awake[i] = Math.max(floor, awake[i] - beats * .09)
+      if (awake[i] <= floor) bed[i] = 0
     }
-    for (let i = 0; i < lamps.length; i++) if (lit[i] > 0 && dist(lamps[i], lead) > 760) { lit[i] = 0; busy = true }
-    dusk += beats
-    if (dusk > 64 && !busy) dusk = 0
+    for (let i = 0; i < lamps.length; i++) {
+      if (!dim[i]) continue
+      dusk = true
+      if (dist(lamps[i], lead) > 760) lit[i] = dim[i] = 0
+    }
+  }
+  // Everybody gets on, and everybody gets off again around the next stop.
+  function ride(from, to) {
+    parade.jump(to)
+    for (const a of [...band.filter(m => m.joined), ...crowd.filter(c => c.joined)]) {
+      Object.assign(a, settle(to.x + rnd() * 240 - 40, to.y + rnd() * 120 - 90))
+      a.way = null
+    }
+    profile.bump('trams')
+    emit('tram', {from: from.id, to: to.id})
   }
   function doorFor(person) {
     let best = null, near = Infinity
@@ -495,7 +531,7 @@ export function createGame({save = null, seed = 1, now = Date.now, storage} = {}
   // ---- Shared tools for conversations, scenes and the journal
   const game = {
     state, lead, band, crowd, profile, p, emit, say, rnd, registry, bridge, houses, lamps, doors, awake, lit, counts, totals,
-    parade, member, recruit, ring, rouse, light, come, joined, book, openSet, venueNear, doorFor, groove, buy,
+    parade, member, recruit, ride, ring, rouse, light, come, joined, book, openSet, venueNear, doorFor, groove, buy,
     get free() { return free }, get set() { return set }, get still() { return parade.still },
     get marching() { return march > free }, get waltzing() { return waltz > free },
     get falling() { return !!falling }, get busy() { return lines.length > 0 || !!state.saying },
@@ -571,7 +607,7 @@ export function createGame({save = null, seed = 1, now = Date.now, storage} = {}
     }
     state.march = march > free
     state.waltz = waltz > free
-    state.limit = profile.limit
+    state.limit = Math.min(90, profile.limit + (on('fair') ? 12 : 0))
     const d = districtAt(lead.x, lead.y)
     if (state.district.id !== d.id) {
       Object.assign(state.district, {id: d.id, name: d.name, venue: d.venue})
@@ -602,6 +638,7 @@ export function createGame({save = null, seed = 1, now = Date.now, storage} = {}
     p.equipped[placeOf(item)] = id
     profile.touch()
     emit('equip', {slot, item: id})
+    journal.stale()
     publish()
     return true
   }
@@ -609,11 +646,22 @@ export function createGame({save = null, seed = 1, now = Date.now, storage} = {}
   function grant(id) {
     if (itemById.get(id)?.how !== 'sealed') return false
     if (profile.claim('item:' + id, {item: id}, 'sealed')) profile.persist()
+    journal.stale()
     publish()
     return p.items.includes(id)
   }
-  function buy(what) {
+  function buy(what, where = null) {
     const price = prices[what]
+    if (what === 'lamps') {
+      if (p.marks < price || !(p.stars[where] > 0) || p.patrons.includes(where)) return false
+      p.marks -= price
+      p.patrons.push(where)
+      lamps.forEach((l, i) => { if (l.district === where) light(i) })
+      houses.forEach((h, i) => { if (h.district === where && profile.known[i]) awake[i] = Math.max(awake[i], .5) })
+      emit('patron', {district: where})
+      profile.claim('patron:' + where, {xp: 80}, 'lamps')
+      return true
+    }
     if (!['seal', 'dressing'].includes(what) || p.marks < price || what === 'dressing' && p.flags.dressing) return false
     p.marks -= price
     profile.touch()

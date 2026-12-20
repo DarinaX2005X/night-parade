@@ -1,4 +1,10 @@
 // Where each street scene plays. Its district comes from the map.
+import {districts} from '../../districts.mjs'
+
+// The night board in the market, and the tram stop on each square.
+export const boardAt = {x: 118, y: 1012}
+export const tramStops = districts.map(d => ({id: d.id, x: d.x - 300, y: d.y + 330}))
+
 export const spots = {
   baker: {x: -435, y: 1290},
   cat: {x: 532, y: 1330},

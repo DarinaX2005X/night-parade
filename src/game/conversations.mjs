@@ -5,11 +5,11 @@ import {gifts, prices} from './catalog.mjs'
 import {dist} from './geo.mjs'
 import {giftLabel, localReply, names, people} from './people.mjs'
 import {kinds} from './profile.mjs'
+import {boardAt, tramStops} from './scenes/spots.mjs'
 
 const LEAVE = 210, PATIENCE = 17
 const clean = text => typeof text === 'string' ?
   text.normalize('NFKC').replace(/[\p{Cc}\p{Cf}<>]/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, 240) : ''
-export const boardAt = {x: 118, y: 1012}
 
 export function createConversations(game) {
   const {state, p, profile, lead, rnd} = game
@@ -212,14 +212,37 @@ export function createConversations(game) {
   function board() {
     const wanted = game.journal.nextVenue(), b = game.registry.board
     const options = pay().map(o => o.id === 'chalk' || o.id === 'sealed' ? {...o, label: wanted.venue + ' · ' + (o.id === 'chalk' ? 'chalk, free' : 'under wax, 1 seal')} : o)
+    const keep = districts.find(d => p.stars[d.id] > 0 && !p.patrons.includes(d.id))
+    if (keep && p.marks >= prices.lamps) options.splice(-1, 0, {id: 'lamps', label: 'Keep ' + keep.name + ' lit for good · ' + prices.lamps + ' marks'})
     open({
-      who: 'board', name: 'The Night Board', line: b.line, options,
+      who: 'board', name: 'The Night Board', line: game.registry.booked ? b.line : state.tonight.title + '. ' + state.tonight.line, options,
       pick(id) {
+        if (id === 'lamps') {
+          game.buy('lamps', keep.id)
+          close()
+          return game.say('wendell', 'You’re paying for my lamps? All of ' + keep.name + '? I’ll tell them your name every night.', {name: 'Wendell'})
+        }
         if (id === 'later') return close()
         if (id === 'buy') { game.buy('seal'); return board() }
         if (game.book(wanted.id, id)) { game.journal.track('stage'); close() }
       }
     }, boardAt)
+  }
+
+  // ---- Number nine, once somebody has taught it to stop
+  function tram(here) {
+    const reach = tramStops.filter(s => s.id !== here.id && profile.has('visit:' + s.id))
+    open({
+      who: 'ida', name: 'Ida, number nine', line: rnd.pick(['Mind the step. Where to?', 'Room for all of them. Breathe in. Where to?', 'Nine stops now, and I love every one. Where to?']),
+      options: [...reach.map(s => ({id: s.id, label: districts.find(d => d.id === s.id).venue})), {id: 'bye', label: 'Walk instead'}],
+      pick(id) {
+        close()
+        const to = tramStops.find(s => s.id === id)
+        if (!to) return
+        game.ride(here, to)
+        game.say('ida', 'All change! And somebody’s left a slipper.', {name: 'Ida, number nine'})
+      }
+    }, here)
   }
 
   // ---- What E would do right now
@@ -231,6 +254,10 @@ export function createConversations(game) {
       return {kind: 'talk', id: k, label: 'Talk to ' + names[k], key: 'E'}
     const venue = game.venueNear(170)
     if (venue) return {kind: 'stage', id: venue.id, label: 'Play ' + venue.venue, key: 'E'}
+    if (p.flags.tram) {
+      const stop = tramStops.find(s => dist(s, lead) < 80)
+      if (stop) return {kind: 'tram', id: stop.id, label: 'Ride number nine', key: 'E'}
+    }
     if (dist(boardAt, lead) < 95) return {kind: 'board', id: 'board', label: 'Read the night board', key: 'E'}
     if (game.still > 1.1) {
       let best = null
@@ -246,6 +273,7 @@ export function createConversations(game) {
     if (now.kind === 'talk') meet(now.id)
     else if (now.kind === 'stage') stage(districts.find(d => d.id === now.id))
     else if (now.kind === 'board') board()
+    else if (now.kind === 'tram') tram(tramStops.find(s => s.id === now.id))
     else game.scenes.call()
     return true
   }
@@ -260,7 +288,6 @@ export function createConversations(game) {
     const text = clean(raw), talk = state.talk
     if (!text || !talk?.freeText || talk.waiting) return false
     const kind = talk.who, list = allowed(kind)
-    if (talk.options.some(o => o.id === 'bye')) { /* the page stays as it was if nothing comes back */ }
     asked = {id: ++serial, kind, text, allowed: list, until: game.free + PATIENCE}
     talk.waiting = true
     talk.said = text

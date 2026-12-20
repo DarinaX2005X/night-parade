@@ -6,6 +6,7 @@ import {lowMoon} from './lowmoon.mjs'
 import {hills} from './hills.mjs'
 import {waters} from './waters.mjs'
 import {markets} from './markets.mjs'
+import {hints} from './hints.mjs'
 import {spots} from './spots.mjs'
 
 const NEAR = 900, FAR = 1180
@@ -155,6 +156,18 @@ export function createScenes(game) {
       const s = live.find(x => x.id === id)
       return s && s.phase !== 'after' && s.def.goal?.(s, s.$) || {x: spots[id].x, y: spots[id].y}
     },
+    // A corner that could end another way, if it has already reset since last time.
+    nudge() {
+      let best = null
+      for (const d of defs) {
+        const r = p.scenes[d.id]
+        if (!r?.outcomes.length || r.night === p.night || live.some(s => s.id === d.id && s.phase === 'after') || d.open && !d.open(game)) continue
+        const left = Object.entries(hints[d.id]).find(([id, [, can]]) => !r.outcomes.includes(id) && (!can || can(game)))
+        const n = dist(spots[d.id], lead)
+        if (left && (!best || n < best.d)) best = {type: d.id, hook: left[1][0], d: n, ...spots[d.id]}
+      }
+      return best
+    },
     unseen() {
       let best = null
       for (const d of defs) {
@@ -168,7 +181,11 @@ export function createScenes(game) {
       scan -= dt
       if (scan <= 0) {
         scan = .3
-        for (let i = live.length - 1; i >= 0; i--) if (dist(live[i], lead) > FAR) drop(i)
+        for (let i = live.length - 1; i >= 0; i--) {
+          const s = live[i], far = dist(s, lead)
+          // Yesterday's ending clears away once you have walked on a little.
+          if (far > FAR || far > 350 && s.phase === 'after' && p.scenes[s.id]?.night !== p.night) drop(i)
+        }
         for (const d of defs) if (dist(spots[d.id], lead) < NEAR && !live.some(s => s.id === d.id) && (!d.open || d.open(game))) load(d)
       }
       for (const s of [...live]) {

@@ -21,7 +21,7 @@ const tram = {
       if (s.t < s.data.next) return
       Object.assign(s.data, {on: true, good: 0})
       Object.assign(o, {y: o.from, state: 'running'})
-      $.say('ida', ['Number nine! We don’t stop! We have never stopped!', 'Still not stopping! Nice hat, though!', 'Are you doing this on purpose?'][Math.min(2, s.data.pass)])
+      $.say('ida', [s.again ? 'Oh, it’s you! Not tonight! I’ve a reputation!' : 'Number nine! We don’t stop! We have never stopped!', 'Still not stopping! Nice hat, though!', 'Are you doing this on purpose?'][Math.min(2, s.data.pass)])
     }
     // Good drumming makes her look round, which slows the tram a little.
     o.y -= 150 * (1 - Math.min(.6, s.data.good * .1) - (s.data.pass >= 2 ? .25 : 0)) * beats

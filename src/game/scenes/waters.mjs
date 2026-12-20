@@ -114,7 +114,7 @@ const statue = {
         $.finish('caught')
         $.say('admiral', 'Oh, all right! I’m not the Admiral. I’m Dilys. My shift finished on Tuesday!', {now: true})
       }
-    } else if (!facing && d <= 80 && s.data.steps > 1.2) {
+    } else if (!facing && d <= 80 && s.data.steps > .5) {
       $.finish('behind')
       $.say('admiral', 'Boo. Sorry. You’ve no idea how long I’ve waited to do that. Can I come?', {now: true})
       $.follow('statue', 'Dilys', a)

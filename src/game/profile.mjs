@@ -26,7 +26,7 @@ function blank() {
     claimed: [], counts: Object.fromEntries(counters.map(k => [k, 0])),
     stars: Object.fromEntries(districtIds.map(k => [k, 0])),
     played: Object.fromEntries(districtIds.map(k => [k, 0])),
-    scenes: {}, flags: {}, chains: {}, seen: [], sheet: null, known: '', track: null, amnesty: 0
+    scenes: {}, flags: {}, chains: {}, seen: [], sheet: null, known: '', track: null, amnesty: 0, patrons: []
   }
 }
 
@@ -88,6 +88,7 @@ export function restore(raw) {
   }
   p.known = word(raw.known) ?? (typeof raw.known === 'string' ? raw.known.slice(0, 4000) : '')
   p.track = word(raw.track)
+  p.patrons = strings(raw.patrons).filter(id => districtIds.includes(id) && p.stars[id] > 0)
   // Owned things are derived where they can be, and trusted only when the id is real.
   const rank = rankAt(p.xp)
   p.achievements = strings(raw.achievements).filter(id => achievements.some(a => a.id === id))

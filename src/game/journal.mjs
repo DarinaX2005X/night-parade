@@ -71,8 +71,12 @@ export function createJournal(game) {
       if (d < reach) { best = q; reach = d }
     }
     const corner = game.scenes?.unseen()
-    if (corner && corner.d < reach) best = goal(corner.hook, 'Something is going on there.', game.scenes.goal(corner.type), {scene: corner.type})
+    if (corner && corner.d < reach) { reach = corner.d; best = goal(corner.hook, 'Something is going on there.', game.scenes.goal(corner.type), {scene: corner.type}) }
+    const again = game.scenes?.nudge()
+    if (again && again.d < reach) { reach = again.d; best = goal(again.hook, 'It ended one way last time. There’s another.', game.scenes.goal(again.type), {scene: again.type}) }
     const d = nextVenue()
+    // A show is worth a longer walk once there are people to bring to it.
+    if (best && reach > dist(d, lead) * (state.following > 24 ? .5 : 1.4)) best = null
     return best ?? goal('Play ' + d.venue, 'Bring whoever you can wake on the way.', d, {quest: 'stage'})
   }
   function far() {
@@ -143,6 +147,7 @@ export function createJournal(game) {
       pageIn -= dt
       if (timer <= 0) { timer = .35; refresh() }
     },
+    stale() { page = null },
     profile() {
       if (!page || pageIn <= 0) { page = view(); pageIn = .3 }
       return page

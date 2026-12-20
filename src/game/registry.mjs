@@ -7,7 +7,7 @@ import {clamp, dist, inside, slide, visible, walkRoute} from './geo.mjs'
 const RANGE = 250, SPREAD = 1.05, WRITE = 8
 const venue = id => districts.find(d => d.id === id)
 
-export function createRegistry({rnd, emit, profile}) {
+export function createRegistry({rnd, emit, profile, extra = () => 0}) {
   const clerks = []
   const board = {venue: null, sealed: false, guess: null, line: 'Nothing on the board yet.'}
   let serial = 1, booked = null, wrote = false
@@ -21,7 +21,8 @@ export function createRegistry({rnd, emit, profile}) {
     if (total >= 4 && plays[favourite.id] / total > .5) return favourite.id
     return rest[rnd.int(rest.length)].id
   }
-  function book(id, how) {
+  // `here` means the crew is being paid at the stage door: nobody is waiting yet.
+  function book(id, how, here = false) {
     const d = venue(id)
     booked = {id, sealed: how === 'sealed'}
     wrote = false
@@ -33,8 +34,9 @@ export function createRegistry({rnd, emit, profile}) {
       board.guess = null
       return
     }
+    if (here && board.guess === id) return
     const watch = venue(board.guess)
-    const n = Math.min(4, 2 + Math.floor(profile.rank / 6))
+    const n = Math.min(5, 2 + Math.floor(profile.rank / 7) + extra())
     for (let i = 0; i < n; i++) post(watch, i, n)
   }
   function post(d, i, n) {
@@ -55,7 +57,7 @@ export function createRegistry({rnd, emit, profile}) {
   // Booked on the spot in chalk: they walk in from the street instead.
   function summon(x, y, d) {
     for (let i = 0; i < 2; i++) {
-      const way = walkRoute({x, y}, {x: d.x + (i ? 190 : -190), y: d.y + 250})
+      const way = walkRoute({x, y}, {x: d.x + (i ? 120 : -120), y: d.y + 172})
       const c = spawn({x: x + i * 24, y}, way.length ? way : [{x: d.x, y: d.y + 300}])
       c.once = true
     }
@@ -154,7 +156,8 @@ export function createRegistry({rnd, emit, profile}) {
         c.dx = Math.cos(a); c.dy = Math.sin(a)
         continue
       }
-      if (walk(c, c.loop[c.at], 62, dt)) {
+      if (walk(c, c.loop[c.at], c.once ? 92 : 62, dt)) {
+        if (c.once && c.at === c.loop.length - 1) { turn(c, lead, dt, 4); continue }
         c.at = c.once ? Math.min(c.loop.length - 1, c.at + 1) : (c.at + 1) % c.loop.length
         c.wait = c.once ? 0 : 3
       }
@@ -163,6 +166,12 @@ export function createRegistry({rnd, emit, profile}) {
   }
 
   return {
+    // A phrase played right through makes a clerk lose his place on the form.
+    fluster() {
+      let any = false
+      for (const c of clerks) if (c.note > .1 && c.mood !== 'leave') { c.note = Math.max(0, c.note - .45); any = true }
+      return any
+    },
     clerks, board, book, summon, clear, step, spawn,
     get booked() { return booked },
     get open() { return !!booked && !booked.sealed },

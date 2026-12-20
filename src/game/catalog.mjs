@@ -76,28 +76,28 @@ export const ranks = [
 export const achievements = [
   {id: 'first-light', name: 'Who’s That?', blurb: 'Wake your first window.', metric: 'woken', goal: 1},
   {id: 'full-street', name: 'Sorry About the Noise', blurb: 'Wake 100 homes.', metric: 'woken', goal: 100, marks: 10},
-  {id: 'half-city', name: 'Nobody Is Sorry Now', blurb: 'Wake 400 homes.', metric: 'woken', goal: 400, seal: 2},
+  {id: 'half-city', name: 'Nobody Is Sorry Now', blurb: 'Wake 400 homes.', metric: 'woken', goal: 400, seal: 1},
   {id: 'in-the-pocket', name: 'In the Pocket', blurb: 'Land 16 hits in a row.', metric: 'bestCombo', goal: 16},
   {id: 'metronome', name: 'Better Than the Clock', blurb: 'Land 96 hits in a row.', metric: 'bestCombo', goal: 96, item: 'drum-clock'},
   {id: 'thunder', name: 'Roar', blurb: 'Fill the groove to Roar.', metric: 'roars', goal: 1},
   {id: 'long-roar', name: 'They Heard It in the Pans', blurb: 'Hold Roar for 16 bars, all told.', metric: 'roarBars', goal: 16, item: 'ring-thunder'},
   {id: 'hundred-perfect', name: 'Dead Centre', blurb: 'Land 100 perfect hits.', metric: 'perfect', goal: 100, marks: 10},
-  {id: 'thousand-perfect', name: 'The Dent Is Getting Deeper', blurb: 'Land 1000 perfect hits.', metric: 'perfect', goal: 1000, seal: 3},
-  {id: 'the-trio', name: 'Four Is a Parade', blurb: 'Win over Kai, Inez and Sol.', metric: 'members', goal: 3, seal: 2},
+  {id: 'thousand-perfect', name: 'The Dent Is Getting Deeper', blurb: 'Land 1000 perfect hits.', metric: 'perfect', goal: 1000, seal: 2},
+  {id: 'the-trio', name: 'Four Is a Parade', blurb: 'Win over Kai, Inez and Sol.', metric: 'members', goal: 3, seal: 1},
   {id: 'first-set', name: 'Is This Thing On', blurb: 'Play your first stage.', metric: 'sets', goal: 1},
   {id: 'open-book', name: 'Open Book', blurb: 'Play 5 sets paid in chalk.', metric: 'chalkSets', goal: 5, marks: 20},
-  {id: 'nobodys-business', name: 'Nobody’s Business', blurb: 'Play 5 sets paid under seal.', metric: 'sealedSets', goal: 5, seal: 2},
+  {id: 'nobodys-business', name: 'Nobody’s Business', blurb: 'Play 5 sets paid under seal.', metric: 'sealedSets', goal: 5, marks: 15},
   {id: 'clean-getaway', name: 'Through the Side Street', blurb: 'Play a chalked set without being written up.', metric: 'slipped', goal: 1, marks: 10},
   {id: 'dance-with-the-law', name: 'Dancing on Duty', blurb: 'Make clerks waltz 5 times.', metric: 'clerkWaltz', goal: 5, marks: 10},
   {id: 'frequent-offender', name: 'Frequent Offender', blurb: 'Get written up 3 times. Keep the receipts.', metric: 'caught', goal: 3, marks: 15},
   {id: 'copper-march', name: 'In Step', blurb: 'Take 20 people over Copper Bridge in one piece.', metric: 'copperCrowd', goal: 20, marks: 10},
   {id: 'wet-feet', name: 'Wet Feet', blurb: 'Go through Copper Bridge the other way. Down.', metric: 'bridgeFalls', goal: 1, item: 'mara-oilskin'},
   {id: 'thirty-behind', name: 'Is Everyone Behind Us?', blurb: 'Lead 30 people at once.', metric: 'bestCrowd', goal: 30, marks: 10},
-  {id: 'sixty-behind', name: 'Everyone Is Behind Us', blurb: 'Lead 60 people at once.', metric: 'bestCrowd', goal: 60, seal: 2},
+  {id: 'sixty-behind', name: 'Everyone Is Behind Us', blurb: 'Lead 60 people at once.', metric: 'bestCrowd', goal: 60, marks: 20},
   {id: 'seven-stages', name: 'All Seven', blurb: 'Play every stage in Bellwater.', metric: 'venues', goal: 7, item: 'drum-tide'},
   {id: 'street-reader', name: 'Nosy', blurb: 'See 8 street scenes through.', metric: 'scenes', goal: 8, marks: 25},
-  {id: 'both-ways', name: 'The Other Ending', blurb: 'See 5 scenes end a second way.', metric: 'secondEndings', goal: 5, seal: 2},
-  {id: 'every-corner', name: 'Every Corner', blurb: 'See every street scene in Bellwater.', metric: 'scenes', goal: 16, seal: 3},
+  {id: 'both-ways', name: 'The Other Ending', blurb: 'See 5 scenes end a second way.', metric: 'secondEndings', goal: 5, seal: 1},
+  {id: 'every-corner', name: 'Every Corner', blurb: 'See every street scene in Bellwater.', metric: 'scenes', goal: 16, seal: 2},
   {id: 'old-friends', name: 'Old Friends', blurb: 'Reach bond 5 with one musician.', metric: 'topBond', goal: 5, marks: 20},
   {id: 'lamp-count', name: 'Wendell Can Sleep In', blurb: 'Light 150 street lamps.', metric: 'lamps', goal: 150, item: 'mara-lamplighter'},
   {id: 'warm-rolls', name: 'Warm Rolls', blurb: 'Finish Odile’s delivery round.', metric: 'chain:rolls', goal: 1, item: 'mara-baker'},
@@ -122,7 +122,7 @@ export const bondGives = {
 }
 
 // What marks can buy. A thing on this list always does something you can see.
-export const prices = {seal: 10, dressing: 12, gift: 12}
+export const prices = {seal: 10, dressing: 12, gift: 12, lamps: 60}
 export const gifts = {
   bass: {name: 'a block of good rosin', who: 'Kai'},
   brass: {name: 'a jar of honey drops', who: 'Inez'},

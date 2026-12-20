@@ -42,6 +42,8 @@ export function createIntro(game) {
   }
   show()
   return {
+    // Until the first hit or the first step, the street stays as it was found.
+    get dark() { return (step === 'window' || step === 'hit') && lead.y > 1635 },
     hit() {
       hits++
       if (step === 'window' || step === 'hit') {
@@ -75,7 +77,7 @@ export function createIntro(game) {
       if (step === 'hit') {
         if (age > 14) once('nudge', () => game.say('nana', 'You hit it with the sticks, love. The round bit.', {name: 'Nana Bea', x: houses[nana].x, y: houses[nana].y}))
         // Someone who only walks still gets the street, from a neighbour with a saucepan.
-        if (age > 24 || lead.y < 1420) { first(); go('walk') }
+        if (age > 24 || lead.y < 1420 || p.members.includes('bass')) { first(); go('walk') }
       }
       if (step === 'walk' && dist(game.member('bass'), lead) < 250) go(p.members.includes('bass') ? 'power' : 'kai')
       if ((step === 'kai' || step === 'walk') && p.members.includes('bass')) go('power')
