@@ -1,9 +1,11 @@
-import {inside, roads, members, listeners} from './map.mjs'
+import {inside as inCity, insideCore, localRoads, coreRoads, members, listeners} from './map.mjs'
 
 const dist = (a,b)=>Math.hypot(b.x-a.x,b.y-a.y)
 const onStage = a=>a.y<=255 && Math.abs(a.x)<=210
 const gateY = 775
 
+function geometry(city){
+const inside=city?inCity:insideCore
 // Fraction of a straight footstep continuously covered by the union of roads.
 // Extend the covered interval from zero. Two valid endpoints alone would let
 // a player shave the corners at the mouth of a bridge.
@@ -11,8 +13,8 @@ function reach(x,y,u,v) {
   let to=0, last=-1
   while(to>last) {
     last=to
-    for(const r of roads) {
-      const px=x+u*to, py=y+v*to
+    const px=x+u*to, py=y+v*to
+    for(const r of city?localRoads(px,py):coreRoads) {
       if(px<r[0]-1e-8 || px>r[2]+1e-8 || py<r[1]-1e-8 || py>r[3]+1e-8) continue
       const tx = u===0 ? 1 : (r[u>0?2:0]-x)/u
       const ty = v===0 ? 1 : (r[v>0?3:1]-y)/v
@@ -42,7 +44,7 @@ function slide(a,u,v) {
     // along the wall, never more than half a world unit.
     if(a.id===0 && dx*dx+dy*dy<.25) {
       const budget=Math.min(.5,Math.hypot(u,v))
-      for(const [l,top,r,bottom] of roads) {
+      for(const [l,top,r,bottom] of city?localRoads(x,y):coreRoads) {
         const px=Math.max(l,Math.min(x,r)), py=Math.max(top,Math.min(y,bottom))
         if((px===x && py===y) || (px-x)*u<0 || (py-y)*v<0 || Math.hypot(px-x,py-y)>budget) continue
         if(inside(px+u,py+v) && reach(x,y,px-x,py-y)===1) return {x:px,y:py}
@@ -51,6 +53,9 @@ function slide(a,u,v) {
   }
   if(!inside(x+dx,y+dy)) {dx*=.999999;dy*=.999999}
   return {x:x+dx,y:y+dy}
+}
+
+return {slide,visible}
 }
 
 function person(id,kind,x,y) {
@@ -94,9 +99,10 @@ function seating(lead) {
   return {band,fans}
 }
 
-export function createCrowd({roam=false}={}) {
+export function createCrowd({roam=false,city=false,canJoin=()=>true,locals=[]}={}) {
+  const {slide,visible}=geometry(city)
   const lead=person(0,'drum',0,1650)
-  const actors=[...members,...listeners].map((m,i)=>person(i+1,m.kind||'fan',m.x,m.y))
+  const actors=[...members,...listeners,...locals].map((m,i)=>person(i+1,m.kind||'fan',m.x,m.y))
   const head={actor:lead,u:0,v:0}
   const moving=[head]
   const gates=[
@@ -130,7 +136,7 @@ export function createCrowd({roam=false}={}) {
   function recruit() {
     for(const a of actors) {
       const fan=a.kind==='fan'
-      if(a.joined || dist(a,lead)>(fan?118:96) || !visible(a,lead)) continue
+      if(a.joined || dist(a,lead)>(fan?118:96) || !visible(a,lead) || (!fan&&!canJoin(a.kind))) continue
       if(!visible(a,tip)) recordTurn()
       a.joined=true
       const n=fan?fanCount++:bandCount++
@@ -198,7 +204,7 @@ export function createCrowd({roam=false}={}) {
       return p.spot
     }
     const dest=trail(p,end)
-    if(p.fan && p.actor.y>=gateY && dest.y<gateY) {
+    if(p.fan && p.actor.y>=gateY && dest.y<gateY && Math.abs(dest.x)<600) {
       const g=dest.x<0?gates[0]:gates[1]
       if(g.line.length || time<g.free) {
         enqueue(g,p)
@@ -210,7 +216,7 @@ export function createCrowd({roam=false}={}) {
 
   function meter(p,dest) {
     const a=p.actor
-    if(!p.fan || a.y<gateY || dest.y>=gateY) return
+    if(!p.fan || a.y<gateY || dest.y>=gateY || Math.abs(dest.x)>=600) return
     const g=dest.x<0?gates[0]:gates[1]
     if(time>=g.free && (!g.line.length || g.line[0]===p)) {
       g.free=time+g.period

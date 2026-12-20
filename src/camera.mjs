@@ -1,3 +1,4 @@
+import {bounds} from './districts.mjs'
 // All positions refer to feet in Bellwater. Pixel measurements are CSS pixels.
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v))
 const mix = (a, b, t) => a + (b - a) * t
@@ -87,7 +88,7 @@ export function createCamera({depth = false} = {}) {
   let last
   let shot
   return {
-    update({lead, actors = [], width, height, dt, phase = 'play', reduced = false}) {
+    update({lead, actors = [], width, height, dt, phase = 'play', reduced = false, tour = false}) {
       const w = Math.max(1, width), h = Math.max(1, height)
       const top = Math.min(76, h * .25)
       const bottom = phase === 'finale' ? Math.min(70, h * .22) : 0
@@ -126,6 +127,7 @@ export function createCamera({depth = false} = {}) {
         z = shot.z
       }
       const rx = w / (2 * z), ry = h / (2 * z)
+      if(tour)return {x:clamp(x,bounds[0],bounds[2]),y:clamp(y,bounds[1],bounds[3]),zoom:z}
       return {x:clamp(x,-1600+rx,1600-rx), y:clamp(y,-800+ry,2600-ry), zoom:z}
     }
   }
