@@ -22,7 +22,7 @@ We gave the same five lines to three models, one of them in Russian. A sixth lin
 | --- | ---: | ---: | ---: | --- |
 | **Claude Sonnet** | 5 of 5 | $0.0266 | 17 s | Refused |
 | GPT Terra | 5 of 5 | $0.0049 | 12 s | Refused |
-| GPT Luna | 3 of 5 | $0.0013 | 16 s | No song |
+| GPT Luna | 3 of 5 | $0.0013 | 16 s | Refused |
 
 Reading them side by side, we chose Sonnet for songs. It finds a picture and keeps the sender's joke: "You swore you'd fail the exam / You passed, you absolute liar". Terra is clear but plainer, and in the same song it added a fear the sender never mentioned. Luna twice gave an answer we could not use. This is our own reading of five lines, not a test with listeners. Luna answers on the street, where a reply is one sentence.
 
