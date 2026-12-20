@@ -3,13 +3,12 @@ import {readFile} from 'node:fs/promises'
 import {fileURLToPath} from 'node:url'
 import {join, extname} from 'node:path'
 import {answer, once} from './server/http.mjs'
+import {isPublic} from './server/assets.mjs'
 
 const dir = fileURLToPath(new URL('.',import.meta.url))
 const port = Number(process.env.PORT || 4212)
 const script = 'text/javascript; charset=utf-8'
 const types = {'.html':'text/html; charset=utf-8','.mjs':script,'.js':script,'.css':'text/css; charset=utf-8','.json':'application/json; charset=utf-8','.woff2':'font/woff2','.svg':'image/svg+xml','.png':'image/png','.webp':'image/webp'}
-// Every path segment is spelled out, so a dot file, a parent folder or a server file never matches.
-const allowed = /^(?:index\.html|[\w-]+\.css|src\/(?:[\w-]+\/){0,4}[\w-]+(?:\.[\w-]+)*\.(?:css|mjs|js|json|png|webp|svg)|art\/(?:[\w-]+\/){0,2}[\w-]+\.(?:svg|woff2|png|webp|json))$/
 const shop = once(async () => (await import('./server/api.mjs')).createApi())
 const reply = (res,status,data) => { res.writeHead(status,{'Content-Type':'application/json'}); res.end(JSON.stringify(data)) }
 
@@ -30,7 +29,7 @@ createServer(async (req,res) => {
     }
     if (!['GET','HEAD'].includes(req.method)) return reply(res,405,{error:'method'})
     const asset = path === '/' ? 'index.html' : path.slice(1)
-    if (!allowed.test(asset)) return reply(res,404,{error:'not-found'})
+    if (!isPublic(asset)) return reply(res,404,{error:'not-found'})
     const bytes = await readFile(join(dir,asset))
     res.writeHead(200,{'Content-Type':types[extname(asset)],'Content-Length':bytes.length})
     res.end(req.method === 'HEAD' ? undefined : bytes)

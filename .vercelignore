@@ -1,0 +1,23 @@
+# Nothing is uploaded unless it is named here.
+/*
+!/index.html
+!/*.css
+!/src
+!/art
+!/api
+!/server
+!/tools
+/tools/*
+!/tools/publish.mjs
+!/vercel.json
+
+# Never, wherever it turns up.
+.*
+*.sqlite*
+*.db*
+*.env*
+*.pem
+*.key
+*.log
+*.wallet
+*.seed

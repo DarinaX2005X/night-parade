@@ -1,8 +1,8 @@
 // Small documents with a version. Every change names the version it read, so two requests,
 // two processes or two serverless functions can never both win the same order, note or cent.
 import {mkdirSync} from 'node:fs'
-import {dirname} from 'node:path'
-import {fileURLToPath} from 'node:url'
+import {homedir} from 'node:os'
+import {dirname,join} from 'node:path'
 
 // get(key) -> {value,version} or null. version 0 means "must not exist yet".
 // put(key,value,version,ttlSeconds) -> true when nobody changed the document in between.
@@ -25,7 +25,14 @@ function withUpdate(store) {
   }
 }
 
-export async function sqliteStore(file = fileURLToPath(new URL('../.data/parade.sqlite',import.meta.url))) {
+// Orders never live in the checkout, where a deploy, a backup or a commit could pick them up.
+export function dataFile(env = process.env) {
+  const base = env.LOCALAPPDATA ? join(env.LOCALAPPDATA,'NightParade') :
+    join(env.XDG_STATE_HOME || join(homedir(),'.local','state'),'night-parade')
+  return env.NP_DATA_FILE || join(base,'parade.sqlite')
+}
+
+export async function sqliteStore(file = dataFile()) {
   const {DatabaseSync} = await import('node:sqlite')
   if (file !== ':memory:') mkdirSync(dirname(file),{recursive:true,mode:0o700})
   const db = new DatabaseSync(file)
@@ -105,5 +112,5 @@ export async function openStore(env = process.env) {
   if (url) return redisStore({url,token})
   // A function has no disk. Losing an order there would be worse than not opening the shop.
   if (env.VERCEL) throw new Error('store_settings')
-  return sqliteStore(env.NP_DATA_FILE || undefined)
+  return sqliteStore(dataFile(env))
 }
