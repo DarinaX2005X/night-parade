@@ -69,7 +69,7 @@ export function createSpeech({project,choose,say,leave}) {
       input.addEventListener('keydown',e=>{ if(e.key==='Escape') { e.stopPropagation(); input.blur() } })
     }
     const out=options.some(o=>o.id==='bye'||o.id==='later'||options.length===1)
-    fill(replies,list,form,!out&&h('button.word.bye',{onclick:()=>leave()},'Walk on'))
+    fill(replies,list,form,form&&h('p.sentto',`What you type goes to the AI service that plays ${t.name??nameOf[t.who]??'them'}. Leave out real names and private things.`),!out&&h('button.word.bye',{onclick:()=>leave()},'Walk on'))
     replies.hidden=false
   }
   function speak(text,input) {
