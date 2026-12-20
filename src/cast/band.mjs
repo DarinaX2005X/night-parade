@@ -6,6 +6,8 @@ import {dye, trousers, boots, torso, bust, collar, sleeves, epaulettes, button, 
 import {curl, feather} from './mara.mjs'
 import {paint, blend, ball, egg, pill, clamp, mix, ease, add, sub, mul, unit, tau, spline} from './clay.mjs'
 
+const missing = id => { throw new Error('No such costume: ' + id) }
+
 // --- things on faces -----------------------------------------------------------
 export function glasses(c, s, f, o = {}) {
   const k = s.headR / 9, r = (o.r ?? 2.9) * k, x = (o.x ?? 3.5) * k, y = s.head + (o.y ?? .1) * k, z = s.eye.z + s.eye.r + (o.z ?? .35) * k
@@ -211,7 +213,7 @@ function kai(c, id) {
       glasses(c, s, f, {lens: dye('#101024', {r: .06}), rim: ink.gold, r: 2.75, wide: 1.1, y: .3, square: 2.6})
     }
   }
-  ;(looks[id] || looks['kai-crane'])()
+  ;(looks[id ?? 'kai-crane'] ?? missing(id))()
   bass(c, s, id === 'kai-velvet' ? {front: dye('#2a1f5e', {r: .2}), side: dye('#8a5ad0', {r: .28})} : id === 'kai-pilot' ? {front: dye('#e89a3c', {r: .26}), side: dye('#8a4a2a', {r: .34})} : {})
   s.hold = 'bass'
   return s
@@ -323,7 +325,7 @@ function inez(c, id) {
       for (const [x, y, z] of [[0, -4.6, -8.4], [4.4, -4.4, -7], [-4.4, -4.4, -7]]) curl(c, [x * k, H + y * k, z * k], unit([x, -1, z]), 2.3 * k, 1, 1, hair, J.head)
     }
   }
-  ;(looks[id] || looks['inez-bell'])()
+  ;(looks[id ?? 'inez-bell'] ?? missing(id))()
   trumpet(c, s, {ribbon: id === 'inez-sunburst' ? ink.ivory : id === 'inez-flight' ? ink.coral : null})
   s.hold = 'brass'
   return s
@@ -421,7 +423,7 @@ function sol(c, id) {
       curl(c, [2 * k, H + 6.2 * k, 7.4 * k], unit([.2, .4, 1]), 1.9 * k, 1, 2, white, J.head)
     }
   }
-  ;(looks[id] || looks['sol-pleats'])()
+  ;(looks[id ?? 'sol-pleats'] ?? missing(id))()
   accordion(c, s, id === 'sol-waltz' ? {paint: dye('#2a1f6a', {r: .16}), fold: ink.ivory, fold2: ink.coral} : id === 'sol-cardigan' ? {paint: dye('#168a84', {r: .22})} : id === 'sol-loft' ? {paint: dye('#f6e6c4', {r: .24}), fold: violet, fold2: lilac} : {})
   s.hold = 'keys'
   return s

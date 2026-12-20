@@ -263,7 +263,8 @@ export function person(c, name, o = {}) {
   return s
 }
 export function lantern(c, id) {
-  (lanterns[id] || lanterns['lantern-paper'])(c)
+  if (!lanterns[id]) throw new Error('No such lantern: ' + id)
+  lanterns[id](c)
   return plan()
 }
 export {held, skins, hairs, locks, limbs, gown, shape, brim, specs}
