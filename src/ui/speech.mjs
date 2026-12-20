@@ -23,7 +23,11 @@ export function createSpeech({project,choose,say,leave}) {
   const replies=h('div.replies',{hidden:true,role:'group','aria-label':'Your answer'})
   const live=h('p.sr',{'aria-live':'polite'})
   const bubbles=new Map()
-  let key='', sent=null
+  let key='', sent=null, deep=0
+  const view={w:innerWidth,h:innerHeight}
+  // Measured when something changes, never while the frame is being drawn.
+  const measure=()=>{ view.w=innerWidth; view.h=innerHeight; deep=replies.offsetHeight; for(const b of bubbles.values()) b.w=0 }
+  addEventListener('resize',measure)
 
   function bubble(id,small) {
     const tail=h('i.tail'), name=h('b.who'), text=h('p.said'), wait=h('span.thinking',{hidden:true,role:'img','aria-label':'Thinking'},h('i'),h('i'),h('i'))
@@ -35,11 +39,11 @@ export function createSpeech({project,choose,say,leave}) {
   }
   function place(b,point,small) {
     if(!b.w) { b.w=b.el.offsetWidth; b.hgt=b.el.offsetHeight }
-    const W=innerWidth, H=innerHeight, roof=W<720?128:92, seen=point&&point.visible!==false
+    const W=view.w, H=view.h, roof=W<720?128:92, seen=point&&point.visible!==false
     const px=seen?point.x:W/2, py=seen?point.y:H*.46
     const left=clamp(px-b.w*.42,14,Math.max(14,W-b.w-14))
     // Never on top of the tickets, never under the answers.
-    const floor=small?H*.72:H-(replies.hidden?180:replies.offsetHeight+30)
+    const floor=small?H*.72:H-(replies.hidden?180:deep+30)
     const top=clamp(py-b.hgt-26,roof,Math.max(roof,floor-b.hgt))
     put(b.el,'transform',`translate(${left.toFixed(1)}px,${top.toFixed(1)}px)`)
     const tx=clamp(px-left,24,b.w-34)
@@ -70,7 +74,7 @@ export function createSpeech({project,choose,say,leave}) {
     }
     const out=options.some(o=>o.id==='bye'||o.id==='later'||options.length===1)
     fill(replies,list,form,form&&h('p.sentto',`What you type goes to the AI service that plays ${t.name??nameOf[t.who]??'them'}. Leave out real names and private things.`),!out&&h('button.word.bye',{onclick:()=>leave()},'Walk on'))
-    replies.hidden=false
+    replies.hidden=false; deep=replies.offsetHeight
   }
   function speak(text,input) {
     sent={line:key,at:performance.now(),text,input}

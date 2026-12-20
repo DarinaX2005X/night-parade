@@ -15,7 +15,7 @@
 #np .payslip h1{font-size:44px} #np .payslip p{font-size:18px;line-height:1.36} #np .payslip .lead{font-size:21px}
 .slipstub b{font:400 30px/1 var(--shout)} #np .slipstub p{font-size:16px;line-height:1.32} .waxseal{width:168px;height:168px;overflow:visible}
 .scan{display:grid;grid-template-columns:232px minmax(0,1fr);gap:26px;align-items:center} .qr{background:#fffdf4;padding:2px} .qr svg{display:block;width:100%;height:auto;shape-rendering:crispEdges}
-.how{display:grid;gap:13px;justify-items:start} #np .payslip .price{font:400 52px/1 var(--shout);color:var(--brick)}
+.scan .how{display:grid;gap:13px;justify-items:start} #np .payslip .price{font:400 52px/1 var(--shout);color:var(--brick)}
 #np .openwallet{text-decoration:none;min-height:52px;font-size:23px!important} #np .address{display:flex;align-items:center;gap:10px;min-height:44px;font-size:16px;word-break:break-all} .address span{text-decoration:underline;text-underline-offset:4px} #np .address .icon{width:22px;height:22px}
 #np .payslip .fine{font-size:15px;color:var(--dusk)} #np .quiet{display:flex;gap:12px;align-items:center;font-size:17px;line-height:1.35} #np .quiet .icon{width:30px;height:30px}
 #np .receipt{font-size:20px} .receipt b{font:400 24px/1 var(--shout);letter-spacing:.04em}
@@ -83,7 +83,7 @@
 @media(max-width:900px){
   .orderpage{grid-template-columns:minmax(0,1fr);gap:12px;min-height:0} .goods{display:none}
   .slipbody{padding:22px 20px 24px} .slipstub{padding:12px 18px;gap:0 14px} .slipstub .waxseal{width:76px;height:76px} .slipstub{grid-template-columns:76px 1fr}
-  #np .payslip h1{font-size:36px} .scan{grid-template-columns:minmax(0,1fr);gap:16px} .how{justify-items:stretch;order:-1} .qr{width:208px;justify-self:center} #np .payslip .price{font-size:44px}
+  #np .payslip h1{font-size:36px} .scan{grid-template-columns:minmax(0,1fr);gap:16px} .scan .how{justify-items:stretch;order:-1} .qr{width:208px;justify-self:center} #np .payslip .price{font-size:44px}
   .desktop{grid-template-columns:minmax(0,1fr);gap:26px} #np .letterpaper{padding:22px 20px 26px} .stand-sheet{min-height:0;gap:16px} .letterpaper.sent{display:none!important} #np .stand-sheet>h1{font-size:37px} #np .stand-sheet .lead{font-size:18px} #np .sheetmusic{padding:18px 14px} .music{grid-template-columns:minmax(0,1fr)} #np .lyric{font-size:19px} .offer.resting{grid-template-columns:minmax(0,1fr);gap:10px} .face-aside{display:none} .atwork .portrait{width:104px;height:104px} .atwork .face{width:110px;height:110px} #np .atwork h1{font-size:38px} .stand-sheet .ticket{width:100%;padding-left:26px!important;padding-right:26px!important} .serenade .stand-sheet:has(>.mini){order:-1} .mini{height:232px} .mini .casement{--cw:270px;--ch:196px;top:16px}
   #np .servicepaper{padding:24px 20px} .servicerow{grid-template-columns:40px 1fr;gap:4px 13px} #np .servicerow .icon{width:38px;height:38px} .servicerow>div{grid-template-columns:minmax(0,1fr)}
   .casement{--ch:52vh;top:11vh} .sill{top:calc(63vh + 18px)} #np .envelope{top:37vh} .night{background-position:78% 50%;background-size:auto 100%} .afterwards .row{flex-direction:column}

@@ -60,17 +60,21 @@ export function createHud({act,open,project,yaw}) {
   const bars=h('span.bars'), venue=h('b'), opener=h('span'), ears=h('b.ears'), earsBox=h('span.listeners',icon('crowd'),ears)
   const setBoard=h('div.set.cut.on-paper',{hidden:true,role:'status'},h('div',venue,opener),bars,earsBox)
   // The phrase to play back, as notes on one bar of music, right above the hand.
-  const notes=h('span.notes'), head=h('i.playhead'), turnOf=h('b'), phrase=h('div.phrase.cut.c.on-paper',{hidden:true},turnOf,h('span.staff',notes,head))
+  const pips=h('span.pips',{hidden:true}), notes=h('span.notes'), head=h('i.playhead'), turnOf=h('b'), phrase=h('div.phrase.cut.c.on-paper',{hidden:true},turnOf,h('span.staff',notes,head),pips)
+  // A favour asked from a window: a note pinned under the sill.
+  const wish=h('span.wish'), wants=h('b'), wishPips=h('span.pips'), favour=h('div.favour.cut.b.on-paper',{hidden:true,role:'status'},wish,h('span',wants,wishPips))
   const pointer=h('div.pointer',{hidden:true,'aria-hidden':'true'},svg('<path fill="#0a0f20" opacity=".5" d="M28 8 49 28 29 48 33 33 7 35 7 23 33 22Z"/><path fill="#f4523f" d="M24 3 45 23 25 43 29 28 3 30 3 18 29 17Z"/><path fill="#ffb43f" d="M24 3 45 23 29 20Z"/>'))
   const coachText=h('span'), coach=h('p.coach.cut.night',{hidden:true,role:'status'},coachText)
   const slips=h('ul.slips',{role:'status','aria-live':'polite'})
   const beam=h('div.caught',{hidden:true,'aria-hidden':'true'})
 
-  const el=h('section.hud',{'aria-label':'Street'},beam,pointer,
+  const el=h('section.hud',{'aria-label':'Street'},beam,favour,pointer,
     h('div.north',ticket,setBoard,h('div.corner',town,pause)),slips,coach,h('div.south',phrase,prompt,verbs))
 
   let round=null, size=''
+  let wide=innerWidth, high=innerHeight, staffWidth=300
   function resize() {
+    wide=innerWidth; high=innerHeight; staffWidth=Math.min(360,wide-32)-60
     round=innerWidth<720||(matchMedia('(pointer:coarse)').matches&&innerHeight<520)
     el.classList.toggle('hands',round)
     const s=round?Math.round(clamp(innerWidth*.47,168,204)):0
@@ -126,7 +130,7 @@ export function createHud({act,open,project,yaw}) {
 
     put(el,'.talking',!!s.talk)
     const set=s.set
-    put(setBoard,'hidden',!set); put(phrase,'hidden',!set||set.phase==='bow'); put(el,'.playing',!!set)
+    put(setBoard,'hidden',!set); put(el,'.playing',!!set)
     if(set) {
       const name={bass:'Kai',brass:'Inez',keys:'Sol',drum:'Mara'}[set.opener]??''
       put(venue,'text',set.name??set.venue??'')
@@ -134,29 +138,64 @@ export function createHud({act,open,project,yaw}) {
       if(barCount!==set.bars) { barCount=set.bars; fill(bars,Array.from({length:set.bars},()=>h('i'))) }
       ;[...bars.children].forEach((b,i)=>{ put(b,'.done',i<set.bar-1); put(b,'.now',i===set.bar-1) })
       put(ears,'text',number(set.listeners??0)); put(earsBox,'aria-label',`${set.listeners??0} listening`)
-      put(turnOf,'text',{count:'Wait for the bar',call:'Listen to '+name,answer:'Play it back',lead:'Your bar, play anything',echo:'They clap it back',all:'All together'}[set.phase]??'')
-      put(phrase,'.mine',!!set.mine)
-      const list=set.pattern??[], k=list.join()
-      if(k!==phraseKey) { phraseKey=k; fill(notes,list.map(x=>h('i',{style:{'--x':x/4*100+'%'}}))) }
-      ;[...notes.children].forEach((n,i)=>put(n,'data-hit',String(set.hits?.[i]??0)))
-      const at=clamp((beat-(set.start??0)-(Math.max(1,set.bar)-1)*4)/4)
-      put(head,'--at',(set.bar<1?0:at*100).toFixed(1)+'%')
     }
+    play(s,beat); asked(s)
     point(s)
+  }
+  // Whoever wants a rhythm from the player writes it on the same line of music:
+  // a show on a stage, a scene on a corner, or Kai making up his mind.
+  function play(s,beat) {
+    const set=s.set?.phase!=='bow'&&s.set, scene=!set&&!s.talk&&s.scenes?.find(x=>x.cue), cue=scene?.cue, echo=!set&&!cue&&!s.talk&&s.echo
+    put(phrase,'hidden',!set&&!cue&&!echo)
+    if(!set&&!cue&&!echo) return
+    const name={bass:'Kai',brass:'Inez',keys:'Sol',drum:'Mara'}[set?.opener]??''
+    const j=set||cue||{pattern:[0,1,2,3],mine:true,got:echo.got,need:echo.need}
+    put(turnOf,'text',set?{count:'Wait for the bar',call:'Listen to '+name,answer:'Play it back',lead:'Your bar, play anything',echo:'They clap it back',all:'All together'}[set.phase]??'':echo?'Keep time for Kai':!j.mine?'Listen first':j.hits?'Play it back':scene.title??'Keep time')
+    put(phrase,'.mine',!!j.mine)
+    const list=j.pattern??[], k=list.join()
+    if(k!==phraseKey) { phraseKey=k; fill(notes,list.map(x=>h('i',{style:{'--x':x/4*100+'%'}}))) }
+    ;[...notes.children].forEach((n,i)=>put(n,'data-hit',String(j.hits?.[i]??0)))
+    const from=set?(set.start??0)+(Math.max(1,set.bar)-1)*4:Number.isFinite(j.at)?j.at:0, at=(((beat-from)%4)+4)%4
+    put(head,'transform',`translateX(${set&&set.bar<1?0:Math.round(at/4*staffWidth)}px)`)
+    count(pips,j.got,set?0:j.need)
+  }
+  function count(box,got=0,need=0) {
+    put(box,'hidden',!need)
+    if(!need) return
+    const n=need>14?10:need, done=need>14?Math.floor(got/need*10):Math.floor(got)
+    if(box.children.length!==n) fill(box,Array.from({length:n},()=>h('i')))
+    ;[...box.children].forEach((p,i)=>put(p,'.on',i<done))
+    put(box,'aria-label',need>14?`${Math.round(got/need*100)} per cent`:`${done} of ${need}`)
+  }
+  let wishKey=''
+  function asked(s) {
+    const a=!s.talk&&!s.set&&s.ask, q=a&&project?.(a.x,a.y,150)
+    put(favour,'hidden',!a)
+    if(!a) return
+    const key=a.house+a.does+(a.kind??'')
+    if(key!==wishKey) {
+      wishKey=key
+      fill(wish,icon({beat:'drum',hush:'moon',groove:'horn',come:'shoe',power:a.kind}[a.does]??'window'))
+      wants.textContent={beat:'Keep a steady beat',hush:'Stop drumming for a moment',groove:'Play louder',come:'Come under the window',power:{bass:'Kai’s thump',brass:'Inez’s call',keys:'Sol’s waltz'}[a.kind]}[a.does]??'They need you'
+    }
+    count(wishPips,a.got,a.does==='beat'||a.does==='hush'?a.need:0)
+    // A window out of the picture keeps its note at the edge it is behind.
+    const turn=Math.atan2(a.y-s.lead.y,a.x-s.lead.x)+Math.PI/2-(yaw?.()??0), x=q?.visible?q.x:Math.sin(turn)<0?0:wide, y=q?.visible?q.y:high*.32
+    put(favour,'transform',`translate(${Math.round(clamp(x,wide<720?126:150,wide-(wide<720?126:150)))}px,${Math.round(clamp(y,wide<720?150:110,high*.55))}px) translate(-50%,0)`)
   }
   // A paper arrow at the edge, only while the next corner is out of sight.
   function point(s) {
     const t=s.objective?.path?.[1]??s.objective?.target
     const far=t&&s.lead&&Math.hypot(t.x-s.lead.x,t.y-s.lead.y)>170
     if(!far||s.talk||s.set) { put(pointer,'hidden',true); return }
-    const q=project?.(t.x,t.y,20), phone=innerWidth<720, m=phone?30:70
-    if(q?.visible&&q.x>m&&q.x<innerWidth-m&&q.y>90&&q.y<innerHeight-150) { put(pointer,'hidden',true); return }
+    const q=project?.(t.x,t.y,20), phone=wide<720, m=phone?30:70
+    if(q?.visible&&q.x>m&&q.x<wide-m&&q.y>90&&q.y<high-150) { put(pointer,'hidden',true); return }
     // World north is up the street when the camera faces north.
     const a=Math.atan2(t.y-s.lead.y,t.x-s.lead.x)-(yaw?.()??0)
     let d=a-target; d=Math.atan2(Math.sin(d),Math.cos(d)); target+=d*.18
-    const rx=innerWidth*.5-(phone?40:130), ry=innerHeight*.5-(phone?210:150)
+    const rx=wide*.5-(phone?40:130), ry=high*.5-(phone?210:150)
     put(pointer,'hidden',false)
-    put(pointer,'transform',`translate(${(innerWidth/2+Math.cos(target)*rx).toFixed(0)}px,${(innerHeight*.47+Math.sin(target)*ry).toFixed(0)}px) rotate(${(target*180/Math.PI).toFixed(0)}deg)`)
+    put(pointer,'transform',`translate(${(wide/2+Math.cos(target)*rx).toFixed(0)}px,${(high*.47+Math.sin(target)*ry).toFixed(0)}px) rotate(${(target*180/Math.PI).toFixed(0)}deg)`)
   }
   const replay=(kind,name)=>{ const p=powers.find(x=>x.kind===kind)?.b; if(!p) return; p.classList.remove('fired','no'); void p.offsetWidth; p.classList.add(name) }
   let coachNow='', held=0
