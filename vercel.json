@@ -4,12 +4,12 @@
   "installCommand": "npm ci",
   "buildCommand": "node tools/publish.mjs",
   "outputDirectory": "dist",
-  "functions": {
-    "api/*.mjs": {
-      "maxDuration": 120,
-      "includeFiles": "server/sample.json"
+  "rewrites": [
+    {
+      "source": "/api/:route",
+      "destination": "https://darinax2005x--night-parade.us-east.modal.run/api/:route"
     }
-  },
+  ],
   "headers": [
     {
       "source": "/(.*)",
