@@ -13,7 +13,11 @@ const fakeCookie = '__cookie__:fictional-test-value';
 const hash = c => c.repeat(64);
 const height = 4_250_000;
 
-// HTTP envelopes mirror zecd 0.10.0. Invented data only. No network, file or wallet access.
+const price = 1_000_000;
+const waiting = { status: 'waiting', confirmations: 0 };
+const syncing = { status: 'syncing' };
+
+// HTTP envelopes mirror zecd 0.11.0. Invented data only. No network, file or wallet access.
 function fixture() {
   const state = {
     chain: {
@@ -62,15 +66,16 @@ function fixture() {
     return new Response(JSON.stringify(reply));
   };
   const payments = createPayments(env, { readCookie, request });
-  state.invoice = (key = order) => payments.invoice(key);
-  state.inspect = (key = order) => payments.inspect(key);
+  state.invoice = (key = order) => payments.invoice(key, price);
+  state.inspect = (key = order, options) => payments.inspect(key, { amount: price, need: 3, ...options });
+  state.probe = () => payments.probe();
   state.receive = async (changes = {}) => {
     const { memo, address } = await state.invoice();
     const note = {
       address, diversifier_index: state.receiver.diversifier_index, txid: state.raw.txid,
       amountZat: 1_000_000, memo: Buffer.from(memo).toString('hex'), memoStr: memo,
       category: 'receive', pool: 'ironwood', change: false, outgoing: false, status: 'mined',
-      blockheight: height - 9, confirmations: 10, blockhash: state.raw.blockhash,
+      blockheight: height - 9, blocktime: Math.floor(Date.now() / 1000) - 250, confirmations: 10, blockhash: state.raw.blockhash,
       outindex: 1, walletconflicts: [], ...changes
     };
     state.rows.push(note);
@@ -85,11 +90,14 @@ test('disabled by default and for non-testnet, relative or repo cookie paths', a
     { ...env, NP_ZECD_COOKIE_FILE: fileURLToPath(new URL('../.cookie', import.meta.url)) }]) {
     const p = createPayments(config);
     assert.equal(p.ready, false);
-    await assert.rejects(p.invoice(order), issue);
-    await assert.rejects(p.inspect(order), issue);
+    await assert.rejects(p.invoice(order, price), issue);
+    await assert.rejects(p.inspect(order, { amount: price }), issue);
+    assert.equal(await p.probe(), false);
   }
   const f = fixture();
   await assert.rejects(f.invoice('bad\nreference'), issue);
+  for (const amount of [undefined, 0, -1, 1.5, '1000000', 10_000_001])
+    await assert.rejects(f.inspect(order, { amount }), issue);
   assert.equal(f.calls.length, 0);
 });
 
@@ -119,13 +127,13 @@ test('repeated inspection returns one stable internal output reference without w
   const f = fixture();
   const note = await f.receive();
   const receipt = await f.inspect();
-  assert.equal(receipt.status, 'confirmed');
+  assert.equal(receipt.status, 'paid');
   assert.match(receipt.reference, /^[0-9a-f]{64}$/);
-  assert.deepEqual(Object.keys(receipt), ['status', 'reference']);
+  assert.deepEqual(Object.keys(receipt), ['status', 'confirmations', 'reference', 'extra']);
   assert.notEqual(receipt.reference, note.txid);
   note.memo = note.memo.padEnd(1024, '0');
   assert.deepEqual(await f.inspect(), receipt);
-  assert.deepEqual(await f.inspect(order + '-2'), { status: 'pending' });
+  assert.deepEqual(await f.inspect(order + '-2'), waiting);
   assert.deepEqual(f.calls.find(c => c.method === 'getrawtransaction').params, [note.txid, true]);
   assert.deepEqual(f.calls.find(c => c.method === 'getblockhash').params, [note.blockheight]);
 });
@@ -144,51 +152,75 @@ test('wrong network, signer, ownership or receiver types never produce an invoic
   }
 });
 
-test('pending while syncing or stale, including enhancement backlog', async () => {
+test('a syncing or stale wallet says so and never issues an invoice', async () => {
   for (const change of [
     f => f.chain.headers++, f => f.chain.initialblockdownload = true, f => f.chain.time -= 1900,
     f => f.chain.warnings = 'network mismatch', f => f.wallet.enhanced_through = null,
     f => f.wallet.scanning = { pending_enhancements: 1 }
   ]) {
     const f = fixture();
+    assert.equal(await f.probe(), true);
     await f.receive();
     change(f);
-    assert.deepEqual(await f.inspect(), { status: 'pending' });
+    assert.deepEqual(await f.inspect(), syncing);
+    assert.equal(await f.probe(), false);
     await assert.rejects(f.invoice(), issue);
   }
 });
 
-test('pending until tenth confirmation, stable tip and matching block', async () => {
+test('a buyer sees the note at once, then each confirmation, then paid at the agreed depth', async () => {
   const f = fixture();
-  assert.deepEqual(await f.inspect(), { status: 'pending' });
-  const note = await f.receive({ status: 'waiting', confirmations: 0 });
-  assert.deepEqual(await f.inspect(), { status: 'pending' });
-  Object.assign(note, { status: 'mined', confirmations: 9, blockheight: height - 8 });
-  assert.deepEqual(await f.inspect(), { status: 'pending' });
+  assert.deepEqual(await f.inspect(), waiting);
+  const note = await f.receive({ status: 'waiting', confirmations: 0, blockheight: undefined, blockhash: undefined });
+  assert.deepEqual(await f.inspect(), { status: 'seen', confirmations: 0, extra: 0 });
+  for (const depth of [1, 2]) {
+    Object.assign(note, { status: 'mined', confirmations: depth, blockheight: height - depth + 1, blockhash: hash('3') });
+    assert.deepEqual(await f.inspect(), { status: 'seen', confirmations: depth, extra: 0 });
+  }
+  Object.assign(note, { confirmations: 3, blockheight: height - 2 });
+  Object.assign(f.raw, { confirmations: 3, height: height - 2 });
+  assert.equal((await f.inspect()).status, 'paid');
+  assert.equal((await f.inspect(order, { need: 10 })).status, 'seen');
+});
+
+test('a moving chain never counts as paid', async () => {
+  const f = fixture();
+  const note = await f.receive({ confirmations: 9 });
+  assert.equal((await f.inspect()).status, 'seen'); // depth and height disagree
   note.confirmations = 10;
-  assert.deepEqual(await f.inspect(), { status: 'pending' });
-  note.blockheight--;
   f.canonical = hash('6');
-  assert.deepEqual(await f.inspect(), { status: 'pending' });
+  assert.equal((await f.inspect()).status, 'seen'); // the block was replaced
   f.canonical = note.blockhash;
   let checks = 0;
   f.adjust = (method, reply) => {
     if (method === 'getblockchaininfo' && ++checks === 2) reply.result.bestblockhash = hash('7');
   };
-  assert.deepEqual(await f.inspect(), { status: 'pending' });
+  assert.equal((await f.inspect()).status, 'seen'); // the tip moved while we read
+  f.adjust = null;
+  f.rows.length = 0;
+  assert.deepEqual(await f.inspect(), waiting); // reorganised away
 });
 
-test('incorrect order, amount, pool, memo, outgoing and conflicted notes require review', async () => {
-  for (const fields of [
-    { address: 'other' }, { diversifier_index: 7 }, { amountZat: 999999 }, { amountZat: 1000001 },
-    { pool: 'transparent' }, { pool: 'orchard' }, { memoStr: 'other' }, { memo: '00' },
-    { outgoing: true }, { category: 'send' }, { change: true }, { outindex: 2 },
-    { walletconflicts: ['x'] }, { status: 'other' }
+test('wrong address, amount, pool, memo or direction goes to review with its reason', async () => {
+  for (const [fields, why] of [
+    [{ address: 'other' }, 'address'], [{ diversifier_index: 7 }, 'address'],
+    [{ amountZat: 999999 }, 'amount'], [{ amountZat: 1000001 }, 'amount'],
+    [{ pool: 'transparent' }, 'pool'], [{ pool: 'orchard' }, 'pool'], [{ pool: 'sapling' }, 'pool'],
+    [{ memoStr: 'other' }, 'memo'], [{ memo: '00' }, 'memo'], [{ memo: undefined, memoStr: undefined }, 'memo'],
+    [{ outgoing: true }, 'shape'], [{ category: 'send' }, 'shape'], [{ change: true }, 'shape'],
+    [{ walletconflicts: ['x'] }, 'shape'], [{ status: 'other' }, 'shape'], [{ outindex: 2 }, 'transparent']
   ]) {
     const f = fixture();
     await f.receive(fields);
-    assert.deepEqual(await f.inspect(), { status: 'review' });
+    assert.deepEqual(await f.inspect(), { status: 'review', why }, JSON.stringify(fields));
+    if (fields.outindex) continue;
+    // The same mistake is already visible before it is mined.
+    Object.assign(f.rows[0], { status: fields.status ?? 'waiting' });
+    assert.equal((await f.inspect()).status, 'review');
   }
+  const f = fixture();
+  await f.receive({ status: 'expired', confirmations: -1 });
+  assert.deepEqual(await f.inspect(), waiting); // never mined, so the buyer still has the money
 });
 
 test('reject transparent, cross-pool, wrong raw tx and missing Ironwood', async () => {
@@ -199,20 +231,30 @@ test('reject transparent, cross-pool, wrong raw tx and missing Ironwood', async 
     const f = fixture();
     await f.receive();
     Object.assign(f.raw, fields);
-    assert.deepEqual(await f.inspect(), { status: 'review' });
+    assert.deepEqual(await f.inspect(), { status: 'review', why: 'transparent' });
   }
 });
 
-test('finds older page, holds multiple receipts and refuses truncated scans', async () => {
+test('finds an older page, grants a double payment once and refuses a truncated scan', async () => {
   const f = fixture();
-  const unrelated = { address: 'unrelated', diversifier_index: 8 };
+  const unrelated = { address: 'unrelated', diversifier_index: 8, status: 'mined', blocktime: Math.floor(Date.now() / 1000) };
   f.rows = Array(100).fill(unrelated);
   const note = await f.receive();
-  assert.equal((await f.inspect()).status, 'confirmed');
-  f.rows[0] = { ...note, txid: hash('b') };
-  assert.deepEqual(await f.inspect(), { status: 'review' });
+  const first = await f.inspect();
+  assert.equal(first.status, 'paid');
+  // A second payment is reported for a refund. The first one keeps the order.
+  f.rows[0] = { ...note, txid: hash('b'), blockheight: height, confirmations: 1 };
+  assert.deepEqual(await f.inspect(), { ...first, extra: 1 });
+  f.rows[0] = { ...note, txid: hash('b'), amountZat: 5, blockheight: height - 20, confirmations: 21 };
+  assert.deepEqual(await f.inspect(), { ...first, extra: 1 });
   f.rows = [note, ...Array(1999).fill(unrelated)];
-  assert.deepEqual(await f.inspect(), { status: 'review' });
+  assert.deepEqual(await f.inspect(), { status: 'review', why: 'history' });
+  // Pages that are older than the order are never read.
+  const since = Math.floor(Date.now() / 1000) - 300;
+  f.rows = [...Array(99).fill(unrelated), note, ...Array(3000).fill({ ...unrelated, blocktime: since - 90_000 })];
+  f.calls.length = 0;
+  assert.equal((await f.inspect(order, { since })).status, 'paid');
+  assert.equal(f.calls.filter(c => c.method === 'z_listtransactions').length, 2);
 });
 
 test('failed, malformed and mismatched RPC replies remain generic', async () => {
@@ -224,6 +266,6 @@ test('failed, malformed and mismatched RPC replies remain generic', async () => 
     async () => new Response('x'.repeat(2_097_153))
   ]) {
     const p = createPayments(env, { readCookie: async () => fakeCookie, request });
-    await assert.rejects(p.inspect(order), { message: 'Testnet checkout unavailable' });
+    await assert.rejects(p.inspect(order, { amount: price }), { message: 'Testnet checkout unavailable' });
   }
 });

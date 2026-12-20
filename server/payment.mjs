@@ -1,4 +1,5 @@
-// Dedicated watch-only zecd 0.10.0 on loopback. There is no payment simulator here.
+// Reads a dedicated watch-only zecd over loopback. It can see payments and never make one.
+// There is no payment simulator here and no setting that turns one on.
 import { createHash, randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { basename, isAbsolute, relative, sep } from 'node:path';
@@ -6,17 +7,18 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 const RPC = 'http://127.0.0.1:18232/';
-const PRICE = 1_000_000;
-const AMOUNT = `0.${String(PRICE).padStart(8, '0')}`;
-const DEPTH = 10;
 const PAGE = 100;
+const MAX_ROWS = 2000;
+// A wallet clock can run behind ours. Look a little further back than the order itself.
+const SLACK = 7200;
 const HASH = /^[0-9a-f]{64}$/;
 const isHash = value => typeof value === 'string' && HASH.test(value);
 const integer = n => Number.isSafeInteger(n) && n >= 0;
 const empty = a => Array.isArray(a) && a.length === 0;
 const orchardOnly = a => Array.isArray(a) && a.length === 1 && a[0] === 'orchard';
-const pending = () => ({ status: 'pending' });
-const review = () => ({ status: 'review' });
+const waiting = () => ({ status: 'waiting', confirmations: 0 });
+const syncing = () => ({ status: 'syncing' });
+const review = why => ({ status: 'review', why });
 const digest = input => createHash('sha256').update(input).digest('hex');
 const unavailable = () => new Error('Testnet checkout unavailable');
 
@@ -107,37 +109,59 @@ function shielded(raw, note) {
     integer(raw.ironwood.valueBalanceZat);
 }
 
-async function inspectHistory(rpc, target, tip) {
-  let note;
+// Everything the wallet received at this order's address, under its index or with its memo.
+async function received(rpc, target, since) {
+  const found = [];
   for (let offset = 0; ; offset += PAGE) {
-    // Bounded scan of a dedicated small wallet. Never approve a truncated history.
-    if (offset >= 2000) return review();
+    // Never decide on a truncated history.
+    if (offset >= MAX_ROWS) return null;
     const rows = await rpc('z_listtransactions', [PAGE, offset, true]);
     if (!Array.isArray(rows) || rows.length > PAGE) throw unavailable();
-    for (const row of rows) {
-      if (row.address !== target.address && row.diversifier_index !== target.index &&
-          row.memoStr !== target.memo) continue;
-      if (row.status === 'expired') continue;
-      if (note || row.address !== target.address || row.diversifier_index !== target.index ||
-          row.category !== 'receive' || row.outgoing !== false || row.change !== false ||
-          row.pool !== 'ironwood' || row.amountZat !== PRICE || !isHash(row.txid) ||
-          !integer(row.outindex) || !empty(row.walletconflicts)) return review();
-      note = row;
-    }
-    if (rows.length < PAGE) break;
+    found.push(...rows.filter(row => row.address === target.address ||
+      row.diversifier_index === target.index || row.memoStr === target.memo));
+    // Pages run from the newest to the oldest, so an order never needs the years before it.
+    const older = row => row.status === 'mined' && integer(row.blocktime) && row.blocktime < since - SLACK;
+    if (rows.length < PAGE || rows.every(older)) return found;
   }
-  if (!note || note.status === 'waiting') return pending();
-  if (note.status !== 'mined' || !matchesMemo(note, target.memo) ||
-      !integer(note.blockheight) || !isHash(note.blockhash) || !integer(note.confirmations) ||
-      note.blockheight > tip.blocks) return review();
-  if (note.confirmations < DEPTH || note.confirmations !== tip.blocks - note.blockheight + 1) return pending();
-  if (await rpc('getblockhash', [note.blockheight]) !== note.blockhash) return pending();
+}
+
+// What is wrong with a note, judged before it is mined. An empty string means nothing.
+function fault(row, target, amount) {
+  if (row.address !== target.address || row.diversifier_index !== target.index) return 'address';
+  if (row.category !== 'receive' || row.outgoing !== false || row.change !== false ||
+      !isHash(row.txid) || !integer(row.outindex) || !empty(row.walletconflicts)) return 'shape';
+  if (row.pool !== 'ironwood') return 'pool';
+  if (row.amountZat !== amount) return 'amount';
+  if (!matchesMemo(row, target.memo)) return 'memo';
+  return row.status === 'waiting' || row.status === 'mined' ? '' : 'shape';
+}
+
+async function inspectHistory(rpc, target, tip, { amount, since, need }) {
+  const rows = await received(rpc, target, since);
+  if (!rows) return review('history');
+  const live = rows.filter(row => row.status !== 'expired');
+  if (!live.length) return waiting();
+  const good = live.filter(row => !fault(row, target, amount));
+  if (!good.length) return review(fault(live[0], target, amount));
+
+  // The oldest exact payment buys the order. Anything else that arrived is reported, never granted.
+  good.sort((a, b) => (a.blockheight ?? Infinity) - (b.blockheight ?? Infinity) ||
+    (a.txid < b.txid ? -1 : a.txid > b.txid ? 1 : a.outindex - b.outindex));
+  const note = good[0], extra = live.length - 1;
+  const seen = (confirmations = 0) => ({ status: 'seen', confirmations, extra });
+  if (note.status === 'waiting') return seen();
+  if (!integer(note.blockheight) || !isHash(note.blockhash) || !integer(note.confirmations) ||
+      note.blockheight > tip.blocks) return review('shape');
+  if (note.confirmations !== tip.blocks - note.blockheight + 1) return seen();
+  if (note.confirmations < need) return seen(note.confirmations);
+  if (await rpc('getblockhash', [note.blockheight]) !== note.blockhash) return seen();
   const raw = await rpc('getrawtransaction', [note.txid, true]);
-  if (!shielded(raw, note)) return review();
+  if (!shielded(raw, note)) return review('transparent');
+  // The chain must not have moved while we were reading it.
   const after = await snapshot(rpc);
-  if (!after || after.blocks !== tip.blocks || after.bestblockhash !== tip.bestblockhash) return pending();
+  if (!after || after.blocks !== tip.blocks || after.bestblockhash !== tip.bestblockhash) return seen(note.confirmations);
   const reference = digest(`test/${note.txid}/ironwood/${note.outindex}`);
-  return { status: 'confirmed', reference };
+  return { status: 'paid', confirmations: note.confirmations, reference, extra };
 }
 
 // Tests inject a synthetic HTTP transport and cookie reader. No environment
@@ -148,26 +172,41 @@ export function createPayments(env = process.env, { request = fetch, readCookie 
   const ready = env.NP_ZCASH_NETWORK === 'testnet' && typeof file === 'string' && isAbsolute(file) &&
     basename(file) === '.cookie' && (pathFromRoot.startsWith('..' + sep) || isAbsolute(pathFromRoot));
 
-  async function run(orderId, inspect) {
-    if (!ready || typeof orderId !== 'string' || !/^[a-zA-Z0-9_-]{16,128}$/.test(orderId)) throw unavailable();
+  async function connect() {
+    const cookie = (await readCookie(file, 'utf8')).trim();
+    if (!/^__cookie__:[!-~]{16,256}$/.test(cookie)) throw unavailable();
+    return client(cookie, request);
+  }
+
+  async function run(orderId, amount, work) {
+    if (!ready || typeof orderId !== 'string' || !/^[a-zA-Z0-9_-]{16,128}$/.test(orderId) ||
+        !integer(amount) || amount < 1 || amount > 10_000_000) throw unavailable();
     try {
-      const cookie = (await readCookie(file, 'utf8')).trim();
-      if (!/^__cookie__:[!-~]{16,256}$/.test(cookie)) throw unavailable();
-      const rpc = client(cookie, request);
-      const tip = await snapshot(rpc);
-      if (!tip) {
-        if (inspect) return pending();
-        throw unavailable();
-      }
-      const target = await derive(rpc, orderId);
-      if (inspect) return await inspectHistory(rpc, target, tip);
-      const { address, memo } = target;
-      const uri = `zcash:${address}?amount=${AMOUNT}&memo=${Buffer.from(memo).toString('base64url')}`;
-      return { address, uri, amount: AMOUNT, memo };
+      return await work(await connect());
     } catch {
       // RPC bodies, exceptions, paths, and identifiers stay out of the router.
       throw unavailable();
     }
   }
-  return { ready, invoice: id => run(id, false), inspect: id => run(id, true) };
+
+  const invoice = (orderId, amount) => run(orderId, amount, async rpc => {
+    if (!await snapshot(rpc)) throw unavailable();
+    const { address, memo } = await derive(rpc, orderId);
+    const price = (amount / 1e8).toFixed(8);
+    const uri = `zcash:${address}?amount=${price}&memo=${Buffer.from(memo).toString('base64url')}`;
+    return { address, uri, amount: price, memo };
+  });
+
+  // since is the order's creation time in seconds. need is the depth that counts as paid.
+  const inspect = (orderId, { amount, since = 0, need = 10 } = {}) => run(orderId, amount, async rpc => {
+    const tip = await snapshot(rpc);
+    if (!tip) return syncing();
+    return inspectHistory(rpc, await derive(rpc, orderId), tip, { amount, since, need });
+  });
+
+  // Can a buyer pay right now? Answers false for any doubt.
+  async function probe() {
+    try { return ready && !!await snapshot(await connect()); } catch { return false; }
+  }
+  return { ready, invoice, inspect, probe };
 }

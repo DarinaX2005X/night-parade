@@ -1,6 +1,6 @@
 [CmdletBinding()]
 param(
-    [ValidateSet('Save','Status','Inspect','Probe','Serve')]
+    [ValidateSet('Save','Status','Inspect','Probe','Compare','Serve')]
     [string]$Action = 'Status',
     [switch]$AllowLive
 )
@@ -44,6 +44,8 @@ try {
     $env:OVERPAY_ENABLED = '1'
     if ($Action -eq 'Inspect') {
         & node (Join-Path $PSScriptRoot 'inspect.mjs')
+    } elseif ($Action -eq 'Compare') {
+        & node (Join-Path $PSScriptRoot 'compare.mjs') '--spend'
     } elseif ($Action -eq 'Probe') {
         & node (Join-Path $PSScriptRoot 'probe.mjs') '--one-order'
     } else {
