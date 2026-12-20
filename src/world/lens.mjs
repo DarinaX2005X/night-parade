@@ -45,7 +45,7 @@ export function createLens() {
     // the far street fill the middle, the near wall keeps the other side dark.
     title(o,state,dt,t) {
       const L=state.lead, w=aspect>1, fx=0, s=w?-118:0, b=Math.sin(t*.16)
-      o.p.set(L.x+s*.35+b*5,w?46:58,L.y+(w?232:330)); o.l.set(L.x+s+b*2,w?86:120,L.y-160); o.fov=w?36:40
+      o.p.set(L.x+s*.35+b*5,w?46:58,L.y+(w?232:330)); o.l.set(L.x+s+b*2,w?86:-5,L.y-160); o.fov=w?36:40
     },
     talk(o,state) {
       const L=state.lead, who=state.talkAt??state.band?.[0]??L, mx=(L.x+who.x)/2,my=(L.y+who.y)/2, a=Math.atan2(who.x-L.x,-(who.y-L.y)||.01)+1.05

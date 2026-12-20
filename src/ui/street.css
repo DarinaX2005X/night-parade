@@ -137,3 +137,6 @@
   #np .poster{top:150px} .poster .n{font-size:84px} #np .poster h2{font-size:32px}
   #np .reply{font-size:21px;min-height:48px}
 }
+
+/* Nobody is talked over by a poster. */
+.talking .poster{visibility:hidden}
