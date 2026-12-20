@@ -42,13 +42,12 @@ const baker = {
       $.say('odile', 'Look at them. Take forty for the road, they’re no use cold.', {now: true})
     }
   },
-  after(s, $, how) {
+  after(s, $, how, fresh) {
     $.prop('dough').state = how === 'rise' ? 'risen' : 'flat'
     $.prop('dough').rise = how === 'rise' ? 1 : .1
     $.who('odile').pose = 'wave'
-    if (s.t > 0 || s.data.paid) return
-    s.data.paid = true
-    if ($.flags.rolls !== true) $.flags.rolls = true
+    if (!fresh) return
+    $.flags.rolls = true
     $.wake(how === 'rise' ? 460 : 300)
   },
   prompt: (s, $) => s.phase === 'after' && $.near(130) ? 'Talk to Odile' : null,
@@ -75,10 +74,7 @@ const cat = {
   },
   tick(s, $, dt, beats) {
     const c = $.who('admiral'), loot = $.prop('loot'), q = perches[s.data.perch]
-    if (s.phase === 'after') {
-      if (s.data.down && !s.data.gone && $.walk(c, $.lead, 120, dt)) s.data.gone = true
-      return
-    }
+    if (s.phase === 'after') return
     if (s.phase === 'idle' && $.near(330)) {
       $.to('play')
       $.mara(s.again ? 'Admiral. Is that a clerk’s pencil? Good boy. I mean, give it here.' : 'Evening, Admiral. That button isn’t yours. He hates drums, this one.')
@@ -99,8 +95,7 @@ const cat = {
     c.mood = s.data.quiet > 2 ? 'curious' : 'smug'
     if (s.data.quiet > 3 && $.once('slow')) $.say('admiral', 'Mrp?')
     if (s.data.quiet >= 8) {
-      s.data.down = true
-      Object.assign(c, {z: 0, pose: 'walk'})
+      c.z = 0
       loot.state = 'given'
       $.finish('purr')
       $.mara('He put it down by my boot. He’s coming with us. I don’t think we get a say.', true)
@@ -197,13 +192,14 @@ const window3 = {
     $.say('ott', 'I’ll have it! Whatever it is! I’m coming down!')
     $.say('vesper', 'Take him. And tell the man with the fishing rod he’s late.')
   },
-  after(s, $, how) {
+  after(s, $, how, fresh) {
     const open = how === 'open'
     $.prop(open ? 'sash' : 'sash2').state = 'open'
     $.who(open ? 'vesper' : 'ott').pose = 'lean'
-    if (s.data.paid) return
-    s.data.paid = true
-    if (!open) { $.who('ott').pose = 'gone'; $.follow('neighbour', 'Mr. Ott') } else $.wake(360)
+    if (!open) $.who('ott').pose = 'gone'
+    if (!fresh) return
+    if (open) $.wake(360)
+    else $.follow('neighbour', 'Mr. Ott')
   },
   prompt: (s, $) => s.phase === 'after' && s.outcome === 'open' && $.near(120) ? 'Call up to Mrs. Vesper' : null,
   call(s, $) {
@@ -213,7 +209,7 @@ const window3 = {
 }
 
 const registrar = {
-  id: 'registrar', title: 'Off Duty', hook: 'Somebody is humming on Copper Bridge',
+  id: 'registrar', title: 'Off Duty', hook: 'Somebody is humming at the end of Copper Bridge',
   open: g => g.p.counts.sets > 0,
   outcomes: {
     duet: {xp: 70, seal: 1, marks: 0, says: 'For one night he isn’t looking.'},
@@ -221,26 +217,30 @@ const registrar = {
     bearer: {xp: 120, seal: 2, marks: 0, says: 'Good evening, Mr. Bearer. All of you.'}
   },
   setup(s, $) {
-    s.data = {good: 0, side: 0, licence: $.flags.licence === 'stamped'}
-    $.person('registrar', 'registrar', -262, 690, {name: 'Registrar Ledger', dx: -1, dy: 0, pose: 'hum', stride: 0})
-    $.thing('lantern', 'lantern', -258, 712, 0, 'lit')
+    s.data = {good: 0, side: 0}
+    $.person('registrar', 'registrar', -262, 872, {name: 'Registrar Ledger', dx: -1, dy: 0, pose: 'hum', stride: 0})
+    $.thing('lantern', 'lantern', -250, 896, 0, 'lit')
   },
   tick(s, $) {
     const him = $.who('registrar')
-    if (s.phase === 'after') return
-    const y = $.lead.y, x = $.lead.x, near = Math.abs(x + 235) < 90
+    s.data.licence = $.flags.licence === 'stamped'
+    if (s.phase === 'after') {
+      if (s.data.licence && $.near(260) && $.once('paper')) $.say('registrar', 'You have a paper. I can always hear a paper.')
+      return
+    }
+    const y = $.lead.y, x = $.lead.x, near = Math.abs(x + 235) < 130
     if (s.phase === 'idle' && $.near(300)) {
       $.to('play')
-      s.data.side = y > 690 ? 1 : -1
-      if (s.data.licence) $.say('registrar', 'You have a paper. I can always hear a paper.')
-      else $.say('registrar', s.again ? '♪ Hm hm hmm, hm. ♪ You again. I was clearing my throat.' : '♪ Hm hm hmm, hm hm. ♪')
+      s.data.side = y > 800 ? 1 : -1
+      if (!s.data.licence) $.say('registrar', s.again ? '♪ Hm hm hmm, hm. ♪ You again. I was clearing my throat.' : '♪ Hm hm hmm, hm hm. ♪')
     }
+    if (s.data.licence && $.near(260) && $.once('paper')) $.say('registrar', 'You have a paper. I can always hear a paper.')
     if (s.phase === 'play' || s.phase === 'duet') {
       if ($.near(170)) $.face(him)
       if (!$.near(620)) return $.to('idle')
     }
     // Walk by without a word or a drumbeat, and he returns the favour.
-    if (s.phase === 'play' && near && !s.data.noise && !s.data.spoke && !s.data.licence && (s.data.side > 0 ? y < 545 : y > 815)) {
+    if (s.phase === 'play' && near && !s.data.noise && !s.data.spoke && !s.data.licence && (s.data.side > 0 ? y < 700 : y > 1010)) {
       him.dx = -1; him.dy = 0
       $.finish('slip')
       $.say('registrar', 'What a very interesting river.', {now: true})
@@ -262,13 +262,13 @@ const registrar = {
       $.say('registrar', 'Tomorrow the board may say what it likes. I shall be looking at this river.', {now: true})
     }
   },
-  prompt: (s, $) => s.phase !== 'after' && $.near(130) ? (s.data.licence ? 'Show him the licence' : 'Say good evening') :
-    s.phase === 'after' && $.near(110) ? 'Talk to Ledger' : null,
+  prompt: (s, $) => !$.near(130) || s.phase === 'duet' ? null : s.data.licence ? 'Show him the licence' :
+    s.phase === 'after' ? 'Talk to Ledger' : 'Say good evening',
   call(s, $) {
     s.data.spoke = true
+    if (s.data.licence) return licence(s, $)
     if (s.phase === 'after') return $.page('registrar', s.outcome === 'bearer' ? 'Form closed. I find I have a free evening. It is quite large.' :
       'I was good, you know. There were medals. Small ones.', [['bye', 'Good night']], () => $.shut(), {freeText: true})
-    if (s.data.licence) return licence(s, $)
     const pages = [['drum', 'Drum along, softly'], ['ask', 'What’s that tune?'], ['bye', 'Leave him to it']]
     $.page('registrar', 'I am off duty. This is a bridge. Humming is not an offence.', pages, id => {
       if (id === 'ask') return $.page('registrar', 'The Low C Waltz. There was a hall. I was quite good. Then I was quite busy.',
@@ -297,10 +297,11 @@ function licence(s, $) {
   $.page('registrar', 'Stamped. Signed. And the name is “Bearer”. Which of you is Bearer?', [['all', 'Ask the parade']], () => {
     $.shut()
     $.flags.licence = 'shown'
+    $.reopen()
     $.finish('bearer')
     $.game.p.amnesty = 3
     $.game.say('crowd', 'I am! Me! That’s me! My mother was a Bearer!', {name: 'Everybody', now: true})
-    $.say('registrar', 'I see. Good evening, Mr. Bearer. All forty of you.')
+    $.say('registrar', 'I see. Good evening, Mr. Bearer. All of you.')
   })
 }
 

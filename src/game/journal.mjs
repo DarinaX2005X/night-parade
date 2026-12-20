@@ -71,7 +71,7 @@ export function createJournal(game) {
       if (d < reach) { best = q; reach = d }
     }
     const corner = game.scenes?.unseen()
-    if (corner && corner.d < reach) best = goal(corner.hook, 'Something is going on there.', {x: corner.x, y: corner.y}, {scene: corner.type})
+    if (corner && corner.d < reach) best = goal(corner.hook, 'Something is going on there.', game.scenes.goal(corner.type), {scene: corner.type})
     const d = nextVenue()
     return best ?? goal('Play ' + d.venue, 'Bring whoever you can wake on the way.', d, {quest: 'stage'})
   }

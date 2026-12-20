@@ -38,6 +38,7 @@ const lamplighter = {
     $.prop('cart').state = 'squashed'
     Object.assign($.who('wendell'), {x: -44, y: -2575, z: 22, pose: 'ferns'})
   },
+  goal: (s, $) => s.phase === 'creep' ? {x: 0, y: s.y - s.data.from * 260} : null,
   prompt: (s, $) => s.phase === 'after' && s.outcome === 'crash' && $.near(120) ? 'Help Wendell up' : null,
   call(s, $) {
     $.page('wendell', 'I was awake. That was a ladder test. It failed. Put that in your drum.', [['bye', 'Sleep well, Wendell']],
@@ -84,6 +85,12 @@ const laundry = {
       } else if (!$.near(760)) $.to('idle')
     }
     s.data.y = y
+  },
+  goal(s, $) {
+    const left = LINES.filter((y, i) => $.prop('line' + i).state === 'hanging')
+    if (!left.length) return null
+    const y = left.reduce((a, b) => Math.abs(b - $.lead.y) > Math.abs(a - $.lead.y) ? b : a)
+    return {x: -1180, y: y + Math.sign(y - $.lead.y) * 70}
   },
   after(s, $, how, fresh) {
     LINES.forEach((y, i) => { $.prop('line' + i).state = how === 'flags' ? 'gone' : i % 2 ? 'stuck' : 'hanging' })
@@ -199,6 +206,7 @@ const mayor = {
     if (kind === 'brass') s.data.stir += 3
     else s.data.heard = $.now + 8
   },
+  goal: (s, $) => s.phase !== 'walk' ? null : $.now - s.data.heard < 4 || s.data.sleeve ? HOME : {x: $.who('mayor').x, y: $.who('mayor').y},
   prompt: (s, $) => s.phase === 'walk' && !s.data.sleeve && $.near(110, $.who('mayor')) ? 'Take his sleeve' : null,
   call(s, $) {
     s.data.sleeve = true

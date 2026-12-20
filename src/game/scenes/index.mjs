@@ -35,7 +35,7 @@ export function createScenes(game) {
     const done = r?.night === p.night && r.last
     if (done) { s.phase = 'after'; s.outcome = r.last }
     def.setup(s, $)
-    if (done) def.after?.(s, $, r.last)
+    if (done) def.after?.(s, $, r.last, false)
     return s
   }
   function drop(i) {
@@ -103,6 +103,8 @@ export function createScenes(game) {
       },
       crowd(n) { for (let i = 0; i < n; i++) if (game.parade.following() < state.limit) game.joined(game.parade.add(settle(s.x + (game.rnd() - .5) * 160, s.y + (game.rnd() - .5) * 90))) },
       once: key => s.data['_' + key] ? false : (s.data['_' + key] = true),
+      // A finished corner can still have one more thing to say tonight.
+      reopen() { if (s.phase === 'after') s.phase = 'play' },
       finish(outcome) {
         if (s.phase === 'after') return
         const r = record(s.id), first = !r.outcomes.includes(outcome), gift = def.outcomes[outcome]
@@ -117,7 +119,7 @@ export function createScenes(game) {
         const paid = first && profile.claim('scene:' + s.id + ':' + outcome, {xp: gift.xp ?? 50, marks: gift.marks ?? 5, seal: gift.seal ?? 0}, def.title)
         if (!paid) profile.reward({xp: 12, marks: 2}, def.title)
         game.sheet.note('scene', 1)
-        def.after?.(s, $, outcome)
+        def.after?.(s, $, outcome, true)
         profile.touch()
         game.journal.refresh()
       }
@@ -147,6 +149,11 @@ export function createScenes(game) {
     night() {
       // Corners out of sight change overnight. The one you are standing on waits.
       for (let i = live.length - 1; i >= 0; i--) if (dist(live[i], lead) > 620) drop(i)
+    },
+    // Where a scene would like your feet next. Mostly that is its own corner.
+    goal(id) {
+      const s = live.find(x => x.id === id)
+      return s && s.phase !== 'after' && s.def.goal?.(s, s.$) || {x: spots[id].x, y: spots[id].y}
     },
     unseen() {
       let best = null

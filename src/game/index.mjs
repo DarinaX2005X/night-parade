@@ -140,8 +140,8 @@ export function createGame({save = null, seed = 1, now = Date.now, storage} = {}
   }
   function come(i) {
     if (parade.following() >= state.limit) {
-      // The street is full. They throw something instead.
-      profile.reward({marks: 1}, 'window')
+      // The street is full. Now and then somebody throws a coin instead.
+      if (rnd() < .25) profile.reward({marks: 1}, 'window')
       if (chatter <= 0) {
         chatter = 20
         say('crowd', rnd.pick(full), {name: 'From the window', x: houses[i].x, y: houses[i].y})

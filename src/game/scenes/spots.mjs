@@ -3,7 +3,7 @@ export const spots = {
   baker: {x: -435, y: 1290},
   cat: {x: 532, y: 1330},
   window: {x: 285, y: 1500},
-  registrar: {x: -235, y: 905},
+  registrar: {x: -235, y: 880},
   lamplighter: {x: 0, y: -2620},
   laundry: {x: -1180, y: -2250},
   tram: {x: 3730, y: -1620},

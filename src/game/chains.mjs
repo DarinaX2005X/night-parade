@@ -7,7 +7,7 @@ import {spots} from './scenes/spots.mjs'
 const venue = id => districts.find(d => d.id === id)
 const seen = id => g => !!g.p.scenes[id]?.outcomes.length
 const member = k => g => g.p.members.includes(k)
-const scene = id => () => spots[id]
+const scene = id => g => g.scenes?.goal(id) ?? spots[id]
 const always = () => true
 
 export const chains = [

@@ -91,6 +91,11 @@ const statue = {
       $.mara(s.again ? 'Right. Which way were you facing yesterday?' : 'Old Admiral Holt. Lost two ships, one of them twice. Was he always saluting?')
     }
     if (s.phase !== 'watch') return
+    // Nobody can hold a salute under a long look.
+    if (s.t > 26 && $.near(190) && $.once('stare')) {
+      $.finish('caught')
+      return $.say('admiral', 'Ah— ah— CHOO. Oh, bother. Eleven hours, and it’s always the nose. I’m Dilys.', {now: true})
+    }
     if (!$.near(760)) { Object.assign(a, {x: s.x, y: s.y, pose: 'salute', speed: 0}); s.data.moving = false; return $.to('idle') }
     const d = Math.hypot(a.x - l.x, a.y - l.y) || 1
     const facing = ((a.x - l.x) * l.dx + (a.y - l.y) * l.dy) / d > .15
@@ -118,23 +123,24 @@ const statue = {
   },
   prompt(s, $) {
     const a = $.who('admiral')
-    if (!a) return null
-    if (s.phase === 'watch') return $.flags.bruno && $.near(130, a) ? 'Introduce Bruno' : null
-    return s.phase === 'after' && $.near(120, a) ? 'Talk to Dilys' : null
+    if ($.flags.bruno && s.phase !== 'idle' && $.near(140, a ?? s)) return 'Introduce Bruno'
+    return s.phase === 'after' && a && $.near(120, a) ? 'Talk to Dilys' : null
   },
   call(s, $) {
-    if (s.phase === 'after') return $.page('admiral', s.outcome === 'relief' ? 'Nine stops late. Said he fell asleep in his luggage. I said which of us hasn’t.' :
+    if (s.phase === 'after' && !$.flags.bruno) return $.page('admiral', s.outcome === 'relief' ? 'Nine stops late. Said he fell asleep in his luggage. I said which of us hasn’t.' :
       'Bruno was meant to take over. He went for a nap before his shift. In a suitcase.', [['bye', 'Stand easy, Admiral']], () => $.shut())
     delete $.flags.bruno
+    if (!$.who('admiral')) $.person('admiral', 'statue', s.x + 60, s.y + 30, {name: 'Dilys'})
+    $.reopen()
     $.finish('relief')
     $.say('admiral', 'Bruno! Nine stops! I’ve had a pigeon on my head since TUESDAY!', {now: true})
     $.say('bruno', 'It’s a lovely plinth, though. Is it dry? Can I lie down on it?')
   },
-  after(s, $, how) {
+  after(s, $, how, fresh) {
     $.prop('plinth').state = how === 'relief' ? 'bruno' : 'empty'
     const a = $.who('admiral')
-    if (how === 'behind' && s.data.steps === 0) s.cast.splice(0, 1)
-    else { a.pose = 'stretch'; a.mood = 'calm' }
+    if (a) Object.assign(a, {name: 'Dilys', pose: 'stretch', mood: 'calm'})
+    if (how === 'behind' && !fresh) s.cast.splice(0, 1)
     if (how === 'relief') $.person('bruno', 'bruno', 5180, 2440, {name: 'Bruno', z: 46, pose: 'salute'})
   }
 }
