@@ -73,7 +73,7 @@ The operator handles the line in the clear while the song is being made, so you 
 
 The song was written once and its link opened for a stranger. The outfit arrived once, and another key could not claim it. [What was checked](docs/PAYMENT.md#two-real-payments).
 
-**In the game itself** the choice between chalk and a seal teaches the difference between a public and a shielded payment by its consequences. It uses play money and needs no wallet.
+**In the game itself** the choice between chalk and a seal teaches the difference between a public and a shielded payment by its consequences. After a set the review says what the Registrar read on the board, where he sent his clerks, and what the other choice would have changed. It uses play money and needs no wallet.
 
 **AI through Overpay.** Every song and every typed conversation goes through [Overpay's inference API](https://overpay.com/docs/services/inference), from the server only, with a spending cap per order, per day and in total. The model proposes and the game decides: an answer outside the allowed actions is ignored, and a song that cannot be played is repaired or refused. [Prompts, checks, models and real costs](docs/INFERENCE.md).
 
@@ -146,7 +146,7 @@ npm ci
 node --test tests/*.mjs
 ```
 
-All 245 tests should pass in under a minute. They need no wallet, key, network or money.
+All 246 tests should pass in under a minute. They need no wallet, key, network or money.
 
 | What they cover | Where |
 |---|---|
