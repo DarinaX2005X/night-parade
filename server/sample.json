@@ -1,0 +1,98 @@
+{
+  "for": "Dana",
+  "line": "You left your umbrella at mine and I hope it rains all week",
+  "made": "ai",
+  "model": "~anthropic/claude-sonnet-latest",
+  "date": "2026-12-20",
+  "song": {
+    "title": "Umbrella Stays at Mine",
+    "for": "Dana",
+    "lines": [
+      "Your umbrella stayed at mine",
+      "It's dry, and in no hurry",
+      "Your umbrella's still at mine",
+      "I hope it rains all week"
+    ],
+    "mood": "tender",
+    "lead": "keys",
+    "notes": [
+      {
+        "at": 0,
+        "degree": 3,
+        "len": 1
+      },
+      {
+        "at": 1,
+        "degree": 5,
+        "len": 0.5
+      },
+      {
+        "at": 1.5,
+        "degree": 6,
+        "len": 0.5
+      },
+      {
+        "at": 2,
+        "degree": 5,
+        "len": 1
+      },
+      {
+        "at": 4,
+        "degree": 6,
+        "len": 1.5
+      },
+      {
+        "at": 5.5,
+        "degree": 5,
+        "len": 0.5
+      },
+      {
+        "at": 6,
+        "degree": 3,
+        "len": 1
+      },
+      {
+        "at": 8,
+        "degree": 3,
+        "len": 1
+      },
+      {
+        "at": 9,
+        "degree": 5,
+        "len": 0.5
+      },
+      {
+        "at": 9.5,
+        "degree": 7,
+        "len": 0.5
+      },
+      {
+        "at": 10,
+        "degree": 6,
+        "len": 1
+      },
+      {
+        "at": 12,
+        "degree": 5,
+        "len": 1
+      },
+      {
+        "at": 13,
+        "degree": 6,
+        "len": 0.5
+      },
+      {
+        "at": 13.5,
+        "degree": 5,
+        "len": 0.5
+      },
+      {
+        "at": 14,
+        "degree": 3,
+        "len": 2
+      }
+    ],
+    "gift": "boats",
+    "window": "mint"
+  }
+}

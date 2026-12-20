@@ -13,6 +13,33 @@ Payment is shielded because of what is being bought. A serenade is often a secre
 
 Before it asks for money, the shop checks that the payment wallet answers, and for a serenade that the AI service does too. If not, no invoice is made.
 
+## Two real payments
+
+On 20 December 2026 we bought one of each from the running shop. The buyer was a separate wallet made for this game. These are the times a buyer's page would have shown.
+
+| | Serenade | Firebird outfit |
+| --- | ---: | ---: |
+| Seen after sending | 7 s | under 1 s |
+| One block | 36 s later | not recorded |
+| Two blocks | 58 s later | 49 s later |
+| **Three blocks, paid** | **86 s later** | **63 s later** |
+| Testnet block | 4,766,322 | 4,766,328 |
+| Transaction | `f4b8e880…e76722` | `5e896c48…e52775` |
+
+Both transactions are fully shielded: no transparent inputs or outputs, two Ironwood actions, and a fee of 0.0001 TAZ. On a block explorer they show no address, amount or memo.
+
+What we checked on the real orders:
+
+- The shop refused to compose until the third block.
+- The song was composed once. Asking again returned the same song at no new cost.
+- The gift link opened without a key and with a stranger's key, and contained nothing about the sender, the order or the payment.
+- The link with one letter changed opened nothing.
+- Another key could neither claim the paid order nor see that it exists.
+- The outfit appeared in the buyer's wardrobe in the browser, once, also after a reload. A stranger's browser did not get it.
+- Ordering the same outfit again returned the paid order, with no new invoice.
+
+Wrong amounts, wrong memos, double payments, expired payments and reorganisations have only been tested with made-up replies in the wallet's format.
+
 ## Why three confirmations
 
 We recorded 78 testnet blocks on 20 December 2026 through our own wallet. They came every 22 seconds on average, and we saw none replaced. From those times we estimated the wait of a buyer who pays at a random moment.
@@ -24,7 +51,7 @@ We recorded 78 testnet blocks on 20 December 2026 through our own wallet. They c
 | 6 | 137 s | 210 s |
 | 10 | 243 s | 324 s |
 
-These are estimates from real block times, not timed purchases. Seventy-eight quiet blocks also say little about rare reorganisations.
+These are estimates from real block times. The two real purchases took 86 and 63 seconds. Seventy-eight quiet blocks also say little about rare reorganisations.
 
 A false payment would cost us a few cents of inference for a song and nothing for an outfit, so a deep wait protects very little. One block is too few, because the newest block is the one most likely to be replaced. Three covers replacements of one or two blocks and keeps the buyer for about a minute.
 
@@ -106,8 +133,6 @@ The tests need no wallet, key, network or money:
 ```sh
 node --test tests/payment.mjs tests/api.mjs tests/store.mjs tests/host.mjs tests/publish.mjs tests/outage.mjs tests/song.mjs tests/inference.mjs
 ```
-
-**State of the evidence on 20 December 2026.** The adapter runs against a real synced testnet wallet, issues real addresses and reads the live chain. It has not received a payment yet. Everything about incoming notes is tested with made-up replies in zecd's documented format.
 
 ## Hosting
 

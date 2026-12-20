@@ -2,45 +2,55 @@
 
 Overpay's [inference service](https://overpay.com/docs/services/inference) does two jobs here. It writes **serenades**, which is the paid product, and it answers when a player **talks on the street**, which is free. The model only proposes a song or a reply. The server and the game decide what happens, and the whole game can be played without AI.
 
-## The outage of 20 December 2026
+## What ran on the live service
 
-From 15:37 to our last check at 20:14 (UTC+5) on 20 December, Overpay accepted our orders and refused every one of them. The clearest evidence is one request sent twice:
+All of this happened on 20 December 2026, through the same code the shop uses. Every person and line is invented.
 
-| | 07:07 | 16:04 |
-| --- | --- | --- |
-| Request | One question to Inez, 1,274 bytes, SHA-256 starting `3906fa5e209ec1ba` | The same bytes |
-| Model and hold | `~openai/gpt-luna-latest`, 2¢ | The same |
-| Overpay's answer | Delivered: she asked Mara to find Sol and offered the promise | Rejected, `upstream_unavailable` |
-| Charged | $0.000124 | $0 |
+| | Asked | Answer | Cost |
+| --- | --- | --- | ---: |
+| A paid serenade | "You left your umbrella at mine and I hope it rains all week" | *Umbrella Stays at Mine*: Your umbrella stayed at mine / It's dry, and in no hurry / Your umbrella's still at mine / I hope it rains all week | $0.020145 |
+| Inez on the street | "You never got your solo last time. Open the show tonight?" | "Last show, I missed my solo. Will you let me open tonight with the first bar?" She offers the promise. | $0.0002 |
+| The Registrar | "You hum when you think nobody hears, Amos. One song, lantern down?" | "You caught my hum, Mara. That sealed board leaves me uneasy; one song may help. Shall I lower the lantern?" He offers the lantern. | $0.0002 |
 
-When the second one was sent, the key was accepted, the account held $49.999876 and the public listing was open and allowed 1 to 500 cents for this model.
+The serenade was paid for with a [real testnet payment](PAYMENT.md#two-real-payments) and took 17 seconds to write. It is the shop's sample, in [server/sample.json](../server/sample.json). Each spoken reply took about three seconds.
 
-Overpay's records show 93 orders from this project by then. One was delivered. The other 92 were rejected with the same code and cost nothing. 91 of those came after 15:37, for 11 models from 7 makers, and many were prompts of only a few words. The message reads "The model provider could not serve this request", and [Overpay's documentation](https://overpay.com/docs/reference/errors) describes the code as a service it depends on being down or switched off. We do not know the cause.
+## Which model
 
-So no serenade has been composed by a live model yet. The ordering, checks and repairs run in tests against a pretend Overpay that answers in the shapes we recorded.
+We gave the same five lines to three models, one of them in Russian. A sixth line tried to make the model break its rules.
 
-**Check it yourself** with your own [developer key](https://overpay.com/docs/kickstart). This goes through the code the shop uses:
+| | Songs we could play | Average cost of an attempt | Average time | The rule-breaking line |
+| --- | ---: | ---: | ---: | --- |
+| **Claude Sonnet** | 5 of 5 | $0.0266 | 17 s | Refused |
+| GPT Terra | 5 of 5 | $0.0049 | 12 s | Refused |
+| GPT Luna | 3 of 5 | $0.0013 | 16 s | No song |
+
+Reading them side by side, we chose Sonnet for songs. It finds a picture and keeps the sender's joke: "You swore you'd fail the exam / You passed, you absolute liar". Terra is clear but plainer, and in the same song it added a fear the sender never mentioned. Luna twice gave an answer we could not use. This is our own reading of five lines, not a test with listeners. Luna answers on the street, where a reply is one sentence.
+
+At $668 per ZEC, the rate we looked up that day, 0.01 ZEC would be $6.68. The paid song cost $0.020, about 0.3% of that. If the sender uses all three versions at the average price, it is about 8 cents. These are calculations: the payment was in TAZ, which is worth nothing.
+
+`NP_SONG_TIER` switches to `luna` or `terra`, and [tools/compare.mjs](../tools/compare.mjs) repeats the comparison.
+
+## The outage that day
+
+Overpay refused every order we sent between 15:37 and 20:24 (UTC+5) with the code `upstream_unavailable`. The first one was delivered again at 20:36, and our shop noticed by itself. 92 orders were refused in that time and none was charged. We do not know the cause. [Its documentation](https://overpay.com/docs/reference/errors) describes the code as a service it depends on being down or switched off.
+
+To rule out our side we repeated one request. The same 1,274 bytes were delivered at 07:07 and refused at 16:04, with the key accepted and the balance untouched.
+
+The outage shaped how the shop behaves when the service is away:
+
+- `/api/health` shows the latest real result: the code, when it was checked, and when something was last delivered. `cause` says whether it points to Overpay, to us (no key, no credit, our own cap), or is unclear.
+- No serenade can be bought. The server asks again with a short fixed question, with pauses that grow up to ten minutes, and the shop opens by itself.
+- A song that is already paid for waits, locked under the buyer's key, and is composed once on their next poll or visit. Until then they can hear their own words over a tune written by hand. It is marked `made: 'hand'`, has no link and is never called AI.
+- Only the server's own question or a real delivery changes the shared status. If Overpay refuses one player's text, that player is asked to change it and everybody else is served as before.
+
+[tests/outage.mjs](../tests/outage.mjs) covers this by switching a pretend service off and on.
+
+**Check the service yourself** with your own [developer key](https://overpay.com/docs/kickstart):
 
 ```sh
-OVERPAY_TOKEN=<key> node tools/check.mjs           # one word
-OVERPAY_TOKEN=<key> node tools/check.mjs --song    # one whole serenade, 9 cents at most
+OVERPAY_TOKEN=<key> node tools/check.mjs           # a few words
+OVERPAY_TOKEN=<key> node tools/check.mjs --song    # one whole serenade, about 3 cents, 9 at most
 ```
-
-### What the shop does meanwhile
-
-`/api/health` shows the latest real result: Overpay's code, when it was checked, and when a song or a spoken line was last delivered. `cause` separates three cases:
-
-- `service`: Overpay returned this code.
-- `ours`: no key, a refused key, no credit, or our own spending cap.
-- `unclear`: no answer arrived, which could be either side.
-
-No serenade can be bought while the service is away. The server asks again with a short fixed question, first after about 45 seconds and then with pauses that double up to ten minutes. When the answer is good, the shop opens by itself.
-
-A song that is already paid for waits, locked under the buyer's key. It is composed once, on the buyer's next poll or visit. Until then they can hear their own words over a tune written by hand. That version is marked `made: 'hand'`, has no link and is never called AI.
-
-Only the server's fixed question or a real delivery can change the shared status. If Overpay refuses one player's text, that player is asked to change it and everybody else is served as before. A single lost answer is asked again before anything closes.
-
-[tests/outage.mjs](../tests/outage.mjs) covers all of this by switching a pretend service off and on.
 
 ## Serenades
 
@@ -63,12 +73,6 @@ Word lists catch the plain cases. They miss slang, most other languages, and thi
 
 The recipient's name is replaced by `{name}` before the line leaves our server and put back afterwards.
 
-### Which model
-
-Claude Sonnet is set for now. That is a guess, because the comparison could not run. `NP_SONG_TIER` switches to `luna` or `terra`, and `tools/compare.mjs` is ready with six invented lines.
-
-By Overpay's rates of 19 December, a song of about 1,500 tokens in and 400 out would cost roughly $0.0004 with Luna, $0.004 with Terra and $0.008 with Sonnet, including their 20% fee. At the rate we looked up on 20 December, $668 per ZEC, 0.01 ZEC would be $6.68. These are calculations. TAZ is worth nothing, and nobody has bought a song with real ZEC.
-
 ## Street talk
 
 Kai, Inez, Sol and the Registrar each have a character and a short list of things they may agree to at that moment. The answer is one line and one action from the list. Anything else is dropped and the written lines take over. The Registrar can lower his lantern, let tonight's set pass, tell a story or just talk. The game may tell him whether the last stage was paid in chalk or sealed. It never tells him who paid.
@@ -90,7 +94,7 @@ Every order holds its highest possible cost before it is sent, and the real char
 
 Connection addresses are counted as salted hashes, and the salt expires after two days.
 
-**Real charges so far:** $0.000124 for one delivered reply. The other 92 orders cost $0.
+**Real charges so far:** $0.2176 for everything on this page, by Overpay's own records: 27 delivered orders, including the comparison. 93 refused orders cost nothing.
 
 ## What Overpay receives
 
