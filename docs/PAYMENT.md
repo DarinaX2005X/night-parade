@@ -87,8 +87,9 @@ There are no automatic refunds, because the shop has no spending key. A person h
 | **The public chain** | That a shielded transaction happened, its time and its fee | Sender, recipient, amount, memo |
 | **The shop, while it works** | The line, the name and the order behind them, and the connection's address | The sender's identity, unless they give it away |
 | **The shop's database** | Orders, their states and costs, and songs it cannot read | The line, the name, the song, or which order made which song |
-| **The wallet host** | Every payment to the shop, with amount, memo and time | Lines, names and songs |
-| **The light wallet server** (testnet.zec.rocks) | The wallet host's address and which transactions it asks about | Amounts and memos |
+| **The shop's wallet** | Every payment to the shop, with amount, memo and time | Lines, names and songs |
+| **The hosts** (Vercel passes requests on, Modal runs the shop) | Visitors' addresses and when they come. Both technically handle the requests themselves, so you trust them as you trust the operator | Who a visitor is |
+| **The light wallet server** (testnet.zec.rocks) | The shop's address and which transactions it asks about | Amounts and memos |
 | **Overpay and the model's provider** | The sender's line, with the recipient's name replaced by a placeholder. Overpay keeps it with the order | The name field, the payment, the player's key, the link |
 | **The recipient** | The song, the name it is for, and whatever the sender's own words give away | The sender, the order, the payment, when it was made |
 
@@ -138,19 +139,13 @@ node --test tests/payment.mjs tests/api.mjs tests/store.mjs tests/host.mjs tests
 
 `npm ci && npm run build` turns the game into one script, one style sheet and the fonts, pictures and workers they use. The build starts at `index.html` and takes only what the page reaches, so a forgotten file cannot become public. It refuses to run while there are uncommitted changes, unless you add `-- --draft` for a local look. The host's copy has no Git history to check, so deploy from a fresh clone. Only the resulting `dist/` folder is published. File names carry a hash of their content and are cached for a year. `NP_SITE=dist node server.mjs` shows the result locally. Without a build, `node server.mjs` runs the source files as they are.
 
-`/api` runs as [one function](../api/%5Broute%5D.mjs) around the same shop code.
+The shop needs a disk and a wallet, so it runs apart from the page, in one small container on [Modal](https://modal.com) that is always on. [container/modal_app.py](../container/modal_app.py) describes all of it: Node and zecd from their official downloads with their hashes checked, the same `server.mjs`, and the watch-only wallet next to it. The wallet's commands can only be reached inside the container. The page's `/api` is passed on to it by a rewrite in [vercel.json](../vercel.json).
 
-A function has no disk and cannot run a wallet, so two parts live elsewhere:
+- **What is kept.** Orders, locked songs and the count of AI spending are copied to a separate volume. An order, a payment or a song is confirmed only after its copy is safe. Smaller things follow within about a second, and a sudden stop can lose that second.
+- **After a stop.** A new container reads the copy and builds the wallet again from the viewing key and the chain. We stopped the running one on 20 December. The new one answered eight seconds later, with the paid orders, the gift link, an unpaid order with the same address, and the spending count.
+- **If it cannot be reached,** the game goes on and the shop says that it is closed.
+- **Limits on the public shop.** AI may cost at most $2 a day and $7.50 in total for songs, and $0.50 a day and $2.50 in total for talk. That is $10 altogether. One player gets 30 spoken replies a day and one connection 120.
 
-- **Orders** go to a Redis database with a REST address, such as the one in Vercel's marketplace. Every write names the version it read, so two functions cannot both win an order. Without a database the shop refuses to open.
-- **Payments** are watched by `node server/watch.mjs` on the computer that runs the wallet, behind an HTTPS tunnel. It answers three questions: is the wallet ready, where should this order pay, did it arrive. It needs a shared secret and passes on no wallet commands. If it cannot be reached, checkout closes and the game goes on.
+**The container's own address is open.** It answers only requests that name our page as their origin, and it serves no files. A program can write any origin and any visitor address it likes, because a rewrite cannot add a secret. Somebody who does that gets past the limit per connection. They do not get past the limits per day and in total, and they cannot see or use anybody's order without its key.
 
-| Setting | Where | Meaning |
-| --- | --- | --- |
-| `KV_REST_API_URL`, `KV_REST_API_TOKEN` | function | The order database |
-| `NP_WATCH_URL`, `NP_WATCH_SECRET` | function, and the secret on the wallet host too | The payment watcher |
-| `OVERPAY_ENABLED=1`, `OVERPAY_TOKEN` | function | The AI service |
-| `NP_SONG_USD_DAY`, `NP_SONG_USD_TOTAL` | function | Cap on composing, $2 and $10 by default |
-| `NP_TALK_USD_DAY`, `NP_TALK_USD_TOTAL` | function | Cap on street talk, $0.50 and $5 by default |
-
-This setup is tested with a pretend Redis. It has not been deployed.
+To run your own, put your viewing key and its starting block into the Modal secret `night-parade-wallet` (`NP_UFVK`, `NP_BIRTHDAY`) and your Overpay key into `overpay` (`OVERPAY_TOKEN`, `OVERPAY_ENABLED=1`). Change the page's address at the top of the file, then run `modal deploy container/modal_app.py`. `node tools/orders.mjs copy <file>` makes a checked copy of existing orders to move there.

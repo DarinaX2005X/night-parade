@@ -142,7 +142,7 @@ npm ci
 node --test tests/*.mjs
 ```
 
-All 237 tests should pass in under a minute. They need no wallet, key, network or money.
+All 236 tests should pass in under a minute. They need no wallet, key, network or money.
 
 | What they cover | Where |
 |---|---|
@@ -160,15 +160,20 @@ In the running game, **Settings → Service status** shows whether payments and 
 - Payments work on the Zcash testnet only. Testnet coins have no value, and no real sale is claimed. Wrong, double and reorganised payments were tested against prepared replies, not on the live network.
 - A serenade link opens for anyone who has it. The sender can withdraw it.
 - The word checks on a message catch plain insults, threats and contact details. They miss slang and most languages other than English. The sender hears the song before sharing it.
-- The payment wallet runs on one computer. When it is off, the shop closes and the game goes on.
+- The shop runs in one small container with its watch-only wallet. If that container stops, a new one takes over within seconds. If it cannot be reached at all, the shop closes and the game goes on.
+- AI on the public page is limited to 10 dollars in total. After that the characters answer from their written lines and no new serenades are sold. The container's own address can be called directly, which gets past the limit per connection but not past the limits per day and in total ([details](docs/PAYMENT.md#hosting)).
 - Progress is kept in the browser. Clearing its data removes it. There is no cloud save.
 - Frame rate was measured on one laptop with Intel Iris Xe graphics, where it holds 60 frames a second at 2560×1600 with 95 people on the street. Phones were checked at phone size in a desktop browser, not on a handset.
 - The code has had no independent security audit.
 
 ## 8. Demo
 
-[Play Night Parade](https://night-parade-zec.vercel.app/). The public page has the whole free game, a try-out that sets your own words to a tune the band knows, and the real paid serenade to listen to. Choose **Send a serenade**, then **Hear what Inez made of that line**.
+[Play Night Parade](https://night-parade-zec.vercel.app/). Everything is switched on there, and nothing needs an account.
 
-Buying and live AI are switched off there, because the payment wallet and the keys stay on the operator's machine. The [two real purchases](docs/PAYMENT.md#two-real-payments) and [live replies](docs/INFERENCE.md) were made on that machine, and [section 5](#5-running-the-project) turns both on in your own copy.
+- **Talk to a musician.** Walk up to Kai, Inez or Sol, or meet the Registrar on the bridge, and type what you want to say. The answer comes from a live model.
+- **Hear a serenade.** Choose **Send a serenade**, then **Hear what Inez made of that line**. That song was really paid for. You can also set your own words to a tune the band knows, for free.
+- **Buy one.** Write a line for someone and pay 0.01 TAZ from a Zcash testnet wallet with shielded funds. TAZ are free test coins, for example from [this faucet](https://faucet.testnet.valargroup.dev/). After three blocks the song is written and you get the link.
+
+**Settings → Service status** shows whether payments and AI are working at this moment. The [two purchases above](docs/PAYMENT.md#two-real-payments) were made while the shop still ran on the operator's computer. Their orders and the gift link moved to the public shop and work there.
 
 [Rules, state and events of the game](docs/GAME.md) · [How the song works](docs/SOUND.md) · [Payments and privacy](docs/PAYMENT.md) · [AI through Overpay](docs/INFERENCE.md)
