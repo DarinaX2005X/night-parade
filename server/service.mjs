@@ -18,7 +18,10 @@ export function createService({name,store,ledger,client,now = Date.now,random = 
   const key = 'service:'+name
   const read = async () => (await store.get(key))?.value ?? null
   // Twice as long after every failure, up to ten minutes, and never in step with other servers.
-  const pause = fails => Math.round(Math.min(SLOWEST,FIRST*2**(fails-1))*(.75+random()/2))
+  const pause = fails => {
+    const spread = random()
+    return Math.round(Math.min(SLOWEST*(.8+spread/5),FIRST*2**(fails-1)*(.75+spread/2)))
+  }
   const record = (ok,reason,delivered = false) => store.update(key,doc => {
     const fails = ok ? 0 : (doc?.fails ?? 0)+1
     return {ok,reason:ok ? null : reason,fails,checked:now(),next:now()+(ok ? FRESH : pause(fails)),

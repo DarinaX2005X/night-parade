@@ -82,7 +82,7 @@ test('up, down, up again: a paid song waits through a restart and is composed on
     const times = []
     for (let i = 0; i < 240; i++) { clock.at += 15_000; const n = p.asked; await s.api.tick(); if (p.asked > n) times.push(clock.at) }
     const gaps = times.slice(1).map((t,i) => (t-times[i])/1000)
-    assert.ok(gaps[0] < gaps.at(-1) && gaps.at(-1) <= 615,gaps.join())
+    assert.ok(gaps[0] < gaps.at(-1) && gaps.at(-1) <= 600,gaps.join())
     assert.ok(times.length >= 6 && times.length <= 12,String(times.length))
 
     s.api.close()

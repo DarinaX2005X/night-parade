@@ -22,7 +22,7 @@ async function shop({store,composer,music,payments,...more} = {}) {
   store ??= await sqliteStore(':memory:')
   const chain = new Map(), bought = [], clock = {at:Date.parse('2026-12-20T12:00:00Z')}
   const api = await createApi({
-    store,env:{},editions,now:() => clock.at,
+    store,env:{},editions,now:() => clock.at,random:() => 1,
     payments:{ready:true,probe:async () => ({ok:true,reason:null,height:100}),
       invoice:async (id,amount) => ({uri:'zcash:'+id,address:'utest',amount:String(amount),memo:'NP1'}),
       inspect:async id => chain.get(id) ?? {status:'waiting',confirmations:0},...payments},
