@@ -1,9 +1,10 @@
 // Bellwater • fixed scenery inked once, animated details printed on top.
+import {makeOuterArt} from './outerArt.mjs'
 const ink='#101629', tar='#0b1327', blue='#182542', indigo='#304068',
   gold='#ffb43f', butter='#ffe9b1', mint='#72e0c0', teal='#16777b',
   rust='#a34432', hot='#fa8151', tau=2*Math.PI
 const X=-1600, Y=-800, W=3300, H=3400
-let plate, c
+let plate, c, openBanks=false
 let seed=0
 function rand() {seed=(Math.imul(1664525,seed)+1013904223)>>>0;return seed/4294967296}
 function pick(a){return a[Math.floor(rand()*a.length)]}
@@ -536,7 +537,7 @@ function shell() {
   }
   for(const x of [-358,358,-516,554]) {
     lamp(x,Math.abs(x)>400?340:199,1.29)
-    tree(x+Math.sign(x)*45,Math.abs(x)>400?298:126,1.18)
+    if(!openBanks||x===358)tree(x+Math.sign(x)*45,Math.abs(x)>400?298:126,1.18)
   }
 }
 
@@ -602,7 +603,10 @@ function streets(){
     tenement(u,1363,206,258,k)
     tenement(u,1645,210,272,1)
   }
+  c.save()
+  if(openBanks){c.beginPath();c.rect(0,0,1,1);c.clip()}
   for(const [x,y,s] of [[-559,491,1.1],[684,485,1.2],[-562,1040,1],[700,1120,1.25],[-559,1468,1.3],[703,1528,1.25]])tree(x,y,s)
+  c.restore()
   for(const [x,y] of [[-492,519],[94,518],[644,522],[-527,1188],[663,1250],[-538,1547],[657,1566]])lamp(x,y)
   tenement(-315,1381,141,227,0)
   tenement(174,1382,192,229,1)
@@ -617,8 +621,10 @@ function streets(){
     if(k===0||k===3)tree(x+52,1604,1.12)
   }
   glasshouse(-292,1696)
-  for(let i=0;i<6;i++)tenement(-680+i*254,2231,236,325,(i+1)%5)
-  rect('#0a17303f',-1000,1958,2100,350)
+  if(!openBanks){
+    for(let i=0;i<6;i++)tenement(-680+i*254,2231,236,325,(i+1)%5)
+    rect('#0a17303f',-1000,1958,2100,350)
+  }
   for(let i=0;i<4;i++) {
     for(let j=0;j<3;j++) {
       const y=1640+9*j+i*51
@@ -649,9 +655,9 @@ function streets(){
 
 function inkPlate(){
   seed=1081
-  const a=sheet(W,H)
+  const a=plate||sheet(W,H)
   c=a.getContext('2d',{alpha:false})
-  c.translate(-X,-Y)
+  c.setTransform(1,0,0,1,-X,-Y)
   paving();skyline();streets();sea()
   for(const x of [-492,-112,208,664])lamp(x,822)
   shell();grain()
@@ -698,14 +704,28 @@ function activity(x,y,w,h,t,beat,reduced,depth){
     c.globalAlpha=1
   }
 }
-export function drawHarbor(ctx,{x,y,w,h,t=0,beat=0,reduced=false,depth=false}) {
-  if(!plate)plate=inkPlate()
-  c=ctx;c.save()
-  const l=Math.max(X,Math.floor(x-w/2)-1),r=Math.min(X+W,Math.ceil(x+w/2)+1)
-  const u=Math.max(Y,Math.floor(y-h/2)-1),b=Math.min(Y+H,Math.ceil(y+h/2)+1)
-  c.drawImage(plate,l-X,u-Y,r-l,b-u,l,u,r-l,b-u)
-  activity(x,y,w,h,reduced?0:t,reduced?0:beat,reduced,depth)
-  c.restore();c=null
+const drawOuter=makeOuterArt({
+  use:ctx=>{c=ctx},reset:n=>{seed=n},
+  rect,poly,line,oval,spark,wash,ramp,lettering,lamp,moon,tree,pots,sheet,compass
+})
+export function drawHarbor(ctx,opts) {
+  const {x,y,w,h,t=0,beat=0,reduced=false,depth=false,tour=false}=opts
+  ctx.save()
+  function center(){
+    if(!plate || openBanks!==tour){
+      openBanks=tour
+      plate=inkPlate()
+    }
+    c=ctx
+    const l=Math.max(X,Math.floor(x-w/2)-1),r=Math.min(X+W,Math.ceil(x+w/2)+1)
+    const u=Math.max(Y,Math.floor(y-h/2)-1),b=Math.min(Y+H,Math.ceil(y+h/2)+1)
+    if(l>=r||u>=b)return
+    c.drawImage(plate,l-X,u-Y,r-l,b-u,l,u,r-l,b-u)
+    activity(x,y,w,h,reduced?0:t,reduced?0:beat,reduced,depth)
+  }
+  if(tour)drawOuter(ctx,opts,center)
+  else center()
+  ctx.restore();c=null
 }
 
 // The comparison uses one shared ground plate. The thin relief layer contains
