@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1680 1200" width="1680" height="1200" role="img" aria-labelledby="title desc">
 <title id="title">Bellwater • night shift street plan</title>
-<desc id="desc">At the center of the port, the playable vermilion path leads from Wick Lane to the Moon Shell, by way of Copper Bridge or Lantern Quay. The proposed outer walk joins Ropewalk, Glass Hill, Switchyard, Ferry End, The Salt Pans and Rainmarket in a ring. Each has a second route back to Low Moon.</desc>
+<desc id="desc">At the center of the port, the vermilion path leads from Wick Lane to the Moon Shell, by way of Copper Bridge or Lantern Quay. The outer walk joins Ropewalk, Glass Hill, Switchyard, Ferry End, The Salt Pans and Rainmarket in a ring. Each has a second route back to Low Moon.</desc>
 <defs>
 <style>
 text{fill:#ffe9b1;text-anchor:middle;font-family:Georgia,serif;font-style:italic}
@@ -47,9 +47,9 @@ text{fill:#ffe9b1;text-anchor:middle;font-family:Georgia,serif;font-style:italic
 </g>
 <g id="gull"><path fill="#ffe9b1" d="M-28 -8Q-8 -10 0 1Q6 -12 28 -14Q6 -7 1 8Q-7 -3 -28 -8"/></g>
 <g id="node"><circle r="12" class="ink"/><circle r="8" class="paper"/><circle r="4" class="ink"/></g>
-<path id="ring" d="M288 475Q367 442 448 358L585 322 643 247 794 240 988 207 1085 246 1138 324 1271 374 1410 398 1440 482 1402 649 1417 740 1342 807 1171 876 1026 917 903 1020 710 1011 604 953 480 958 355 863 296 753 288 675Z"/>
-<path id="spokes" d="M288 475L418 477 525 431 615 447 707 503 818 503M794 240L683 273 619 335 615 447 M1271 374L1192 436 1087 421 1026 478 944 503H818 M1417 740L1321 699 1129 684 1055 719 944 691 M903 1020L989 885 934 834 818 787 818 739 M355 863L502 805 572 731 681 704"/>
-<path id="shorts" d="M448 358L464 417 525 431M794 240L947 261 995 313 1019 390 1087 421M1192 436L1123 405 1138 324 M1410 398L1357 473 1251 470 1192 436 M1342 807L1254 770 1216 691 M1171 876L1077 779 1055 719 M903 1020L785 946 818 787 M710 1011L620 887 572 731M296 753L418 693 572 731 M418 477L418 693"/>
+<path id="ring" d="M281 475L288 475 389 370 444 352 462 350 502 303 581 272 666 243M794 240L974 227 985 180 1145 168 1140 241 1395 274 1366 396 1281 374M1366 396L1410 398 1440 522 1495 754 1433 740 1342 807 1209 862 1147 940 1069 951 1026 1005 984 1012M756 1019L604 953 588 894 503 911 455 890 326 917 304 848 345 863M288 475L288 728 288 838 304 848M288 475L300 475M779 240L794 240M1281 374L1263 379M1433 740L1399 741M913 1020L890 1020M367 857L345 863"/>
+<path id="spokes" d="M681 503L615 497 530 496 525 431 418 477 354 469 300 475M681 463L645 393 638 322 683 281 715 255 794 240M944 503L995 494 1099 489 1087 421 1192 458 1192 407 1231 391 1263 379M944 650L1022 645 1173 691 1167 751 1303 742 1399 741M818 767L818 812 935 834 989 885 984 1012 913 1020M681 650L583 652 498 665 504 723 502 805 418 829 367 857M681 463V503H751M818 759V767"/>
+<path id="shorts" d="M615 497L603 448 580 440 567 408 525 431M418 477L412 432 368 431 354 469M645 393L619 387 625 301 666 243 779 240M625 301L715 255M1087 421L1077 371 1069 304 1140 312 1218 334 1231 391M995 494L994 364 1077 371M1173 691L1301 699 1303 742M1022 645L1054 732 1167 751M818 812L785 900 778 950 746 957 756 1019 890 1020M785 900L989 885M583 652L572 731 609 810 502 805M572 731L504 723M368 431L444 352M581 272L572 336 625 301M1069 304L1058 233 974 227M1140 241L1140 312M1192 458L1343 476 1339 524 1323 695 1301 699M1339 524L1440 522M1167 751L1132 834 1209 862M989 885L1111 873 1132 834M609 810L673 929 588 894M455 890L498 862 502 805M418 477L418 693 418 829M418 693L367 708 363 737 288 728"/>
 <path id="gig" d="M818 759V650H751V503H944V650H818M751 650H681V721H944V650"/>
 </defs>
 <!-- The estuary • ink, then three overprinted seawalls -->
@@ -76,7 +76,7 @@ text{fill:#ffe9b1;text-anchor:middle;font-family:Georgia,serif;font-style:italic
 </g>
 <!-- Concrete bridges and timber piers -->
 <g stroke="#101629" stroke-width="26">
- <path id="decks" d="M288 583V700M418 540V695 M1440 482L1404 638 M1139 685L1309 698 M1099 905L1333 811 M751 496V643"/>
+ <path id="decks" d="M288 583V700M418 540V695 M1440 522L1465 624 M1173 691L1301 699 M1167 751L1303 742 M1209 862L1342 807 M1132 834L1209 862 M1339 524L1323 695 M751 496V643"/>
  <use href="#decks" stroke="#725557" stroke-width="16"/><use href="#decks" stroke="#924f44" stroke-width="21" stroke-dasharray="4 9"/>
  <path d="M914 501V642H974V501Z" class="blue" stroke-width="8"/>
  <path d="M914 527V618M974 527V618" stroke-width="9" stroke="#ffb43f" stroke-dasharray="7 7"/>
@@ -91,23 +91,23 @@ text{fill:#ffe9b1;text-anchor:middle;font-family:Georgia,serif;font-style:italic
  <use href="#gig" stroke="#101629" stroke-width="20"/>
  <use href="#gig" stroke="#ff5843" stroke-width="12"/>
 </g>
-<use href="#node" x="448" y="358"/><use href="#node" x="615" y="447"/><use href="#node" x="683" y="273"/>
-<use href="#node" x="1087" y="421"/><use href="#node" x="1192" y="436"/><use href="#node" x="1410" y="398"/>
-<use href="#node" x="1342" y="807"/><use href="#node" x="1055" y="719"/><use href="#node" x="1171" y="876"/>
+<use href="#node" x="444" y="352"/><use href="#node" x="615" y="497"/><use href="#node" x="645" y="393"/>
+<use href="#node" x="1087" y="421"/><use href="#node" x="1192" y="458"/><use href="#node" x="1410" y="398"/>
+<use href="#node" x="1342" y="807"/><use href="#node" x="1167" y="751"/><use href="#node" x="1209" y="862"/>
 <use href="#node" x="572" y="731"/><use href="#node" x="418" y="477"/><use href="#node" x="418" y="693"/>
-<use href="#node" x="710" y="1011"/>
+<use href="#node" x="588" y="894"/>
 <!-- Working streets -->
-<use href="#trees" transform="translate(159 444) scale(.72)"/><use href="#homes" transform="translate(476 510) scale(.71)"/>
-<use href="#trees" x="524" y="330"/><use href="#trees" x="597" y="239"/><use href="#trees" x="666" y="201"/>
-<use href="#homes" transform="translate(564 424) scale(.72)"/><use href="#trees" x="956" y="183"/>
+<use href="#trees" transform="translate(159 444) scale(.72)"/><use href="#homes" transform="translate(474 515) scale(.56)"/>
+<use href="#trees" x="597" y="239"/><use href="#trees" x="666" y="201"/>
+<use href="#trees" x="956" y="183"/>
 <use href="#trees" x="901" y="172"/><use href="#trees" transform="translate(1022 279) scale(.62)"/><use href="#trees" transform="translate(975 437) scale(.72)"/>
-<use href="#homes" transform="translate(1172 210) scale(-.8 .8)"/>
+<use href="#homes" transform="translate(1205 236) scale(-.7 .7)"/>
 <path d="M1451 424L1452 397 1476 376 1515 398 1520 427 1483 435Z" class="ink"/>
 <use href="#light" x="1487" y="411" class="gold"/><path class="red" d="M1450 399L1476 374 1517 398 1477 383Z"/>
-<use href="#homes" transform="translate(1082 675) scale(-.68 .68)"/><use href="#homes" transform="translate(1324 668) scale(.56)"/>
-<use href="#trees" x="1056" y="885"/><use href="#homes" transform="translate(598 1020) scale(-.63 .63)"/>
-<use href="#trees" transform="translate(194 850) scale(.84)"/><use href="#homes" transform="translate(518 922) scale(.8)"/>
-<use href="#trees" transform="translate(489 779) scale(.72)"/><use href="#trees" x="674" y="867"/>
+
+<use href="#trees" transform="translate(1051 848) scale(.66)"/><use href="#homes" transform="translate(598 1020) scale(-.63 .63)"/>
+<use href="#trees" transform="translate(194 850) scale(.84)"/>
+
 <use href="#homes" transform="translate(755 709) scale(.72)"/><use href="#homes" transform="translate(887 706) scale(-.63 .63)"/>
 <!-- Spindle • timber wheel house, rope stretched along west wharf -->
 <g transform="translate(288 475)">
@@ -274,9 +274,9 @@ text{fill:#ffe9b1;text-anchor:middle;font-family:Georgia,serif;font-style:italic
  <path d="M7 80H80" stroke="#ffe9b1" stroke-width="6"/>
  <path d="M7 123H80" stroke="#72e0c0" stroke-width="5" stroke-dasharray="8 6"/>
  <g style="text-anchor:start">
-  <text x="103" y="45" class="venue" style="text-anchor:start">Playable now</text>
-  <text x="103" y="90" class="venue" style="text-anchor:start">Planned streets</text>
-  <text x="103" y="133" class="venue" style="text-anchor:start">Future shortcuts</text>
+  <text x="103" y="45" class="venue" style="text-anchor:start">Low Moon</text>
+  <text x="103" y="90" class="venue" style="text-anchor:start">Main streets</text>
+  <text x="103" y="133" class="venue" style="text-anchor:start">Side streets</text>
  </g>
 </g>
 <defs>

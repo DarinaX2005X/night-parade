@@ -2,7 +2,7 @@ node_modules/
 .env
 .env.*
 !.env.example
-.vibemachina/
+.*/
 .local/
 .data/
 private/
