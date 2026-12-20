@@ -75,7 +75,8 @@ vec3 npRings(vec3 p){
     }
     // a hard bright lip, a short glow behind it and nothing in front
     float lip=smoothstep(3.,-1.,d)*smoothstep(-9.-w*.06,-3.,d);
-    float wake=step(d,2.)*(exp(d/(w*.5))*.9+exp(d/(w*2.4))*.10);
+    float back=min(d,2.); // exp() of a far distance is infinite, and one such pixel blinds the mirror
+    float wake=step(d,2.)*(exp(back/(w*.5))*.9+exp(back/(w*2.4))*.10);
     sum+=uRingTint[i].rgb*(lip*3.4+wake);
   }
   return sum*exp(-max(p.y,0.)/300.);
