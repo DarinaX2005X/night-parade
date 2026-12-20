@@ -19,7 +19,7 @@
 
   /* A light thing arrives fast, a heavy one takes its time and stops hard. */
   --light:cubic-bezier(.2,1.2,.4,1); --heavy:cubic-bezier(.6,.02,.12,1); --slip:cubic-bezier(.3,.7,.2,1);
-  --paper:url(../../art/ui-paper.png); --wear:url(../../art/ui-wear.png); --dust:url(../../art/ui-chalk.png);
+  --paper:url(../../art/ui-paper.png); --dust:url(../../art/ui-chalk.png);
   --edge:max(16px,env(safe-area-inset-left)); --edger:max(16px,env(safe-area-inset-right));
   --edget:max(14px,env(safe-area-inset-top)); --edgeb:max(0px,env(safe-area-inset-bottom));
 }
@@ -52,6 +52,8 @@
 .cut.c{--clip:polygon(0 0,100% 3px,calc(100% - 5px) calc(100% - 2px),4px 100%)}
 .on-paper{color:var(--ink);--i2:var(--coral);--i3:var(--butter)}
 .coral{--stock:var(--coral);color:var(--cream)} .gold{--stock:var(--gold)} .mint{--stock:var(--mint)}
+/* Small words on coral are printed in ink. Cream there is for display sizes. */
+#np .coral p,#np .slip.coral span span,#np .promise{color:var(--ink)}
 .petrol{--stock:var(--petrol);color:var(--cream)} .night{--stock:var(--night);color:var(--cream)}
 
 /* Second plate. A title is printed twice, and the coral plate never lands
