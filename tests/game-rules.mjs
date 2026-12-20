@@ -494,3 +494,13 @@ test('ninety people cost well under two milliseconds a step', () => {
   assert(each < 2, each.toFixed(3) + ' ms')
   console.log('step with ninety followers: ' + each.toFixed(3) + ' ms')
 })
+
+test('a show booked on a paused page still begins on a bar line', async () => {
+  const {createSet} = await import('../src/game/stage.mjs')
+  const set = createSet({venue: {id: 'moon', venue: 'Moon Shell'}, opener: 'bass', band: ['bass'], beat: 3, listeners: 5})
+  set.start += 8
+  assert.equal(set.step(set.start - 1), null)
+  assert.equal(set.step(set.start), 'call')
+  assert.equal(set.step(set.start + 4), 'answer')
+  assert.equal(set.hit(set.start + 4), 'perfect')
+})

@@ -558,7 +558,8 @@ export function createGame({save = null, seed = 1, now = Date.now, storage} = {}
     let beats = musicBeat === null ? 0 : beatNow - musicBeat
     if (beats < -1e-6 || beats > 2) {
       // The music restarted or jumped. Our own count carries on regardless.
-      if (set) set.start += beats
+      // A show moves with it by whole bars, so it still begins where a bar does.
+      if (set) set.start += Math.ceil(beats / 4 - 1e-6) * 4
       beats = dt * BPM / 60
     }
     beats = Math.max(0, beats)

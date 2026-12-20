@@ -56,7 +56,7 @@ export function createSet({venue, opener, band, beat, listeners}) {
   // Returns a quality when the phrase claims the hit, or null to judge it on the beat.
   self.hit = at => {
     if (!self.mine || self.phase === 'count') return null
-    const p = at - start - (self.bar - 1) * 4
+    const p = at - self.start - (self.bar - 1) * 4
     if (self.phase === 'lead') {
       const snap = Math.round(p * 2) / 2
       if (snap < 0 || snap >= 4 || Math.abs(p - snap) > .2) return 'off'
@@ -80,7 +80,7 @@ export function createSet({venue, opener, band, beat, listeners}) {
   }
   // Moves on by the bar. Returns the new phase when it changes.
   self.step = at => {
-    const bar = Math.floor((at - start + .24) / 4) + 1
+    const bar = Math.floor((at - self.start + .24) / 4) + 1
     if (bar < 1 || bar === self.bar) return null
     if (bar > BARS) {
       if (self.phase === 'bow') return null
