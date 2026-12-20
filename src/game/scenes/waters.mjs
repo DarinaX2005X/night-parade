@@ -36,11 +36,11 @@ const ferrymen = {
     }
   },
   hit(s, $, quality) {
-    if (!['shout', 'shanty'].includes(s.phase) || !$.near(260) || quality === 'off') return
-    s.cue = {pattern: [0, 1, 2, 3], got: ++s.data.good, need: 8, mine: true}
-    if (s.data.good === 3) { $.to('shanty'); $.say('bo', 'Tell him it was HAM—', {now: true}) }
-    if (s.data.good === 5) $.say('pip', '—and tell him it was CHEESE—')
-    if (s.data.good < 8) return
+    if (!['shout', 'shanty'].includes(s.phase) || s.t < 4 && s.phase === 'shout' || !$.near(190) || quality === 'off') return
+    s.cue = {pattern: [0, 1, 2, 3], got: ++s.data.good, need: 12, mine: true}
+    if (s.data.good === 4) { $.to('shanty'); $.say('bo', 'Tell him it was HAM—', {now: true}) }
+    if (s.data.good === 7) $.say('pip', '—and tell him it was CHEESE—')
+    if (s.data.good < 12) return
     $.finish('shanty')
     $.say('bo', '—and the bread went over the side, boys, the bread went over the side!', {now: true})
   },
@@ -237,11 +237,11 @@ const fisher = {
     errand(s, $)
   },
   hit(s, $) {
-    if (s.phase !== 'quiet' || !$.near(320)) return
+    if (s.phase !== 'quiet' || s.t < 5 || !$.near(260)) return
     s.data.quiet = 0
     $.prop('moon').state = 'shaken'
     if (++s.data.hits === 1) $.say('anselm', 'You’ll frighten her! Look, she’s gone all edges.', {now: true})
-    if (s.data.hits < 4) return
+    if (s.data.hits < 6) return
     $.finish('ripple')
     $.say('anselm', 'You’ve broken it. Now there’s hundreds. …That’s better, actually.', {now: true})
     errand(s, $)

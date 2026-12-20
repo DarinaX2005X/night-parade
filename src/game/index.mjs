@@ -140,7 +140,7 @@ export function createGame({save = null, seed = 1, now = Date.now, storage} = {}
     if (!sure && rnd() > odds) return
     pending.push({i, at: free + .5 + rnd() * .9})
     // Some homes send two. The second one had to find a slipper.
-    if (source === 'ring' && rnd() < (on('fair') ? .85 : .45)) pending.push({i, at: free + 2 + rnd() * 1.5})
+    if (source === 'ring' && rnd() < (on('fair') ? .85 : p.counts.sets ? .45 : .9)) pending.push({i, at: free + 2 + rnd() * 1.5})
   }
   function star(id) {
     const share = counts[id] / totals[id]

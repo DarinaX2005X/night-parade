@@ -29,7 +29,8 @@ const lamplighter = {
       $.lights(720)
     }
   },
-  hit(s, $) { if (s.phase === 'creep' && $.near(330)) fall(s, $) },
+  // Arriving mid-beat is forgiven. Carrying on under the ladder is not.
+  hit(s, $) { if (s.phase === 'creep' && s.t > 5 && $.near(310) || s.phase === 'creep' && $.near(150)) fall(s, $) },
   power(s, $) { if (s.phase === 'creep' && $.near(400)) fall(s, $) },
   after(s, $, how) {
     $.hint(null)

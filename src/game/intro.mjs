@@ -3,7 +3,7 @@
 import {dist} from './geo.mjs'
 import {kinds} from './profile.mjs'
 
-const order = ['window', 'hit', 'walk', 'kai', 'power', 'fork', 'stage', 'done']
+const order = ['window', 'hit', 'walk', 'kai', 'power', 'road', 'fork', 'stage', 'done']
 
 export function createIntro(game) {
   const {state, p, profile, lead, houses, doors} = game
@@ -31,7 +31,7 @@ export function createIntro(game) {
       power: {key: 'bass', text: 'Let Kai knock on the street'},
       fork: {key: 'walk', text: 'Pick a way over the water'}
     }
-    state.hint = hints[step] ?? (lesson ? lessons[lesson.id] : null)
+    state.hint = lesson ? lessons[lesson.id] : hints[step] ?? null
     state.intro = step === 'done' ? null : {step, n: order.indexOf(step), of: order.length - 1, window: nana}
   }
   function finish() {
@@ -60,7 +60,7 @@ export function createIntro(game) {
       }
     },
     power(kind) {
-      if (step === 'power' && kind === 'bass') go('fork')
+      if (step === 'power' && kind === 'bass') go('road')
       if (lesson?.id === kind) { lesson = null; show() }
     },
     get teaching() { return ['window', 'hit', 'kai', 'power', 'fork'].includes(step) },
@@ -99,8 +99,9 @@ export function createIntro(game) {
       }
       if (step === 'walk' && dist(game.member('bass'), lead) < 250) go(p.members.includes('bass') ? 'power' : 'kai')
       if ((step === 'kai' || step === 'walk') && p.members.includes('bass')) go('power')
-      if (step === 'power' && (age > 26 || lead.y < 1110)) go('fork')
-      if (['walk', 'kai', 'power'].includes(step) && lead.y < 1110) go('fork')
+      if (['walk', 'kai', 'power'].includes(step) && (lead.y < 1110 || step === 'power' && age > 26)) go('road')
+      // The water is a choice worth making once there is a parade to take over it.
+      if (step === 'road' && (lead.y < 880 || lead.y < 1200 && p.members.length === 3)) go('fork')
       if (step === 'fork') {
         if (age > 1) once('fork', () => {
           const kai = p.members.includes('bass')

@@ -212,10 +212,10 @@ const dyer = {
     if (!$.near(620)) { s.cue = null; $.to('idle') }
   },
   hit(s, $, quality) {
-    if (s.phase !== 'stir' || quality === 'off' || !$.near(280)) return
-    s.cue = {pattern: [0, 1, 2, 3], got: ++s.data.good, need: 8, mine: true}
+    if (s.phase !== 'stir' || s.t < 4 || quality === 'off' || !$.near(210)) return
+    s.cue = {pattern: [0, 1, 2, 3], got: ++s.data.good, need: 12, mine: true}
     $.prop('red').state = 'shaking'
-    if (s.data.good >= 8) mix(s, $, 'drum')
+    if (s.data.good >= 12) mix(s, $, 'drum')
   },
   power(s, $, kind) { if (s.phase === 'stir' && $.near(330)) mix(s, $, kind) },
   prompt: (s, $) => s.phase === 'after' && $.near(120) ? 'Talk to Maudie' : null,

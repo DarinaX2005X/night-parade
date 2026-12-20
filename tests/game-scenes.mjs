@@ -39,7 +39,13 @@ const ways = {
   },
   cat: {
     purr() { const b = at('cat', {from: [0, 180]}); b.near(40, -60); b.wait(14); return b },
-    chase() { const b = at('cat', {from: [0, 180]}); b.near(0, 0); b.drumming(); return b },
+    chase() {
+      const b = at('cat', {from: [0, 180]})
+      b.drum = 1
+      // Follow him from awning to awning.
+      for (let i = 0; i < 12 && !b.ended(); i++) { const c = b.scene().cast[0]; b.walk({x: Math.max(400, Math.min(670, c.x)), y: c.y}, {limit: 4, within: 40}); b.wait(3) }
+      return b
+    },
     bounce() { const b = at('cat', {from: [0, 180]}); b.near(0, 0); b.game.power('bass', b.beat); b.tick(4); return b }
   },
   window: {

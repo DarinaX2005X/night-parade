@@ -10,7 +10,7 @@ const baker = {
     $.person('odile', 'baker', -505, 1290, {name: 'Odile', dx: 1, dy: 0, pose: 'knead'})
     $.thing('table', 'bench', -468, 1290, 0)
     $.thing('dough', 'dough', -468, 1290, 44, 'soft', {rise: 0})
-    s.data = {good: 0, bad: 0, need: s.again ? 12 : 8}
+    s.data = {good: 0, bad: 0, need: s.again ? 16 : 12}
   },
   tick(s, $) {
     const dough = $.prop('dough')
@@ -27,7 +27,7 @@ const baker = {
     }
   },
   hit(s, $, quality) {
-    if (s.phase !== 'play' || !$.near(270)) return
+    if (s.phase !== 'play' || s.t < 4 || !$.near(230)) return
     if (quality === 'off') {
       if (++s.data.bad === 2) $.say('odile', 'That’s a dough, not a burglar.')
       if (s.data.bad >= 5) {
@@ -104,9 +104,10 @@ const cat = {
     }
   },
   hit(s, $) {
-    if (s.phase !== 'play' || s.data.jump > 0) return
+    // He only minds a drum that is right underneath him.
+    if (s.phase !== 'play' || s.data.jump > 0 || s.t < 5 || !$.near(250, $.who('admiral'))) return
     s.data.quiet = 0
-    if (++s.data.scares >= 3) {
+    if (++s.data.scares >= 4) {
       $.prop('loot').state = 'given'
       $.finish('chase')
       $.say('admiral', 'MROW.', {now: true})
