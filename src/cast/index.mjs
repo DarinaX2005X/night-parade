@@ -203,6 +203,7 @@ export function createCast({bendMaterial, palette} = {}) {
     set('drum', q.mara); set('bass', q.bass); set('brass', q.brass); set('keys', q.keys); set('shell', q.drum); set('lantern', q.lantern)
   }
   function dress(slot, id) {
+    if (slot === 'ring') return Promise.resolve()     // light on the ground, the world draws it
     const o = outfit(id)
     if (slot === 'mara') wearing.drum = id
     else if (slot === 'drum') wearing.shell = id
