@@ -3,9 +3,11 @@ import {readFile} from 'node:fs/promises'
 import {fileURLToPath} from 'node:url'
 import {join, extname} from 'node:path'
 import {answer, once} from './server/http.mjs'
-import {isPublic} from './server/assets.mjs'
+import {isBuilt, isPublic} from './server/assets.mjs'
 
-const dir = fileURLToPath(new URL('.',import.meta.url))
+// NP_SITE=dist serves the production build instead of the source files, to try it before it is published.
+const built = process.env.NP_SITE === 'dist'
+const dir = fileURLToPath(new URL(built ? './dist/' : '.',import.meta.url))
 const port = Number(process.env.PORT || 4212)
 const script = 'text/javascript; charset=utf-8'
 const types = {'.html':'text/html; charset=utf-8','.mjs':script,'.js':script,'.css':'text/css; charset=utf-8','.json':'application/json; charset=utf-8','.woff2':'font/woff2','.svg':'image/svg+xml','.png':'image/png','.webp':'image/webp'}
@@ -31,9 +33,10 @@ createServer(async (req,res) => {
     }
     if (!['GET','HEAD'].includes(req.method)) return reply(res,405,{error:'method'})
     const asset = path === '/' ? 'index.html' : path.slice(1)
-    if (!isPublic(asset)) return reply(res,404,{error:'not-found'})
+    if (!(built ? isBuilt : isPublic)(asset)) return reply(res,404,{error:'not-found'})
     const bytes = await readFile(join(dir,asset))
-    res.writeHead(200,{'Content-Type':types[extname(asset)],'Content-Length':bytes.length})
+    if (built && asset.startsWith('assets/')) res.setHeader('Cache-Control','public, max-age=31536000, immutable')
+    res.writeHead(200,{'Content-Type':types[extname(asset)] ?? 'text/plain; charset=utf-8','Content-Length':bytes.length})
     res.end(req.method === 'HEAD' ? undefined : bytes)
   } catch (e) {
     if (!res.headersSent) reply(res,e.code === 'ENOENT' ? 404 : 503,{error:'unavailable'})

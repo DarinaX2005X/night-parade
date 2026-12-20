@@ -10,6 +10,8 @@
 /tools/*
 !/tools/publish.mjs
 !/vercel.json
+!/package.json
+!/package-lock.json
 
 # Never, wherever it turns up.
 .*

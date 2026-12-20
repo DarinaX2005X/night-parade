@@ -6,11 +6,12 @@ import {mkdtempSync,rmSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import {createApi} from '../server/api.mjs'
-import {editions,settings} from '../server/config.mjs'
+import {editionsForSale,settings} from '../server/config.mjs'
 import {finishSong,playable} from '../server/song.mjs'
 import {redisStore,sqliteStore} from '../server/store.mjs'
 import {fakeRedis} from './support/redis.mjs'
 
+const editions = ['mara-test-coat','mara-other-coat']
 const a = 'Bearer '+'a'.repeat(64), b = 'Bearer '+'b'.repeat(64)
 const words = {for:'Dana',line:'Dana, you left your umbrella and I hope it rains',mood:'tender',lead:'keys',consent:true}
 const written = JSON.stringify({title:'Your Umbrella',lines:['You left your umbrella here','It dries beside my door','You left it, let it rain','So stay a little more'],
@@ -21,7 +22,7 @@ async function shop({store,composer,music,payments,...more} = {}) {
   store ??= await sqliteStore(':memory:')
   const chain = new Map(), bought = [], clock = {at:Date.parse('2026-12-20T12:00:00Z')}
   const api = await createApi({
-    store,env:{},now:() => clock.at,
+    store,env:{},editions,now:() => clock.at,
     payments:{ready:true,probe:async () => ({ok:true,reason:null,height:100}),
       invoice:async (id,amount) => ({uri:'zcash:'+id,address:'utest',amount:String(amount),memo:'NP1'}),
       inspect:async id => chain.get(id) ?? {status:'waiting',confirmations:0},...payments},
@@ -309,4 +310,20 @@ test('a free sketch needs no key or payment, is labelled, and checks the line fi
   assert.ok(playable(song))
   assert.equal((await s.call('sketch',{...words,line:'ring 555 010 1234'})).error,'contact')
   assert.equal(s.bought.length,0)
+})
+
+test('only outfits the cast can draw are for sale, and a withdrawn one still belongs to its buyer',async () => {
+  const drawn = await editionsForSale(), {items} = await import('../src/game/catalog.mjs'), {looks} = await import('../src/cast/mara.mjs')
+  for (const id of drawn) assert.ok(looks[id] && items.find(i => i.id === id).how === 'sealed',id)
+  const sealed = items.filter(i => i.how === 'sealed').map(i => i.id)
+  assert.deepEqual(await editionsForSale(async () => ({looks:{}})),[])
+  assert.deepEqual(await editionsForSale(async () => ({looks:{[sealed[1]]:1,'mara-ferry':1}})),[sealed[1]])
+  assert.deepEqual(await editionsForSale(async () => { throw new Error('half-written file') }),[])
+  const s = await shop(), {order} = await s.call('order',{kind:'edition',item:editions[0]})
+  s.pay(order,{confirmations:10})
+  await s.call('status',{order})
+  const later = await shop({store:s.store,editions:[]})
+  assert.deepEqual((await later.call('shop')).editions,[])
+  assert.equal((await later.call('order',{kind:'edition',item:editions[1]})).status,400)
+  assert.deepEqual([(await later.call('order',{kind:'edition',item:editions[0]})).order,(await later.call('status',{order})).state],[order,'paid'])
 })

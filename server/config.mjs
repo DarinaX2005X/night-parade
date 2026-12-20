@@ -7,8 +7,13 @@ const setting = (value,fallback) => {
   return value !== undefined && value !== '' && Number.isFinite(n) && n >= 0 ? n : fallback
 }
 
-// The wardrobe lives in the game's own catalogue. Anything marked sealed is for sale.
-export const editions = Object.freeze(items.filter(item => item.how === 'sealed').map(item => item.id))
+// The catalogue says which outfits are sealed, and the cast says which ones it can draw.
+// An outfit the buyer would not see is not for sale, and neither is anything when the cast
+// cannot be read.
+export async function editionsForSale(load = () => import('../src/cast/mara.mjs')) {
+  const {looks} = await load().catch(() => ({looks:{}}))
+  return items.filter(item => item.how === 'sealed' && Object.hasOwn(looks ?? {},item.id)).map(item => item.id)
+}
 
 export function settings(env = process.env) {
   return {

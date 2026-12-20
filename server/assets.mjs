@@ -4,3 +4,6 @@
 const pattern = /^(?:index\.html|[\w-]+\.css|src\/(?:[\w-]+\/){0,4}[\w-]+(?:\.[\w-]+)*\.(?:css|mjs|js|json|png|webp|svg)|art\/(?:[\w-]+\/){0,2}[\w-]+\.(?:svg|woff2|png|webp|json))$/
 
 export const isPublic = path => pattern.test(path)
+
+// Every name the production build may contain. Built files carry a hash of their content.
+export const isBuilt = path => /^(?:index\.html|licences\.txt|assets\/[\w.-]+-[A-Za-z0-9]{8,10}\.(?:js|css|woff2|svg|png|webp))$/.test(path)

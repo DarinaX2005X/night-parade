@@ -1,0 +1,12 @@
+{
+  "name": "night-parade",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A street music game with private serenades paid in shielded testnet ZEC",
+  "engines": {"node": ">=22"},
+  "scripts": {
+    "start": "node server.mjs",
+    "build": "node tools/publish.mjs"
+  },
+  "devDependencies": {"esbuild": "0.28.2"}
+}

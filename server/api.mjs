@@ -1,5 +1,5 @@
 import {randomBytes,randomUUID} from 'node:crypto'
-import {coins,editions,settings} from './config.mjs'
+import {coins,editionsForSale,settings} from './config.mjs'
 import {digest,open,seal} from './envelope.mjs'
 import {createComposer} from './compose.mjs'
 import {createInference} from './inference.mjs'
@@ -31,6 +31,7 @@ export async function createApi(options = {}) {
     throw new Error('A stand-in needs an explicit temporary database.')
   const config = options.config ?? settings(env)
   const store = options.store ?? await openStore(env)
+  const editions = options.editions ?? await editionsForSale()
   const music = options.music ?? createInference(line)
   const composer = options.composer ?? createComposer(line)
   const payments = options.payments ?? choosePayments(env)
@@ -132,13 +133,13 @@ export async function createApi(options = {}) {
   }
 
   async function order(owner,auth,{kind,item},peer) {
-    if (!['serenade','edition'].includes(kind) || (kind === 'edition') !== (item !== undefined) ||
-        (kind === 'edition' && !editions.includes(item))) return err(400,'order')
+    if (!['serenade','edition'].includes(kind) || (kind === 'edition') !== (item !== undefined)) return err(400,'order')
     const all = await mine(owner)
     // Pressing the button twice, or coming back tomorrow, finds the same order.
     let current = all.find(o => o.kind === kind && o.item === item &&
       (kind === 'edition' || !o.gift) && o.state !== 'review')
     if (!current) {
+      if (kind === 'edition' && !editions.includes(item)) return err(400,'order')
       if (!(await checkout()).ok) return err(503,'checkout_closed')
       if (kind === 'serenade' && !(await songs.state()).ok) return err(503,'composer_away')
       if (all.filter(o => o.state === 'waiting').length >= config.openOrders ||
