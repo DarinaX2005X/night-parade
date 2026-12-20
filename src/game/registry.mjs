@@ -10,16 +10,18 @@ const venue = id => districts.find(d => d.id === id)
 export function createRegistry({rnd, emit, profile, extra = () => 0}) {
   const clerks = []
   const board = {venue: null, sealed: false, guess: null, line: 'Nothing on the board yet.'}
-  let serial = 1, booked = null, wrote = false
+  let serial = 1, booked = null, wrote = false, read = null
 
   // He cannot read a sealed note. He can read habits.
-  function guess(real) {
-    const rest = districts.filter(d => d.id !== real)
+  function habit() {
     const plays = profile.data.played
     const favourite = districts.reduce((a, b) => (plays[b.id] ?? 0) > (plays[a.id] ?? 0) ? b : a)
     const total = districts.reduce((n, d) => n + (plays[d.id] ?? 0), 0)
-    if (total >= 4 && plays[favourite.id] / total > .5) return favourite.id
-    return rest[rnd.int(rest.length)].id
+    return total >= 4 && plays[favourite.id] / total > .5 ? favourite.id : null
+  }
+  function guess(real) {
+    const rest = districts.filter(d => d.id !== real), usual = habit()
+    return usual ?? rest[rnd.int(rest.length)].id
   }
   // `here` means the crew is being paid at the stage door: nobody is waiting yet.
   function book(id, how, here = false) {
@@ -29,7 +31,9 @@ export function createRegistry({rnd, emit, profile, extra = () => 0}) {
     clear(false)
     Object.assign(board, {venue: how === 'sealed' ? null : id, sealed: how === 'sealed', guess: how === 'sealed' ? guess(id) : id})
     board.line = how === 'sealed' ? 'Paid in full. Stage not stated.' : d.venue + ', tonight. Paid: one drummer.'
+    read = {line: board.line, sealed: booked.sealed, real: id, sent: null, count: 0, walked: false, usual: habit(), quiet: false}
     if (profile.data.amnesty > 0) {
+      read.quiet = true
       profile.data.amnesty--
       board.guess = null
       return
@@ -38,6 +42,29 @@ export function createRegistry({rnd, emit, profile, extra = () => 0}) {
     const watch = venue(board.guess)
     const n = Math.min(5, 2 + Math.floor(profile.rank / 7) + extra())
     for (let i = 0; i < n; i++) post(watch, i, n)
+    Object.assign(read, {sent: board.guess, count: n})
+  }
+  // For the review after a set: what he learned, what he did with it, and what the other way
+  // of paying would have changed. Told from what really happened, by the rules above.
+  function review() {
+    if (!read) return null
+    const {line, sealed, real, sent, count, walked, usual, quiet} = read, said = `The board said “${line}”`
+    const place = id => venue(id).venue, clerks = count === 1 ? 'a clerk' : count + ' clerks'
+    if (quiet) return {learned: said + ' Ledger had put his lantern down for you and sent nobody.', otherwise: 'Tonight chalk and a seal came to the same.'}
+    if (!sealed) return {
+      learned: sent ? `${said} So Ledger sent ${clerks} there to wait for you.` :
+        `${said} You paid at the stage, so nobody was waiting` + (walked ? ', but two clerks read it and walked in.' : '.'),
+      otherwise: usual === real ? 'A seal would have hidden the stage, but you play here most nights and he knows it.' :
+        usual ? `A seal would have hidden the stage. He would have tried ${place(usual)}, where you play most.` :
+        'A seal would have hidden the stage, and he would have guessed another one.'
+    }
+    return sent === real ? {
+      learned: `${said} But you play here most nights, so Ledger guessed right and sent ${clerks}.`,
+      otherwise: 'Chalk would have brought them here too. Play somewhere new and a seal hides you again.'
+    } : {
+      learned: `${said} Ledger ${usual ? `tried ${place(sent)}, where you play most` : 'guessed ' + place(sent)}, and ${clerks} waited there for nobody.`,
+      otherwise: 'Chalk would have named this stage, and they could have come straight here.'
+    }
   }
   function post(d, i, n) {
     // A slow lap of the square in front of the stage, each with their own corner.
@@ -56,6 +83,7 @@ export function createRegistry({rnd, emit, profile, extra = () => 0}) {
   }
   // Booked on the spot in chalk: they walk in from the street instead.
   function summon(x, y, d) {
+    if (read) read.walked = true
     for (let i = 0; i < 2; i++) {
       const way = walkRoute({x, y}, {x: d.x + (i ? 120 : -120), y: d.y + 172})
       const c = spawn({x: x + i * 24, y}, way.length ? way : [{x: d.x, y: d.y + 300}])
@@ -172,7 +200,7 @@ export function createRegistry({rnd, emit, profile, extra = () => 0}) {
       for (const c of clerks) if (c.note > .1 && c.mood !== 'leave') { c.note = Math.max(0, c.note - .45); any = true }
       return any
     },
-    clerks, board, book, summon, clear, step, spawn,
+    clerks, board, book, summon, clear, step, spawn, review,
     get booked() { return booked },
     get open() { return !!booked && !booked.sealed },
     get wrote() { return wrote }

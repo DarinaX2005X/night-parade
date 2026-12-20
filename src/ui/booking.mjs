@@ -94,14 +94,15 @@ export function lineup(ctx) {
 
 // After the last bar.
 export function bow(ctx,{result:r}) {
-  const pieces=[r.sealed?'Nobody can say which stage it was':r.wrote?'The clerks wrote it all down':'On the board and still not caught',
+  const pieces=[r.wrote?'The clerks wrote it all down':!r.sealed&&'On the board and still not caught',
     r.kept&&'You kept your promise to Inez',r.broken&&'You broke your promise to Inez'].filter(Boolean)
   const view=frame(ctx,{name:'bow',label:'After the set'},
     h('div.review.cut.b.on-paper',
       h('div.flowers',{role:'img','aria-label':`${r.grade} of 3`},[1,2,3].map(n=>h('span',{class:n<=r.grade?'thrown':''},icon('star')))),
       h('h1.plate',r.name),h('p.quote',r.line),
       h('p.heard',h('b',number(r.listeners)),r.listeners===1?'person stayed to the end':'people stayed to the end'),
-      h('ul.facts',pieces.map(x=>h('li',x))),
+      r.board&&h('div.ledger',h('p',r.board.learned),h('p',r.board.otherwise)),
+      pieces.length>0&&h('ul.facts',pieces.map(x=>h('li',x))),
       h('div.earned',h('span',icon('moon'),h('b','+'+number(r.marks)),'marks'),r.first&&h('span',icon('seal'),h('b','+1'),'wax seal')),
       h('button.ticket.wide',{data:{first:''},onclick:()=>ctx.toStreet()},'Back to the street')))
   return view

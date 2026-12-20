@@ -400,7 +400,7 @@ export function createGame({save = null, seed = 1, now = Date.now, storage} = {}
     const xp = Math.round((30 + share + s.grade * 12) * (dressed ? 1.5 : 1))
     const result = {
       venue: venue.id, name: venue.venue, opener: s.opener, grade: s.grade, listeners: share, sealed: !chalk,
-      marks, xp, kept, broken, wrote: registry.wrote, first: firstHere,
+      marks, xp, kept, broken, wrote: registry.wrote, first: firstHere, board: registry.review(),
       line: kept ? 'Inez got the first note. She will be impossible all week.' :
         broken ? 'Inez was promised the first note. She is packing very slowly.' :
         s.grade === 3 ? 'They made you bow twice.' : s.grade === 2 ? 'Somebody threw a hat. A good one.' :

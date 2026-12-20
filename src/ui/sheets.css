@@ -139,7 +139,7 @@
 
 .bow{--fieldink:#b8381f} .bow .sheetbody,.trouble .sheetbody,.pause .sheetbody{display:grid;place-items:center}
 #np .review{width:min(520px,100%);padding:38px 46px 42px;text-align:center;display:grid;gap:13px;justify-items:center} #np .review h1{font-size:66px} .flowers{display:flex;gap:10px;color:#d8c08e} .flowers span:nth-child(2){transform:translateY(-12px)} #np .flowers .icon{width:68px;height:68px} .flowers .thrown{color:var(--coral)} .flowers .thrown .icon{animation:thrown .5s var(--light) backwards} .flowers .thrown:nth-child(2) .icon{animation-delay:.16s} .flowers .thrown:nth-child(3) .icon{animation-delay:.32s} @keyframes thrown{0%{transform:translateY(-220px) rotate(200deg);opacity:0}}
-#np .quote{font:400 28px/1.15 var(--hand)} #np .heard{font-size:19px} .heard b{font:400 48px/1 var(--shout);margin-right:10px;vertical-align:-5px} .facts{font-size:18px;color:var(--dusk);line-height:1.5} .earned{display:flex;gap:26px;margin:8px 0 12px} .earned span{display:flex;align-items:center;gap:8px;font-size:17px} .earned b{font:400 31px/1 var(--shout)} #np .earned .icon{width:34px;height:34px}
+#np .ledger{display:grid;gap:6px;max-width:34em;margin-inline:auto;font-size:17px;line-height:1.35;text-wrap:pretty} #np .quote{font:400 28px/1.15 var(--hand)} #np .heard{font-size:19px} .heard b{font:400 48px/1 var(--shout);margin-right:10px;vertical-align:-5px} .facts{font-size:18px;color:var(--dusk);line-height:1.5} .earned{display:flex;gap:26px;margin:8px 0 12px} .earned span{display:flex;align-items:center;gap:8px;font-size:17px} .earned b{font:400 31px/1 var(--shout)} #np .earned .icon{width:34px;height:34px}
 
 /* ---- Pause, settings, trouble */
 .pause,.settings,.trouble{--fieldink:#0f4854}

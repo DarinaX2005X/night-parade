@@ -184,6 +184,34 @@ test('chalk is public and a seal is not', () => {
   assert.equal(regular.state.board.guess, 'glass')
 })
 
+test('the review says what the Registrar read, where he went and what the other way would have changed', async () => {
+  const {createRegistry} = await import('../src/game/registry.mjs')
+  const told = (id, how, {played = {}, amnesty = 0, here = false, walk = false} = {}) => {
+    const data = {played, amnesty}, r = createRegistry({rnd: Object.assign(() => .5, {int: n => 0 * n}), emit() {}, profile: {data, rank: 1}})
+    r.book(id, how, here)
+    if (walk) r.summon(0, 1500, districts.find(d => d.id === id))
+    return {...r.review(), sent: r.board.guess, clerks: r.clerks.length}
+  }
+  const chalk = told('glass', 'chalk')
+  assert.match(chalk.learned, /“Skylight, tonight\. Paid: one drummer\.” So Ledger sent 2 clerks there/)
+  assert.match(chalk.otherwise, /would have guessed another one/)
+  const sealed = told('glass', 'sealed')
+  assert.notEqual(sealed.sent, 'glass')
+  assert.ok(sealed.learned.includes('Stage not stated') && sealed.learned.includes('guessed ' + districts.find(d => d.id === sealed.sent).venue) && !sealed.learned.includes('Skylight'))
+  assert.match(sealed.otherwise, /Chalk would have named this stage/)
+  // Habit: he is right without the board, and a seal would not have helped.
+  const often = {played: {glass: 6, moon: 1}}
+  assert.match(told('glass', 'sealed', often).learned, /most nights, so Ledger guessed right and sent 2 clerks/)
+  assert.match(told('glass', 'chalk', often).otherwise, /but you play here most nights/)
+  assert.match(told('rope', 'sealed', often).learned, /tried Skylight, where you play most, and 2 clerks waited there for nobody/)
+  assert.match(told('rope', 'chalk', often).otherwise, /would have tried Skylight/)
+  // Paid at the stage, and a quiet night.
+  assert.match(told('glass', 'chalk', {here: true}).learned, /nobody was waiting\.$/)
+  assert.match(told('glass', 'chalk', {here: true, walk: true}).learned, /two clerks read it and walked in/)
+  const quiet = told('glass', 'chalk', {amnesty: 1})
+  assert.deepEqual([quiet.clerks, /sent nobody/.test(quiet.learned)], [0, true])
+})
+
 test('a clerk needs two bars, costs a fifth, and a corner is enough to lose him', () => {
   const meet = () => {
     const b = player({drum: 0, save: done})
