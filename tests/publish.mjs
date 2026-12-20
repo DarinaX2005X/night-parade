@@ -31,7 +31,7 @@ const game = {
   'src/run/w.mjs':"import {n} from '../game/n.mjs'\npostMessage('worker'+n)",'src/game/n.mjs':"export const n='shared'",'src/late.mjs':"export const go=(...a)=>console.log('late',...a)",
   'art/moon.svg':'<svg/>','art/city.svg':'<svg id="c"/>','art/f.woff2':'font','art/three-LICENSE.txt':'MIT'
 }
-const plant = folder => put(folder,{...Object.fromEntries(traps.map(path => [path,'TRAP '+path])),...game,'package.json':'{}','package-lock.json':'{}','vercel.json':'{}','api/[route].mjs':'','tools/publish.mjs':''})
+const plant = folder => put(folder,{...Object.fromEntries(traps.map(path => [path,'TRAP '+path])),...game,'package.json':'{}','package-lock.json':'{}','vercel.json':'{}','tools/publish.mjs':''})
 
 test('this checkout builds into one script, one style sheet and the files they use',() => temporary(async folder => {
   const out = join(folder,'dist'), {files} = await publish(root,out)
@@ -98,13 +98,13 @@ test('unfinished work is noticed before it is published',() => temporary(folder 
   assert.deepEqual(uncommitted(folder).sort(),['src/cast/closet.mjs','src/late.mjs'])
 }))
 
-test('the upload list starts from nothing and lets back only the build and the functions',() => temporary(folder => {
+test('the upload list starts from nothing and lets back only the build',() => temporary(folder => {
   plant(folder)
   copyFileSync(join(root,'.vercelignore'),join(folder,'rules'))
   execFileSync('git',['init','-q'],{cwd:folder})
   // Vercel reads these rules the way git does, so git is the judge.
   const sent = execFileSync('git',['ls-files','--others','--exclude-from=rules'],{cwd:folder,encoding:'utf8'}).trim().split('\n')
-  const needed = [...Object.keys(game),'api/[route].mjs','server/api.mjs','tools/publish.mjs','vercel.json','package.json','package-lock.json']
+  const needed = [...Object.keys(game),'server/api.mjs','tools/publish.mjs','vercel.json','package.json','package-lock.json']
   for (const path of needed) assert.ok(sent.includes(path),path)
   // Leftovers inside src and art are uploaded for the build, which then leaves them behind.
   for (const path of sent.filter(p => !needed.includes(p))) assert.match(path,/^(?:src|art)\/[\w/-]+\.(?:md|mjs|txt|svg)$/,path)
@@ -113,6 +113,8 @@ test('the upload list starts from nothing and lets back only the build and the f
 test('the host publishes the built folder, and orders live outside the checkout',() => {
   const host = JSON.parse(readFileSync(join(root,'vercel.json'),'utf8'))
   assert.deepEqual([host.outputDirectory,host.buildCommand],['dist','node tools/publish.mjs'])
+  assert.match(host.rewrites[0].destination,/^https:\/\/[\w.-]+\/api\/:route$/) // the shop is somewhere else, over TLS
+  assert.equal(host.functions,undefined)
   assert.ok(host.headers.find(h => h.source === '/assets/(.*)').headers[0].value.includes('immutable'))
   for (const env of [{},{LOCALAPPDATA:join(tmpdir(),'Local')},{XDG_STATE_HOME:join(tmpdir(),'state')}])
     assert.ok(!dataFile(env).toLowerCase().startsWith(root.toLowerCase()),dataFile(env))

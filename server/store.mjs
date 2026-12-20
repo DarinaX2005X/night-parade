@@ -34,7 +34,21 @@ export function dataFile(env = process.env) {
 
 const inside = (folder,file) => { const path = relative(resolve(folder),resolve(file)); return !!path && !/^(?:\.\.|[a-z]:)/i.test(path) && !path.startsWith('/') }
 
-export async function sqliteStore(file = dataFile()) {
+// For a host whose disk goes away with the container: NP_SAVE_URL copies the database somewhere
+// lasting. Orders, payments and songs wait until that copy is safe. The rest follows within a second.
+const lasting = /^(?:order|owner|note|song):/
+export function keeper(url,request = fetch) {
+  let running = Promise.resolve(), queued = null, timer = null
+  const save = async () => { if (!(await request(url,{method:'POST',signal:AbortSignal.timeout(30_000)})).ok) throw new Error('store_unavailable') }
+  // Everything written before a save begins is in it, so whoever comes meanwhile shares the next one.
+  const next = () => queued ??= running.catch(() => {}).then(() => { queued = null; return running = save() })
+  return key => {
+    if (lasting.test(key)) return next()
+    timer ??= setTimeout(() => { timer = null; next().catch(() => {}) },1000)
+  }
+}
+
+export async function sqliteStore(file = dataFile(),{saved} = {}) {
   // temporary marks a database that may hold made-up orders. The real one never may.
   const temporary = file === ':memory:' || inside(tmpdir(),file)
   if (process.env.NODE_TEST_CONTEXT && !temporary) throw new Error('A test must use a temporary database.')
@@ -60,9 +74,10 @@ export async function sqliteStore(file = dataFile()) {
     async put(key,value,version,ttl) {
       const text = JSON.stringify(value), expires = ttl ? now() + ttl : null
       const done = version ? change.run(text,expires,key,version) : create.run(key,text,expires,now())
+      if (done.changes === 1) await saved?.(key)
       return done.changes === 1
     },
-    async remove(key) { db.prepare('DELETE FROM docs WHERE key=?').run(key) },
+    async remove(key) { db.prepare('DELETE FROM docs WHERE key=?').run(key); await saved?.(key) },
     async keys(prefix) {
       return db.prepare('SELECT key FROM docs WHERE substr(key,1,?)=?').all(prefix.length,prefix).map(r => r.key)
     },
@@ -119,5 +134,5 @@ export async function openStore(env = process.env) {
   if (url) return redisStore({url,token})
   // A function has no disk. Losing an order there would be worse than not opening the shop.
   if (env.VERCEL) throw new Error('store_settings')
-  return sqliteStore(dataFile(env))
+  return sqliteStore(dataFile(env),{saved:env.NP_SAVE_URL ? keeper(env.NP_SAVE_URL) : undefined})
 }

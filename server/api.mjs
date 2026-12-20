@@ -5,7 +5,7 @@ import {createComposer} from './compose.mjs'
 import {createInference} from './inference.mjs'
 import {createLedger} from './ledger.mjs'
 import {cause,createService,everyone} from './service.mjs'
-import {choosePayments} from './watch.mjs'
+import {createPayments} from './payment.mjs'
 import {openStore} from './store.mjs'
 import {playable,readRequest,sketchSong} from './song.mjs'
 import {readFileSync} from 'node:fs'
@@ -24,7 +24,8 @@ try { sample = JSON.parse(readFileSync(new URL('./sample.json',import.meta.url),
 // and a third random id opens the song. None of them can be worked out from another.
 export async function createApi(options = {}) {
   // background: a long-lived server may finish a waiting song after answering. A function may not.
-  const {env = process.env, now = Date.now, random, background = true, fetchImpl, wait} = options
+  const {env = process.env, now = Date.now, random, background = true, single = false, fetchImpl, wait} = options
+  const boot = randomUUID()
   const line = {env,...(fetchImpl && {fetchImpl}),...(wait && {wait})}
   // Pretend providers and pretend payments write pretend orders. They get a throwaway database or nothing.
   if (['music','composer','payments','fetchImpl'].some(part => options[part]) && !options.store?.temporary)
@@ -34,7 +35,7 @@ export async function createApi(options = {}) {
   const editions = options.editions ?? await editionsForSale()
   const music = options.music ?? createInference(line)
   const composer = options.composer ?? createComposer(line)
-  const payments = options.payments ?? choosePayments(env)
+  const payments = options.payments ?? createPayments(env)
   const ledger = createLedger(store,config.spend,{now,lookup:{
     song:(remote,key,amount) => composer.recover(remote,key,amount),
     talk:(remote,key,amount) => music.reconcile(remote,key,amount)
@@ -244,7 +245,8 @@ export async function createApi(options = {}) {
     if (order.work) {
       // An earlier attempt was cut off. Read it back before buying anything new.
       const {key,remote,held,at,print:earlier} = order.work, age = now()-at
-      const past = age > 50_000 && await composer.recover(remote ?? null,key,held,earlier === print ? request : null).catch(() => null)
+      const over = single && order.work.boot !== boot // the process that started it is gone
+      const past = (over || age > 50_000) && await composer.recover(remote ?? null,key,held,earlier === print ? request : null).catch(() => null)
       if (past) {
         await ledger.settle(key,past.cost)
         if (past.song) return keep(order,auth,past.song,past.cost)
@@ -262,7 +264,7 @@ export async function createApi(options = {}) {
         // Somebody else may have finished this very song since we read the order.
         if (o.takes !== order.takes || (o.work && now()-o.work.at < 180_000) || o.attempts >= config.attempts) return
         // Kept before the order is placed, so even a crash right now ends in a finished song.
-        return {...o,...lock(o,auth,request),attempts:o.attempts+1,work:{key,held,at:now(),print}}
+        return {...o,...lock(o,auth,request),attempts:o.attempts+1,work:{key,held,at:now(),print,boot}}
       })
       if (claimed.takes !== order.takes) return delivered(claimed,auth)
       if (claimed.work?.key !== key) return claimed.work ? err(409,'in_progress') : err(409,'attempts')

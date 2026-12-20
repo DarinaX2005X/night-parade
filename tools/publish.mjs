@@ -13,7 +13,7 @@ import {isBuilt,isPublic} from '../server/assets.mjs'
 const slashes = path => path.replaceAll('\\','/')
 
 // What visitors get must be something that was committed, never a half-finished file.
-const published = ['index.html','src','art','server','api','tools/publish.mjs','vercel.json','package.json','package-lock.json']
+const published = ['index.html','src','art','server/assets.mjs','tools/publish.mjs','vercel.json','package.json','package-lock.json']
 export function uncommitted(from) {
   const run = (...args) => execFileSync('git',args,{cwd:from,encoding:'utf8',stdio:['ignore','pipe','ignore']})
   return run('status','--porcelain','--untracked-files=all','--',...published).split('\n').filter(Boolean).map(line => line.slice(3))

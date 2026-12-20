@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {mkdtempSync,rmSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
-import {openStore,redisStore,sqliteStore} from '../server/store.mjs'
+import {keeper,openStore,redisStore,sqliteStore} from '../server/store.mjs'
 import {open,seal} from '../server/envelope.mjs'
 import {createLedger} from '../server/ledger.mjs'
 import {fakeRedis} from './support/redis.mjs'
@@ -75,5 +75,23 @@ test('the ledger holds before spending, keeps unknown charges and settles once',
   assert.equal(await ledger.room('talk',101),false) // the overall cap does not reset
   const rush = await Promise.all(Array.from({length:10},(_,i) => ledger.reserve('talk','r'+i,30)))
   assert.equal(rush.filter(Boolean).length,3) // ten at once still share one cap
+  store.close()
+})
+
+test('an order is not confirmed until its copy is safe, and many at once share a save',async () => {
+  let saves = 0, safe = true
+  const saved = keeper('http://save.test',async () => { saves++; await new Promise(r => setTimeout(r,20)); return {ok:safe} })
+  const store = await sqliteStore(':memory:',{saved})
+  await store.add('order:1',{a:1})
+  assert.equal(saves,1)
+  await Promise.all(Array.from({length:10},(_,i) => store.add('order:x'+i,{i})))
+  assert.ok(saves <= 3,String(saves))
+  const before = saves
+  await store.add('count:1',{n:1}) // does not wait
+  assert.equal(saves,before)
+  safe = false
+  await assert.rejects(store.add('order:2',{a:2}),/store_unavailable/)
+  safe = true
+  await store.add('order:3',{a:3})
   store.close()
 })
