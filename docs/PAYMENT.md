@@ -111,7 +111,7 @@ node --test tests/payment.mjs tests/api.mjs tests/store.mjs tests/host.mjs tests
 
 ## Hosting
 
-`npm ci && npm run build` turns the game into one script, one style sheet and the fonts, pictures and workers they use. The build starts at `index.html` and takes only what the page reaches, so a forgotten file cannot become public. Only the resulting `dist/` folder is published. File names carry a hash of their content and are cached for a year. `NP_SITE=dist node server.mjs` shows the result locally. Without a build, `node server.mjs` runs the source files as they are.
+`npm ci && npm run build` turns the game into one script, one style sheet and the fonts, pictures and workers they use. The build starts at `index.html` and takes only what the page reaches, so a forgotten file cannot become public. It refuses to run while there are uncommitted changes, unless you add `-- --draft` for a local look. The host's copy has no Git history to check, so deploy from a fresh clone. Only the resulting `dist/` folder is published. File names carry a hash of their content and are cached for a year. `NP_SITE=dist node server.mjs` shows the result locally. Without a build, `node server.mjs` runs the source files as they are.
 
 `/api` runs as [one function](../api/%5Broute%5D.mjs) around the same shop code.
 

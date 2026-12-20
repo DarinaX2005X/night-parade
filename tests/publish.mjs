@@ -6,7 +6,7 @@ import {copyFileSync,mkdirSync,mkdtempSync,readFileSync,readdirSync,rmSync,write
 import {tmpdir} from 'node:os'
 import {dirname,join} from 'node:path'
 import {fileURLToPath} from 'node:url'
-import {publish} from '../tools/publish.mjs'
+import {publish,uncommitted} from '../tools/publish.mjs'
 import {isBuilt} from '../server/assets.mjs'
 import {dataFile} from '../server/store.mjs'
 
@@ -25,7 +25,7 @@ const traps = ['.env','.env.production','.data/parade.sqlite','.data/probe-1.jso
   'docs/PAYMENT.md','private/merchant.seed','new-folder/new-file.json','src/.env','src/.cache/a.mjs','src/shop.sqlite','src/shop.sqlite-wal',
   'src/key.pem','src/notes.md','src/unused.mjs','src/a/b/c/d/e/too-deep.mjs','art/.DS_Store','art/wallet.key','art/unused.svg']
 const game = {
-  'index.html':'<head><link rel="stylesheet" href="src/a.css">\n<link rel="stylesheet" href="src/b.css">\n</head><img src="art/moon.svg"><script type="module" src="src/run/start.mjs"></script>',
+  'index.html':'<head><link rel="stylesheet" href="src/a.css">\n<link rel="stylesheet" href="src/b.css">\n</head><picture><source srcset="art/moon.svg 1x, art/city.svg 2x"><img src="art/moon.svg"></picture><script type="module" src="src/run/start.mjs"></script>',
   'src/a.css':'@font-face{font-family:F;src:url(../art/f.woff2)}','src/b.css':'b{color:red}',
   'src/run/start.mjs':"import {n} from '../game/n.mjs'\nnew Worker(new URL('./w.mjs', import.meta.url),{type:'module'})\nimport('../late.mjs').then(m=>m.go(n,'art/city.svg'))",
   'src/run/w.mjs':"import {n} from '../game/n.mjs'\npostMessage('worker'+n)",'src/game/n.mjs':"export const n='shared'",'src/late.mjs':"export const go=(...a)=>console.log('late',...a)",
@@ -67,6 +67,35 @@ test('code that points at a private file stops the build',() => temporary(async 
     put(folder,{'src/run/start.mjs':`import '${path}'`})
     await assert.rejects(publish(folder,join(folder,'dist')),undefined,path)
   }
+}))
+
+test('a private file cannot ride along in a script, a style sheet or a worker',() => temporary(async folder => {
+  const private_ = {'server/keys.js':'export default 1','server/keys.json':'{"k":1}','private/look.css':'b{color:red}','src/.hidden.js':'export default 1','secret.js':'export default 1'}
+  for (const [where,text,path] of [
+    ['src/run/start.mjs',"import k from '../../server/keys.js'\nconsole.log(k)",'server/keys.js'],
+    ['src/run/start.mjs',"import k from '../../server/keys.json'\nconsole.log(k)",'server/keys.json'],
+    ['src/run/start.mjs',"import('../.hidden.js').then(console.log)",'src/.hidden.js'],
+    ['src/late.mjs',"import k from '../secret.js'\nexport const go=()=>k",'secret.js'],
+    ['src/run/w.mjs',"import k from '../../server/keys.json'\npostMessage(k)",'server/keys.json'],
+    ['src/b.css',"@import '../private/look.css';",'private/look.css']
+  ]) {
+    plant(folder)
+    put(folder,{...private_,[where]:text})
+    await assert.rejects(publish(folder,join(folder,'dist')),new RegExp('Not a public file: .*'+path.replace(/[.]/g,'\\.')),where+' '+path)
+    assert.throws(() => readdirSync(join(folder,'dist')),{code:'ENOENT'}) // nothing was written
+  }
+}))
+
+test('unfinished work is noticed before it is published',() => temporary(folder => {
+  const git = (...args) => execFileSync('git',['-c','user.name=t','-c','user.email=t@t.test','-c','core.autocrlf=false',...args],{cwd:folder,stdio:'ignore'})
+  assert.throws(() => uncommitted(folder)) // no checkout, nothing to compare with
+  put(folder,game)
+  git('init'); git('add','.'); git('commit','-m','x')
+  assert.deepEqual(uncommitted(folder),[])
+  put(folder,{'notes.txt':'not published, not our business'})
+  assert.deepEqual(uncommitted(folder),[])
+  put(folder,{'src/cast/closet.mjs':'half a coat','src/late.mjs':'changed'})
+  assert.deepEqual(uncommitted(folder).sort(),['src/cast/closet.mjs','src/late.mjs'])
 }))
 
 test('the upload list starts from nothing and lets back only the build and the functions',() => temporary(folder => {

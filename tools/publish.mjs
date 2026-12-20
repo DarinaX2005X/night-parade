@@ -2,14 +2,22 @@
 // that the page does not reach, so a forgotten file cannot become public.
 //   npm ci && npm run build
 // The game itself needs none of this: node server.mjs serves the same source files one by one.
+import {execFileSync} from 'node:child_process'
 import {createHash} from 'node:crypto'
 import {existsSync,mkdirSync,readFileSync,readdirSync,rmSync,statSync,writeFileSync} from 'node:fs'
 import {basename,dirname,extname,join,relative,resolve} from 'node:path'
 import {fileURLToPath,pathToFileURL} from 'node:url'
-import {build} from 'esbuild'
+import {build as bundle} from 'esbuild'
 import {isBuilt,isPublic} from '../server/assets.mjs'
 
 const slashes = path => path.replaceAll('\\','/')
+
+// What visitors get must be something that was committed, never a half-finished file.
+const published = ['index.html','src','art','server','api','tools/publish.mjs','vercel.json','package.json','package-lock.json']
+export function uncommitted(from) {
+  const run = (...args) => execFileSync('git',args,{cwd:from,encoding:'utf8',stdio:['ignore','pipe','ignore']})
+  return run('status','--porcelain','--untracked-files=all','--',...published).split('\n').filter(Boolean).map(line => line.slice(3))
+}
 
 export async function publish(from,to) {
   // The folder is emptied first, so this refuses to touch anything that is not a build folder.
@@ -29,6 +37,13 @@ export async function publish(from,to) {
     return file
   }
   const asset = file => keep(file,readFileSync(source(file)))
+  // Everything that went into a bundle, however it was imported, has to be public too.
+  const build = async options => {
+    const made = await bundle(options)
+    const hidden = Object.keys(made.metafile.inputs).filter(path => path !== '<stdin>' && !isPublic(path))
+    if (hidden.length) throw new Error('Not a public file: '+hidden.join(', '))
+    return made
+  }
   const common = {bundle:true,minify:true,write:false,format:'esm',target:'es2022',legalComments:'none',logLevel:'silent',absWorkingDir:resolve(from),metafile:true}
 
   // Browsers find workers, fonts and pictures by address. Point those addresses at the built files.
@@ -66,7 +81,9 @@ export async function publish(from,to) {
   const js = await build({...common,entryPoints:[source(join(from,entry))],plugins:[addresses]})
   const script = keep(basename(entry,extname(entry))+'.js',js.outputFiles[0].contents)
   page = page.replace('</head>',`<link rel="modulepreload" href="${script}">\n</head>`).replace(tag,`<script type="module" src="${script}"></script>`)
-  page = page.replace(/(href|src|content)="(art\/[^"]+)"/g,(_,name,path) => `${name}="${asset(join(from,path))}"`)
+  page = page.replace(/(?<=["',\s(])art\/[\w/-]+\.\w+/g,path => asset(join(from,path)))
+  const lost = page.match(/["'(,\s](?:\.{0,2}\/)*(?:src|art)\/[\w/-]+\.\w+/)
+  if (lost) throw new Error('This address would lead nowhere: '+lost[0].trim())
   files.set('index.html',Buffer.from(page))
 
   // Fonts and three.js ask for their notices to travel with them.
@@ -84,6 +101,17 @@ export async function publish(from,to) {
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   const root = fileURLToPath(new URL('..',import.meta.url))
+  // --draft is for looking at unfinished work on your own machine.
+  const draft = process.argv.includes('--draft')
+  let changed = []
+  try { changed = uncommitted(root) } catch {
+    // The host builds from an upload without Git history. Anywhere else this needs a real checkout.
+    if (!process.env.VERCEL && !draft) { console.error('This is not a Git checkout, so there is nothing to compare with. Nothing was built.'); process.exit(1) }
+  }
+  if (changed.length && !draft) {
+    console.error(`Commit these first, or use --draft for a local look:\n  ${changed.slice(0,12).join('\n  ')}${changed.length > 12 ? `\n  and ${changed.length-12} more` : ''}`)
+    process.exit(1)
+  }
   const {files,sources} = await publish(root,join(root,'dist'))
   const size = files.reduce((n,f) => n+statSync(join(root,'dist',f)).size,0)
   console.log(`${sources} modules became ${files.length} files, ${Math.round(size/1024)} KB`)
