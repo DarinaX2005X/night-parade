@@ -149,14 +149,17 @@ export function createWorld(canvas,{houses=allHouses,lamps=allLamps,quality='aut
     renderer.shadowMap.autoUpdate=keep; ground.visible=water.visible=true; U.uSign.value=1; S.uMirrorOn.value=1; S.uCut.value.w=cut
   }
 
-  const frames=[]; let settle=0, warmed=false
+  const frames=[]; let settle=0, calm=0, tries=0, warmed=false
   const stats={fps:60,ms:16,tier,calls:0,triangles:0,blocks:0}
   function pace(dt) {
     if(dt<=0||dt>.2||document.hidden) return
     frames.push(dt); if(frames.length>90) frames.shift()
     const m=frames.reduce((a,b)=>a+b,0)/frames.length; stats.ms=m*1000; stats.fps=1/m; settle+=dt
     if(auto&&settle>3&&frames.length===90) { const slow=frames.filter(v=>v>.0215).length
-      if(slow>40&&tier<tiers.length-1) { tier++; stats.tier=tier; settle=0; frames.length=0; apply() } }
+      calm=slow>2?0:calm+dt
+      // Softer at the first sign of strain. Sharper again after a long easy stretch, twice at most.
+      const to=slow>12&&tier<tiers.length-1?tier+1:calm>20&&tier>0&&tries<2?tier-1:tier
+      if(to!==tier) { if(to<tier) tries++; tier=to; stats.tier=tier; settle=calm=0; frames.length=0; apply() } }
   }
   const M=new T.Vector3(), F=new T.Matrix4()
   const world={

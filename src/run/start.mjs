@@ -92,6 +92,12 @@ function direct(s) {
   if(want===shot) return
   shot=want; world.shot(want,want==='talk'?1.1:1.5)
 }
+// Nobody stands between the lens and two people talking.
+function clearView(s) {
+  const eye=world.camera.position, a=s.lead, b=s.talkAt, mx=(a.x+b.x)/2-eye.x, my=(a.y+b.y)/2-eye.z, far=Math.hypot(mx,my)||1
+  const open=p=>{ if(p===b) return true; const x=p.x-eye.x, y=p.y-eye.z, along=(x*mx+y*my)/far, side=Math.abs(x*my-y*mx)/far; return along<0||along>far-8||side>70+along*.45 }
+  s.crowd=s.crowd.filter(open); s.band=s.band.filter(open)
+}
 // A ride on the tram: the lights go out on one stop and come up on another.
 const dark=document.createElement('div'); dark.id='blink'; dark.setAttribute('aria-hidden','true'); document.body.append(dark)
 function blink() { dark.classList.remove('on'); void dark.offsetWidth; dark.classList.add('on') }
@@ -134,6 +140,7 @@ function frame(now) {
     if(!show&&!ui.paused) direct(s)
     if(cast) for(const e of events) cast.event(e)
     if(!ui.paused) world.setView(hand.view)
+    if(shot==='talk'&&s.talkAt) clearView(s)
     world.render(s,{dt,beat:b,t,reduced:ui.settings.still,events})
   })
   run('Paper',()=>ui.update(show?game.state:s,show?[]:events,{dt,beat:b,t}))
