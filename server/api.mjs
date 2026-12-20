@@ -4,7 +4,7 @@ import {digest,open,seal} from './envelope.mjs'
 import {createComposer} from './compose.mjs'
 import {createInference} from './inference.mjs'
 import {createLedger} from './ledger.mjs'
-import {cause,createService} from './service.mjs'
+import {cause,createService,everyone} from './service.mjs'
 import {choosePayments} from './watch.mjs'
 import {openStore} from './store.mjs'
 import {playable,readRequest,sketchSong} from './song.mjs'
@@ -26,6 +26,9 @@ export async function createApi(options = {}) {
   // background: a long-lived server may finish a waiting song after answering. A function may not.
   const {env = process.env, now = Date.now, random, background = true, fetchImpl, wait} = options
   const line = {env,...(fetchImpl && {fetchImpl}),...(wait && {wait})}
+  // Pretend providers and pretend payments write pretend orders. They get a throwaway database or nothing.
+  if (['music','composer','payments','fetchImpl'].some(part => options[part]) && !options.store?.temporary)
+    throw new Error('A stand-in needs an explicit temporary database.')
   const config = options.config ?? settings(env)
   const store = options.store ?? await openStore(env)
   const music = options.music ?? createInference(line)
@@ -36,7 +39,7 @@ export async function createApi(options = {}) {
     talk:(remote,key,amount) => music.reconcile(remote,key,amount)
   }})
   const songs = createService({name:'song',store,ledger,client:composer,now,random})
-  const voices = createService({name:'talk',store,ledger,client:{ready:music.ready,ceiling:music.ceiling},now,random})
+  const voices = createService({name:'talk',store,ledger,client:music,now,random})
   const day = () => new Date(now()).toISOString().slice(0,10)
   const orderKey = id => 'order:'+id
   const changeOrder = (id,change) => store.update(orderKey(id),change)
@@ -178,7 +181,7 @@ export async function createApi(options = {}) {
     const id = randomBytes(16).toString('base64url'), old = sealedLink(order,auth)
     await store.add(songKey(id),{box:seal(id,'song',song)})
     const next = await changeOrder(order.id,o => {
-      delete o.work; delete o.pending; delete o.refused
+      for (const part of ['work','pending','refused','waits','notBefore']) delete o[part]
       return {...o,gift:seal(auth,'link/'+o.id,{id}),takes:o.takes+1,spent:o.spent+spent}
     })
     // A new version replaces the old one. The old link stops working.
@@ -190,7 +193,7 @@ export async function createApi(options = {}) {
   const waiting = (order,auth) => order.pending ? open(auth,'line/'+order.id,order.pending) : null
   const lock = (order,auth,{masked,...said}) => order.gift ? {} : {pending:seal(auth,'line/'+order.id,said)}
   async function finishWaiting(order,auth) {
-    const said = waiting(order,auth)
+    const said = now() >= (order.notBefore ?? 0) && waiting(order,auth)
     if (said && (await songs.state()).ok) await compose(order,auth,{...said,consent:true})
   }
   const release = (id,cost) => changeOrder(id,o => {
@@ -222,6 +225,19 @@ export async function createApi(options = {}) {
       delete o.pending
       return {...o,...(refused && {refused})}
     })
+    // Everyone else is served, only this song did not come back. Try it a few more times with
+    // growing pauses, then leave it to the sender.
+    const alone = async () => {
+      const {waits} = await changeOrder(order.id,o => {
+        const waits = (o.waits ?? 0)+1
+        return {...o,waits,notBefore:now()+60_000*2**(waits-1)}
+      })
+      return waits < 5 ? resting() : stuck()
+    }
+    const stuck = async () => {
+      await unpark()
+      return err(503,'composer_stuck',{state:'paid',made:'hand',song:sketchSong(request)})
+    }
     const print = digest('request',auth+JSON.stringify(request))
 
     if (order.work) {
@@ -236,6 +252,8 @@ export async function createApi(options = {}) {
     }
     if (!(await songs.state()).ok) return resting()
 
+    // Refused lines cost nothing, so the number of tries needs its own limit.
+    if (!await count('tries',order.id,config.triesPerOrder)) return err(429,'limit')
     let why
     for (let tries = 0; tries < 2; tries++) {
       const key = randomUUID(), held = composer.ceiling
@@ -257,11 +275,12 @@ export async function createApi(options = {}) {
       } catch (e) {
         // A known charge is settled. An unknown one stays held and is looked up later.
         if (await ledger.settle(key,e.cost)) await release(order.id,e.cost)
-        if (e.reason) await songs.report({ok:false,reason:e.reason})
-        return resting()
+        // A code we do not know belongs to this line only. The sender can change it and try again.
+        if (e.reason && !everyone(e.reason)) { await unpark('declined'); return err(422,'declined',{state:'paid'}) }
+        return (await songs.doubt()).ok ? alone() : resting()
       }
       await ledger.settle(key,result.cost)
-      await songs.report({ok:true,delivered:!!result.song})
+      await songs.worked(!!result.song)
       if (result.song) return keep(order,auth,result.song,result.cost)
       await release(order.id,result.cost)
       if (result.refused) { await unpark(result.refused); return err(422,result.refused) }
@@ -269,8 +288,7 @@ export async function createApi(options = {}) {
     }
     // The service works but twice wrote something we would not play. That is for the sender to
     // decide, so nothing keeps trying on its own.
-    await unpark()
-    return err(503,'composer_stuck',{state:'paid',made:'hand',song:sketchSong(request)})
+    return stuck()
   }
 
   // --- Street talk ----------------------------------------------------------
@@ -279,7 +297,7 @@ export async function createApi(options = {}) {
     if (!isUuid(body.id) || body.consent !== true) return err(400,'consent')
     if (!await talkOpen()) return err(503,'offline')
     // While the service is away the street answers at once from its written lines.
-    if (await voices.resting()) return err(503,'unavailable')
+    if (await voices.away() && !(await voices.state()).ok) return err(503,'unavailable')
     if (!await store.add(`turn:${owner}:${body.id}`,1,DAY)) return err(409,'repeated')
     const busy = 'busy:'+owner
     if (!await store.add(busy,1,30)) return err(409,'in_progress')
@@ -292,12 +310,14 @@ export async function createApi(options = {}) {
       try {
         const answer = await music.run({kind,text,context,allowed,...(event ? {event} : {})},id => ledger.note(key,id),key)
         await ledger.settle(key,answer.cost)
-        await voices.report({ok:true,delivered:true})
+        await voices.worked(true)
         return ok({line:answer.line,action:answer.action})
       } catch (e) {
         await ledger.settle(key,e.cost)
-        if (e.reason) await voices.report({ok:false,reason:e.reason})
-        return e.code === 'invalid_turn' ? err(400,'turn') : err(503,'unavailable')
+        if (e.code === 'invalid_turn') return err(400,'turn')
+        if (e.reason && !everyone(e.reason)) return err(422,'declined')
+        if (e.reason) await voices.doubt()
+        return err(503,'unavailable')
       }
     } finally { await store.remove(busy) }
   }
@@ -305,7 +325,7 @@ export async function createApi(options = {}) {
   // --- Routes ---------------------------------------------------------------
   async function handle(route,body,auth,{peer} = {}) {
     if (route === 'shop') {
-      const [pay,ai,talking] = await Promise.all([checkout(),songs.state(),talkOpen().then(async open => open && !await voices.resting())])
+      const [pay,ai,talking] = await Promise.all([checkout(),songs.state(),talkOpen().then(async open => open && !await voices.away())])
       return ok({network:'testnet',ready:pay.ok,ai:ai.ok,talk:talking,need:config.confirmations,editions,
         price:{serenade:coins(config.price.serenade),editions:coins(config.price.edition)},...(sample && {sample})})
     }
@@ -335,5 +355,6 @@ export async function createApi(options = {}) {
     if (id) await store.remove(songKey(id))
     return ok({withdrawn:!!id})
   }
-  return {handle,tick:songs.tick,close:() => store.close()}
+  const tick = async () => { await songs.tick(); if (await voices.away()) await voices.state() }
+  return {handle,tick,close:() => store.close()}
 }

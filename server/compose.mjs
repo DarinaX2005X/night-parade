@@ -80,13 +80,6 @@ export function createComposer(options = {}) {
     const done = found.text && request ? finishSong(found.text,request) : {why:'Nothing usable was delivered.'}
     return {...done,cost:found.cost,orderId:found.orderId}
   }
-  // Does the model answer at all right now? One word, a tiny fraction of a cent.
-  async function check(onOrder,key) {
-    const note = JSON.stringify({model:tier.model,max_tokens:16,messages:[{role:'user',content:'Reply with the word ready.'}]})
-    try {
-      const {text,reason,cost} = await overpay.buy({tier,note,key,onOrder,deadline:8000})
-      return {ok:text !== null,reason,cost}
-    } catch (e) { return {ok:false,reason:e.reason ?? e.code,cost:e.cost} }
-  }
+  const check = (onOrder,key) => overpay.check(tier,onOrder,key)
   return {ready:overpay.ready,ceiling:ceiling(tier),compose,recover,check}
 }

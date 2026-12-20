@@ -15,22 +15,25 @@ const written = JSON.stringify({title:'Your Umbrella',lines:['You left your umbr
 
 // Answers in the shapes recorded from the live service on 20 December 2026.
 function provider() {
-  const orders = new Map(), p = {mode:'up',songs:0,asked:0,orders}
+  const orders = new Map(), p = {mode:'up',songs:0,asked:0,lost:0,orders,refuse:null}
   p.fetchImpl = async (url,options) => {
-    if (p.mode === 'unreachable') throw new TypeError('fetch failed')
+    if (p.mode === 'unreachable' || p.lost-- > 0) throw new TypeError('fetch failed')
     if (p.mode === 'bad key') return Response.json({error:'x',code:'unauthorized'},{status:401})
     if (p.mode === 'no credit') return Response.json({error:'x',code:'insufficient_credits'},{status:402})
     if (options.method === 'POST') {
       const body = JSON.parse(options.body), note = JSON.parse(body.buyer_note), id = 'order-'+(orders.size+1)
-      const song = note.messages[0].role === 'system'
+      const song = note.messages[0].role === 'system', spoken = song && /You speak to Mara/.test(note.messages[0].content)
+      const refused = p.refuse && note.messages.some(m => m.role === 'user' && p.refuse.word.test(m.content))
       p.asked++
       const order = {id,client_session_id:body.client_session_id,listing:{id:body.listing_id},variant_key:note.model,payment_status:'paid',authorized_cents:body.authorization_cents}
       if (p.mode === 'down') Object.assign(order,{fulfillment_status:'rejected',refund_status:'refunded',captured_cents:0,settled_amount_cents:0,delivered_content:null,
         rejection:{reason_code:'upstream_unavailable',message:'The model provider could not serve this request.'}})
+      else if (refused) Object.assign(order,{fulfillment_status:'rejected',refund_status:'refunded',captured_cents:0,settled_amount_cents:0,delivered_content:null,
+        rejection:{message:'No.',...(p.refuse.code && {reason_code:p.refuse.code})}})
       else {
-        if (song) p.songs++
+        if (song && !spoken) p.songs++
         const cents = song ? .6 : .01
-        Object.assign(order,{fulfillment_status:'delivered',captured_cents:cents,settled_amount_cents:cents,delivered_content:JSON.stringify({description:song ? written : 'ready'})})
+        Object.assign(order,{fulfillment_status:'delivered',captured_cents:cents,settled_amount_cents:cents,delivered_content:JSON.stringify({description:spoken ? '{"line":"I hear you.","action":"pass"}' : song ? written : 'ready'})})
       }
       orders.set(id,order)
       return Response.json({data:order},{status:201})
@@ -45,7 +48,7 @@ async function open(file,p,clock,chain,{env,...more} = {}) {
     env:{OVERPAY_ENABLED:'1',OVERPAY_TOKEN:'fixture',...env},
     payments:{ready:true,probe:async () => ({ok:true,reason:null,height:4765000}),
       invoice:async id => ({uri:'zcash:'+id}),inspect:async id => chain.get(id) ?? {status:'waiting',confirmations:0}},...more})
-  const call = async (route,body = {}) => { const r = await api.handle(route,body,key); return {status:r.status,...r.data} }
+  const call = async (route,body = {},auth = key) => { const r = await api.handle(route,body,auth); return {status:r.status,...r.data} }
   return {api,store,call,settle:async () => { for (let i = 0; i < 40; i++) await new Promise(r => setTimeout(r,2)) }}
 }
 
@@ -61,6 +64,7 @@ test('up, down, up again: a paid song waits through a restart and is composed on
     chain.set(order,{status:'paid',confirmations:3,reference:'n1',extra:0})
 
     p.mode = 'down'
+    clock.at += 30_000
     const away = await s.call('compose',{order,...words})
     assert.deepEqual([away.status,away.error,away.state,away.saved,away.made],[503,'composer_away','paid',true,'hand'])
     const health = await s.call('health')
@@ -145,4 +149,67 @@ test('a function finishes the waiting song before it answers, because it cannot 
   assert.equal((await s.call('status',{order})).made,true)
   assert.equal(p.songs,1)
   s.api.close()
+})
+
+const other = 'Bearer '+'b'.repeat(64)
+for (const code of ['content_rejected',undefined,'upstream_unavailable'])
+test(`one buyer's refused line (${code ?? 'no code'}) never closes the shop for another`,async () => {
+  const p = provider(), chain = new Map(), clock = {at:Date.now()}, s = await open(':memory:',p,clock,chain)
+  p.refuse = {word:/thunder/,code}
+  const pay = async auth => { const {order} = await s.call('order',{kind:'serenade'},auth); chain.set(order,{status:'paid',confirmations:3,reference:order,extra:0}); return order }
+  const loud = await pay(key), calm = await pay(other)
+  for (let i = 0; i < 10; i++) {
+    clock.at += 25_000
+    const out = await s.call('compose',{order:loud,...words,line:'You snore like thunder number '+i})
+    assert.deepEqual([out.state,out.song?.title !== 'Your Umbrella'],['paid',true])
+    // A known outage code could be real, so the line waits. Our own question shows it is not.
+    if (code === 'upstream_unavailable') assert.ok(['composer_away','composer_stuck'].includes(out.error),out.error)
+    else assert.deepEqual([out.status,out.error],[422,'declined'])
+    const {inference} = await s.call('health')
+    assert.deepEqual([inference.state,inference.reason],['ok',null])
+    assert.equal((await s.call('shop')).ai,true)
+  }
+  assert.equal((await s.call('compose',{order:calm,...words},other)).status,200)
+  const before = (await s.store.get('order:'+loud)).value
+  assert.deepEqual([before.state,before.attempts,before.spent],['paid',0,0]) // the order is as good as new
+  assert.equal((await s.call('compose',{order:loud,...words})).status,200)
+  s.api.close()
+})
+
+for (const code of ['content_rejected',undefined,'upstream_unavailable'])
+test(`one player's refused words (${code ?? 'no code'}) never silence the street for another`,async () => {
+  const p = provider(), clock = {at:Date.now()}, s = await open(':memory:',p,clock,new Map())
+  p.refuse = {word:/thunder/,code}
+  const turn = text => ({id:crypto.randomUUID(),consent:true,kind:'registrar',text,allowed:['lantern','story','pass'],
+    context:{trust:0,memory:'fresh',promise:false,requestedSol:false,joined:[],rehearsed:[],route:''}})
+  for (let i = 0; i < 10; i++) {
+    clock.at += 25_000
+    assert.equal((await s.call('talk',turn('thunder '+i))).error,code === 'upstream_unavailable' ? 'unavailable' : 'declined')
+    assert.deepEqual([(await s.call('shop')).talk,(await s.call('health')).inference.state],[true,'ok'])
+  }
+  assert.deepEqual(await s.call('talk',turn('Good evening, Amos.'),other),{status:200,line:'I hear you.',action:'pass'})
+  assert.equal((await s.call('talk',turn('Good evening again.'))).status,200)
+  s.api.close()
+})
+
+test('one lost answer is not an outage, two in a row are',async () => {
+  const p = provider(), clock = {at:Date.now()}, s = await open(':memory:',p,clock,new Map())
+  p.lost = 1
+  assert.equal((await s.call('health')).inference.state,'ok')
+  clock.at += 700_000
+  p.lost = 2
+  const {inference} = await s.call('health')
+  assert.deepEqual([inference.state,inference.reason,inference.cause],['away','unreachable','unclear'])
+  s.api.close()
+})
+
+test('a pretend provider or payment can never touch a real database',async () => {
+  const real = {file:'real',temporary:false,close() {}}
+  for (const part of [{fetchImpl:async () => {}},{composer:{}},{music:{}},{payments:{}}]) {
+    await assert.rejects(createApi({...part,env:{}}),/temporary database/)
+    await assert.rejects(createApi({...part,env:{},store:real}),/temporary database/)
+  }
+  await assert.rejects(sqliteStore(),/temporary database/) // the default file is the real one
+  await assert.rejects(sqliteStore(join(tmpdir(),'..','shop.sqlite')),/temporary database/)
+  assert.equal((await sqliteStore(':memory:')).temporary,true)
 })

@@ -117,5 +117,6 @@ export function createInference(options = {}) {
     const found = await overpay.lookup(orderId,requestKey,held)
     return found && {orderId:found.orderId,cost:found.cost,status:found.status}
   }
-  return {ready:overpay.ready,ceiling:ceiling(tier),run,reconcile}
+  const check = (onOrder,key) => overpay.check(tier,onOrder,key)
+  return {ready:overpay.ready,ceiling:ceiling(tier),run,reconcile,check}
 }

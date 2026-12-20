@@ -18,6 +18,7 @@ export function settings(env = process.env) {
     confirmations:3, final:10,
     takes:3,        // versions of one paid song the sender may ask for
     attempts:8,     // composing orders one payment can ever cause, failures included
+    triesPerOrder:40, // a day, counting lines the provider would not take
     openOrders:12,  // unpaid invoices one player key can hold
     ordersPerConnection:60,
     spend:{

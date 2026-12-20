@@ -1,8 +1,8 @@
 // Small documents with a version. Every change names the version it read, so two requests,
 // two processes or two serverless functions can never both win the same order, note or cent.
 import {mkdirSync} from 'node:fs'
-import {homedir} from 'node:os'
-import {dirname,join} from 'node:path'
+import {homedir,tmpdir} from 'node:os'
+import {dirname,join,relative,resolve} from 'node:path'
 
 // get(key) -> {value,version} or null. version 0 means "must not exist yet".
 // put(key,value,version,ttlSeconds) -> true when nobody changed the document in between.
@@ -32,7 +32,12 @@ export function dataFile(env = process.env) {
   return env.NP_DATA_FILE || join(base,'parade.sqlite')
 }
 
+const inside = (folder,file) => { const path = relative(resolve(folder),resolve(file)); return !!path && !/^(?:\.\.|[a-z]:)/i.test(path) && !path.startsWith('/') }
+
 export async function sqliteStore(file = dataFile()) {
+  // temporary marks a database that may hold made-up orders. The real one never may.
+  const temporary = file === ':memory:' || inside(tmpdir(),file)
+  if (process.env.NODE_TEST_CONTEXT && !temporary) throw new Error('A test must use a temporary database.')
   const {DatabaseSync} = await import('node:sqlite')
   if (file !== ':memory:') mkdirSync(dirname(file),{recursive:true,mode:0o700})
   const db = new DatabaseSync(file)
@@ -47,6 +52,7 @@ export async function sqliteStore(file = dataFile()) {
     ON CONFLICT(key) DO UPDATE SET version=1,value=excluded.value,expires=excluded.expires WHERE docs.expires<?`)
   const change = db.prepare('UPDATE docs SET version=version+1,value=?,expires=coalesce(?,expires) WHERE key=? AND version=?')
   return withUpdate({
+    temporary,
     async get(key) {
       const row = read.get(key,now())
       return row ? {value:JSON.parse(row.value),version:row.version} : null
@@ -85,6 +91,7 @@ export function redisStore({url,token,prefix = 'np:',request = fetch}) {
     return reply.result
   }
   return withUpdate({
+    temporary:request !== fetch,
     async get(key) {
       const [version,data] = await call('HMGET',prefix+key,'v','d')
       return data == null ? null : {value:JSON.parse(data),version:Number(version)}

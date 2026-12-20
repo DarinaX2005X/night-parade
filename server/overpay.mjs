@@ -20,7 +20,8 @@ export const ceiling = tier => tier.authorization * 10_000
 
 export class InferenceError extends Error {
   // cost null means the charge is unknown. The caller must keep its reservation.
-  // reason is set only when the service did not do its work, so nobody mistakes a bad lyric for an outage.
+  // reason is the service's own code, or ours when no answer came. service.mjs decides which of
+  // them concern everyone. A player can influence this value, so it proves nothing by itself.
   constructor(code, cost = null, orderId = null, reason) {
     super(code)
     Object.assign(this, {code,cost,orderId,reason})
@@ -45,11 +46,11 @@ function delivered(content) {
   } catch { return null }
 }
 
-// Why an order was not delivered, in the service's own code.
+// Why an order was not delivered, in the service's own code. Without one it is simply declined.
 function refusal(order) {
   let code = order.rejection?.reason_code
   try { code ??= JSON.parse(order.delivered_content)?.reason_code } catch {}
-  return plain(code) ?? order.fulfillment_status
+  return plain(code) ?? 'declined'
 }
 
 function settlement(order, id, key, {model,authorization}) {
@@ -100,7 +101,7 @@ export function createOverpay({env=process.env, fetchImpl=globalThis.fetch, wait
           (res.status === 422 && ['authorization_out_of_bounds','unknown_variant','invalid_authorization',
             'validation_failed','authorization_not_supported','invalid_client_session_id'].includes(payload?.code)))
         throw new InferenceError('order_refused',refused ? 0 : null,null,
-          res.status === 401 ? 'key_refused' : plain(payload?.code) ?? 'http_'+res.status)
+          [401,403].includes(res.status) ? 'key_refused' : plain(payload?.code) ?? (res.status >= 500 ? 'server_error' : 'declined'))
       }
       return payload
     } catch (error) {
@@ -140,6 +141,15 @@ export function createOverpay({env=process.env, fetchImpl=globalThis.fetch, wait
     }
   }
 
+  // Does the model answer at all? Always the same words, so nothing a player writes can change it.
+  async function check(tier,onOrder,key) {
+    const note = JSON.stringify({model:tier.model,max_tokens:16,messages:[{role:'user',content:'Reply with the word ready.'}]})
+    try {
+      const {text,reason,cost} = await buy({tier,note,key,onOrder,deadline:6000})
+      return {ok:text !== null,reason,cost}
+    } catch (e) { return {ok:false,reason:e.reason ?? e.code,cost:e.cost} }
+  }
+
   // Read-only recovery. held is the original reservation, so an order is always checked
   // against the model and limit it was placed with. Returns null while the charge is unknown.
   async function lookup(orderId,key,held,model) {
@@ -160,5 +170,5 @@ export function createOverpay({env=process.env, fetchImpl=globalThis.fetch, wait
     const settled = settlement(order,orderId,key,tier)
     return settled && {...settled,text:settled.status === 'delivered' ? delivered(order.delivered_content) : null}
   }
-  return {ready,buy,lookup}
+  return {ready,buy,check,lookup}
 }

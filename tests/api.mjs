@@ -214,7 +214,7 @@ test('another take replaces the song, the old link dies, and three is the end of
 
 test('nobody is asked to pay when the composer is silent or the budget is gone',async () => {
   let well = false, checks = 0
-  const s = await shop({composer:{check:async () => { checks++; return {ok:well,cost:0} }}})
+  const s = await shop({composer:{check:async () => { checks++; return {ok:well,reason:'upstream_unavailable',cost:0} }}})
   assert.deepEqual(await s.call('order',{kind:'serenade'}),{status:503,error:'composer_away'})
   assert.equal((await s.call('shop')).ai,false)
   await s.call('order',{kind:'serenade'})
@@ -239,9 +239,11 @@ test('nobody is asked to pay when the composer is silent or the budget is gone',
   assert.equal((await later.store.get('order:'+order)).value.attempts,0)
 
   // A provider outage costs nothing, so it never uses up what one payment may try.
-  let away = true
-  const s2 = await shop({composer:{compose:async (request,onOrder,key) => { await onOrder(key); if (away) throw fail('composer_unavailable',0,key,'upstream_unavailable'); return {...finishSong(written,request),cost:1,orderId:key} }}})
+  let away = true, probes = 0
+  const s2 = await shop({composer:{check:async () => { probes++; return {ok:!away,reason:'upstream_unavailable',cost:0} },compose:async (request,onOrder,key) => { await onOrder(key); if (away) throw fail('composer_unavailable',0,key,'upstream_unavailable'); return {...finishSong(written,request),cost:1,orderId:key} }}})
+  away = false
   const waiting = await s2.paidOrder()
+  away = true
   for (let i = 0; i < 12; i++) { s2.clock.at += 700_000; assert.equal((await s2.call('compose',{order:waiting,...words})).error,'composer_away') }
   away = false
   s2.clock.at += 700_000
