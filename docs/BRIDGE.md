@@ -1,8 +1,8 @@
 # What happened on Copper Bridge?
 
-The owner reported an immediate loss near the wrong bridge. In the approved kit I reproduced a **timeout on the bridge** and a **short audience at curtain**. The exact inputs of the reported run are unknown.
+Two events in the initial street study could end a show while the band was still crossing or waiting for the last arrivals. The production game adds a physical crossing failure.
 
-In the kit, entering Copper sets the route name and later a long queue emits a split cue. Neither ends a booking. The end condition in `booking.mjs` is the time remaining. Full House allows 28 seconds and closes early eight beats after the first foot reaches the Shell. On the centered approach, I reached Copper at 8.68 seconds, logged the split event at 10.48, reached the Shell at 15.33 and had 8 of 12 listeners there at 19.63. An extra 18.2 seconds spent at the market turn put Mara at y = 686 on Copper when the 28-second limit expired. These are simulations of the kit code. They explain plausible outcomes without identifying which one the owner saw.
+In the kit, entering Copper sets the route name and later a long queue emits a split cue. Neither ends a booking. The end condition in `booking.mjs` is the time remaining. Full House allows 28 seconds and closes early eight beats after the first foot reaches the Shell. On the centered approach, I reached Copper at 8.68 seconds, logged the split event at 10.48, reached the Shell at 15.33 and had 8 of 12 listeners there at 19.63. An extra 18.2 seconds spent at the market turn put Mara at y = 686 on Copper when the 28-second limit expired. These are simulations of the kit code. They identify the two original failure conditions.
 
 ## The production crossing
 

@@ -8,6 +8,10 @@
 <link rel="icon" href="art/moon.svg">
 <link rel="preload" as="font" href="art/barlow-condensed-latin-800-normal.woff2" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="lesson.css">
+<link rel="stylesheet" href="tour.css">
+<link rel="stylesheet" href="src/company.css">
+<link rel="stylesheet" href="journey.css">
 </head>
 <body>
 <main>
@@ -18,6 +22,7 @@
     <div id="countbox"><div id="clock"></div><div id="lightsBeat" aria-hidden="true"><i></i><i></i><i></i><i></i></div></div>
     <button id="pause" aria-label="Pause" title="Pause (Esc)"><svg width="20" height="22" viewBox="0 0 20 22" fill="currentColor"><path d="M2 1h6v20H2zm10 0h6v20h-6z"/></svg></button>
   </div>
+  <div id="travel" hidden><button id="where" aria-label="Where am I?">Map</button><button id="talk" hidden>Talk</button><button id="rush" title="Hold Shift to hurry">Hurry</button></div>
   <div id="compare" hidden>
     <button id="original">Original</button><button id="depth">2.5D</button>
     <button id="hold">Freeze</button><button id="again">Replay</button><button data-home>Back</button>
@@ -45,7 +50,7 @@
   </div>
 </section>
 <section id="chart" class="inner" hidden>
-  <div class="chartTop"><button class="back" data-home>Back</button><span>City plan · Low Moon is open for rehearsal</span><button id="zoom">Zoom in</button></div>
+  <div class="chartTop"><button class="back" data-home>Back</button><span>City plan · Seven districts on foot</span><button id="zoom">Zoom in</button></div>
   <div id="scrollmap"><img alt="Planned districts and footways of Bellwater" src="art/atlas.svg" draggable="false"></div>
 </section>
 <section id="home">
@@ -53,17 +58,29 @@
     <h1><img src="art/name.svg" alt="Night Parade"></h1>
     <p>Lead a street band through the sleeping port.<br>Every turn changes the song.</p>
     <div class="launch"><button class="ticket" id="go">Start parade</button>
-    <button id="explore">Free walk</button></div>
+    <button id="tour">City tour</button><button id="explore">Free walk</button></div>
     <nav>
       <button id="band"><svg viewBox="0 0 52 44" aria-hidden="true"><g transform="rotate(-12 24 23)"><circle cx="22" cy="22" r="19" fill="#172942" stroke="currentColor" stroke-width="2"/><circle cx="22" cy="22" r="8" fill="#f4523f"/><circle cx="22" cy="22" r="2" fill="#ffe9b1"/><path d="M8 19q1-9 12-11M37 23q-2 11-13 13M12 20q2-7 8-8" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M41 6h8l-4 24-11 7-3-4 11-6Z" fill="#ffe9b1"/></g></svg>Soundcheck</button>
       <button id="atlas"><svg viewBox="0 0 52 44" aria-hidden="true"><path fill="currentColor" d="M3 9 18 3 32 9 47 3 49 34 33 41 18 34 4 41Z"/><path fill="#16777b" d="M18 3 32 9 33 41 18 34Z"/><path d="M7 30 14 21 23 24 39 17" stroke="#101629" fill="none" stroke-width="2.5" stroke-dasharray="4 2"/><path d="m35 13 8 8m-8 0 8-8" stroke="#f4523f" stroke-width="3"/><path fill="#ffe9b1" d="M14 9 15 14 20 16 15 17 14 22 12 17 7 16 12 14Z"/></svg>City map</button>
-      <button id="letters"><svg viewBox="0 0 52 44" aria-hidden="true"><g transform="rotate(-8 26 24)"><path fill="currentColor" d="M3 12 26 1 49 13 49 38 3 38Z"/><path fill="#16777b" d="M3 12 26 28 49 13 26 3Z"/><path fill="#ffe9b1" d="M10 8H43L41 23 26 31 10 21Z"/><path d="M4 14 26 28 48 14M4 37 20 25M48 37 32 24" stroke="#101629" stroke-width="2" fill="none"/><circle fill="#f4523f" cx="26" cy="27" r="7"/><path d="M27 22a4 4 0 1 0 3 7q-7 0-3-7" fill="#ffe9b1"/></g></svg>Night letters</button>
+      <button id="story"><svg viewBox="0 0 52 44" aria-hidden="true"><g transform="rotate(-8 26 24)"><path fill="currentColor" d="M3 12 26 1 49 13 49 38 3 38Z"/><path fill="#16777b" d="M3 12 26 28 49 13 26 3Z"/><path fill="#ffe9b1" d="M10 8H43L41 23 26 31 10 21Z"/><path d="M4 14 26 28 48 14M4 37 20 25M48 37 32 24" stroke="#101629" stroke-width="2" fill="none"/><circle fill="#f4523f" cx="26" cy="27" r="7"/><path d="M27 22a4 4 0 1 0 3 7q-7 0-3-7" fill="#ffe9b1"/></g></svg>Story chapter</button>
       <button id="options"><svg viewBox="0 0 52 44" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="3" d="M10 4v36M26 4v36M42 4v36"/><path fill="#ffe9b1" d="M3 10h14v10H3zm32 7h14v10H35z"/><path fill="#ffb43f" d="M19 24h14v10H19z"/><path stroke="#101629" stroke-width="2" d="M5 15h10M21 29h10M37 22h10"/></svg>Settings</button>
       <button id="turn"><svg viewBox="0 0 52 44" aria-hidden="true"><path fill="currentColor" d="M5 6 48 3 49 37 5 41Z"/><path fill="#101629" d="M6 14 48 11 48 30 6 33Z"/><path d="M10 10 45 7M10 37 45 34" stroke="#101629" stroke-width="3.8" stroke-dasharray="5 4"/><path d="M23 16 35 22 23 29Z" fill="#ffb43f"/><path d="M1 20h15M0 25h11" stroke="#ffe9b1" stroke-width="2.4"/></svg>Motion test</button>
     </nav>
     <div id="record" hidden></div>
   </div>
 </section>
+<dialog id="liveMap" aria-label="Bellwater street map">
+   <button id="closeMap" class="back">Back to the street</button>
+   <div id="chartSurface"><div><img src="art/atlas.svg" alt="Bellwater map"><i id="position" aria-label="Mara"></i></div></div>
+</dialog>
+<dialog id="chapterDoor" aria-labelledby="promise">
+ <button class="back" id="chapterBack">Back</button>
+ <h1 id="promise">Last Ferry,<br>One Promise</h1>
+ <p>Inez missed her solo last night. Ask her to open the show, find Sol and decide whose voice the port will hear first.</p>
+ <button class="ticket" id="scripted">Play the free story</button>
+ <p id="orderState" role="status"></p><div id="orderActions"></div>
+ <button id="letters">Night Letters · patron study</button>
+</dialog>
 <dialog id="mail" aria-labelledby="mailTitle">
   <button class="back" id="mailBack">Back</button>
   <h1 id="mailTitle">Night letters</h1>

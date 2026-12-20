@@ -820,10 +820,10 @@ function relief(x,y,w,h,t,reduced) {
   if(y+h/2<487 || y-h/2>830)return
   launch(x,y,t,reduced)
 }
-export function drawFront(ctx,{x,y,w,h,t=0,reduced=false,depth=false}){
+export function drawFront(ctx,{x,y,w,h,t=0,reduced=false,depth=false,replaceCopper=false}){
   if(!depth||y+h/2<370||y-h/2>840)return
   c=ctx;c.save()
-  ironwork(x,y,w,h,reduced?0:t,reduced)
+  ironwork(x,y,w,h,reduced?0:t,reduced,replaceCopper)
   c.restore();c=null
 }
 
@@ -923,10 +923,10 @@ function launch(x,y,t,reduced) {
   c.restore()
 }
 
-function ironwork(x,y,w,h,t,reduced) {
+function ironwork(x,y,w,h,t,reduced,replaceCopper) {
   const near=(u,d)=>!reduced?offset(u,d):0
   const advance=near(670-y,8)
-  if(x-w/2 < -121 && x+w/2 > -360) {
+  if(!replaceCopper && x-w/2 < -121 && x+w/2 > -360) {
     const lean=near(-235-x,9)
     for(const s of [-1,1]){
       const u=-235+s*43

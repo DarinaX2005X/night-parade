@@ -1,3 +1,5 @@
+import {setupChapter} from './chapter.mjs'
+import {journey,companyFor} from './journey.mjs'
 import {demoLetter} from './dedication.mjs'
 import {createMusic} from './music.mjs'
 import {createFoley} from './foley.mjs'
@@ -12,7 +14,7 @@ const $=id=>document.getElementById(id)
 const panel=$('panel'),canvas=$('city')
 let current='home', g, cam, input, time=0, last=0, lag=0, endBeat=0
 let context,scoreGain,fxGain,music,foley,blind=false,silentOrigin=0
-let turn,depth=true,frozen=false
+let trip,turn,depth=true,frozen=false
 let msg='',until=-1,paused=false
 function load(key,fallback) {
  try{return JSON.parse(localStorage.getItem('parade.v1.'+key))??fallback}catch{return fallback}
@@ -70,6 +72,7 @@ function show(next){
  if($('mail').open)$('mail').close()
  paused=false;turn=null;frozen=false
  $('compare').hidden=true
+ trip?.destroy();trip=null
  input?.destroy();input=null
  stop()
  $(current).hidden=true
@@ -86,19 +89,35 @@ function home(){
  $('record').textContent=list.join('   ·   ')
  $('record').hidden=!list.length
 }
-function begin(mode){
+function begin(mode,{lesson=false,live=false}={}){
  show('walk')
- g=booking(mode);cam=lenses();input=createInput(canvas)
+ const company=companyFor(mode,live)
+ g=booking(mode,{company,lesson,damaged:mode==='full'})
+ g.live=live;cam=lenses();input=createInput(canvas)
+ trip=journey(g,input,{startSet,onReplay:()=>queueMicrotask(repeat),skin:s=>g.costume=s,saveLesson:()=>save('lesson',true)})
+ trip.update(0,0)
  msg='';until=-1;endBeat=0
  $('aim').textContent=mode==='roam'?'Find the band in Low Moon':mode==='full'?'Take 12 listeners north to Moon Shell':'Bring Inez and 3 listeners to Moon Shell'
  if(g.gig.letter)$('aim').textContent='Find the '+instruments[g.gig.letter].toLowerCase()+' and stop for two beats'
  $('steerHelp').textContent=matchMedia('(pointer:coarse)').matches?'Drag and hold to walk. Lift to stop.':'Move with arrows, WASD or drag anywhere'
- $('startHelp').hidden=false
+ $('startHelp').hidden=!!company||lesson
  timeDone=false
  $('lastSong').hidden=true
  play(g.mix())
  hud()
 }
+function startSet(show){
+ input.clear()
+ g.concert={...show,time:0}
+ const mix=g.mix()
+ music?.update({...mix,opener:show.opener,letter:show.letter,rehearsal:show.rehearsal})
+ endBeat=music?.finale()??(time-silentOrigin)/beatLength+17
+ foley?.cue('finale',endBeat)
+}
+function startFirst(){begin('full',{lesson:!load('lesson',false)})}
+function repeat(){begin(g.mode,{lesson:!!g.lesson,live:g.live})}
+setupChapter(live=>begin('chapter',{live}))
+$('tour').onclick=()=>begin('tour')
 function openPanel(title,settings,buttons,detail=''){
  $('headline').textContent=title
  $('settings').hidden=!settings
@@ -120,19 +139,25 @@ function resume(){
  if(music)context.resume().catch(()=>{blind=true})
 }
 function pause(){
- if(current!=='walk'||paused||panel.open)return
+ if(current!=='walk'||paused||panel.open||trip?.blocked())return
  if(turn){if(!frozen)toggleFreeze();return}
- paused=true;input.clear()
+ paused=true;input.clear();trip?.stop()
  context?.suspend()
- const buttons=[['Resume',resume],['Restart',()=>begin(g.mode)]]
- if(g.mode!=='brass')buttons.push(['Play Brass at Midnight',()=>begin('brass')])
- if(g.mode!=='full')buttons.push(['Play Full House',()=>begin('full')])
+ const buttons=[['Resume',resume],['Restart walk',repeat],['Replay lesson',()=>begin('full',{lesson:true})]]
+ if(g.mode!=='brass'&&!g.company)buttons.push(['Play Brass at Midnight',()=>begin('brass')])
+ if(g.mode!=='full'&&!g.company)buttons.push(['Play Full House',()=>begin('full')])
  buttons.push(['Back to title',home])
  openPanel(g.gig.title,true,buttons)
 }
 function finish(){
  paused=true
  stop()
+ if(g.phase==='lost'){
+   openPanel('Copper gave way',false,[['Try the wide quay',repeat],['Back to title',home]],
+     '<p>The band and crowd overloaded the cracked boards. The ferry crew got everyone out.</p><p>Take the right crossing, or turn back as the strain builds.</p>')
+   return
+ }
+ if(g.lesson)save('lesson',true)
  const stage=g.lead.arrived
  const count=stage?g.arrived:0
  const crew=g.players.filter(p=>p.arrived).map(p=>names[p.kind])
@@ -159,7 +184,7 @@ function finish(){
  const next=[['Try again',()=>begin(g.mode)],['Play '+gigs[other].title,()=>begin(other)]]
  if(g.success)next.reverse()
  const buttons=[...next,['Free walk',()=>begin('roam')],['Back to title',home]]
- if(g.success){
+ if(g.success&&!g.lesson){
    if(brass)best.brass=Math.min(best.brass||Infinity,g.atStage)
    else best.full=Math.max(count,best.full||0)
    save('best',best)
@@ -170,12 +195,12 @@ function finish(){
 panel.oncancel=e=>{
  e.preventDefault()
  if(current==='home')panel.close()
- else if(g.phase==='finale'&&endBeat&&timeDone)home()
+ else if(g.phase==='lost'||(g.phase==='finale'&&endBeat&&timeDone))home()
  else resume()
 }
 $('pause').onclick=pause
-$('options').onclick=()=>openPanel('Settings',true,[['Done',()=>panel.close()]])
-$('go').onclick=()=>begin('full')
+$('options').onclick=()=>openPanel('Settings',true,[['Done',()=>panel.close()],['Replay lesson',()=>begin('full',{lesson:true})]])
+$('go').onclick=startFirst
 $('explore').onclick=()=>begin('roam')
 $('band').onclick=()=>show('room')
 const releases=new Map()
@@ -195,7 +220,7 @@ function openLetters(part='brass'){
  refreshLetter()
  $('mail').showModal()
 }
-$('letters').onclick=()=>openLetters()
+$('letters').onclick=()=>{$('chapterDoor').close();openLetters()}
 $('mailBack').onclick=()=>$('mail').close()
 $('mail').onclose=()=>{if(current==='home')stop()}
 for(const b of $('editions').children)b.onclick=()=>{stop();request=b.dataset.part;refreshLetter()}
@@ -232,13 +257,13 @@ map.onpointerdown=e=>{
 map.onpointermove=e=>{if(drag){map.scrollLeft=drag[0]-e.clientX;map.scrollTop=drag[1]-e.clientY}}
 map.onlostpointercapture=()=>{drag=null}
 window.addEventListener('keydown',e=>{
- if(panel.open||$('mail').open||e.repeat)return
+ if(document.querySelector('dialog[open]')||e.repeat)return
  if(e.key==='Escape'){
    e.preventDefault()
    current==='walk'&&!turn?pause():home()
  }
- if(current==='walk'&&e.code==='KeyR')turn?resetTurn():begin(g.mode)
- if(current==='home'&&e.key==='Enter'&&e.target===document.body)begin('full')
+ if(current==='walk'&&e.code==='KeyR')turn?resetTurn():repeat()
+ if(current==='home'&&e.key==='Enter'&&e.target===document.body)startFirst()
 })
 function interrupt(){
  if(current==='walk')pause()
@@ -252,12 +277,24 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)interrupt()
 
 function set(id,s){if($(id).textContent!==s)$(id).textContent=s}
 function hud(){
- const final=g.phase==='finale', grace=g.phase==='grace', roam=g.mode==='roam'
+ const final=g.phase==='finale', grace=g.phase==='grace', roam=g.city
+ if(g.tour){
+   $('hud').hidden=!!g.concert
+   $('startHelp').hidden=$('countbox').hidden=true
+   $('lastSong').hidden=!g.concert
+   if(g.concert)set('lastSong',g.concert.title+' · '+names[g.concert.opener]+' opens')
+   set('task',g.tour.task);set('progress',g.tour.progress);set('prompt','')
+   return
+ }
+ if(g.phase==='breaking'||g.phase==='lost'){
+   $('hud').hidden=$('lastSong').hidden=$('startHelp').hidden=true
+   set('prompt','');return
+ }
  $('hud').hidden=final||!!turn
- $('startHelp').hidden=g.clock
- $('countbox').hidden=roam
+ $('startHelp').hidden=g.clock||g.lesson
+ $('countbox').hidden=roam||g.lesson&&!grace
  const got=g.players.some(a=>a.kind==='brass'&&a.joined)
- set('task',roam?zones[g.zone]:grace?'Last call':g.mode==='brass'?(got?'Inez + 3 to Moon Shell':'Find Inez + 3 listeners'):'12 listeners to Moon Shell')
+ set('task',roam?g.district?.name||'Low Moon':grace?'Last call':g.mode==='brass'?(got?'Inez + 3 to Moon Shell':'Find Inez + 3 listeners'):'12 listeners to Moon Shell')
  const info=grace?g.arrived+' of '+g.count+' on stage':g.count+' following'+(g.queued?' · '+g.queued+' waiting':roam?' · '+g.players.filter(a=>a.joined).length+' of 3 players':' · '+zones[g.zone])
  set('progress',info)
  if(!roam){
@@ -266,6 +303,11 @@ function hud(){
  }
  const atFork=g.lead.y<=1130 && g.lead.y>=825
  const steer=atFork?(g.mode==='brass'&&!got?'Go left for Inez':'Left for speed, right for a crowd'):g.zone==='stage'?'Wait for the crowd or go on stage':''
+ if(g.bridge?.state==='strain'){
+   set('progress','Bridge strain · '+Math.round(g.bridge.load*100)+'%')
+   set('prompt',g.bridge.load>.38?'Turn back! The boards are cracking':'Weak timber · Watch the load')
+   return
+ }
  if(g.gig.letter&&!grace){
    const target=g.gig.letter
    const joined=g.players.some(a=>a.kind===target&&a.joined)
@@ -320,12 +362,19 @@ $('original').onclick=()=>selectView(false)
 $('depth').onclick=()=>selectView(true)
 function scene(dt,beat,reduced){
  const {ix,iy,stick}=input.read()
- lag+=dt
- while(lag>=1/60){snapshot(g);g.advance(ix,iy);lag-=1/60}
+ if(trip.blocked()){input.clear();return}
+ g.fast=trip.fast()&&!!(ix||iy)
+ if(!g.concert){
+   lag+=dt*(g.fast?2.6:1)
+   while(lag>=1/60){snapshot(g);g.advance(ix,iy);lag-=1/60}
+ }else g.concert.time+=dt
+ trip.update(dt,beat)
  if(g.phase==='finale')g.showTime=(g.showTime||0)+dt
  const mix=g.mix()
+ if(g.concert)Object.assign(mix,{opener:g.concert.opener,letter:g.concert.letter,rehearsal:g.concert.rehearsal})
+ else if(g.company)mix.rehearsal=!!g.tour.rehearsal||g.company.snapshot().rehearsed.length>0
  music?.update(mix)
- foley?.update({zone:g.zone,crowd:g.phase==='finale'?mix.crowd:g.count,beat,queue:g.phase==='finale'?0:g.queued,speed:g.lead.speed,stride:g.lead.stride})
+ foley?.update({bridge:g.bridge,district:mix.district,shift:g.tour?.shift??0,zone:g.zone,crowd:g.phase==='finale'?mix.crowd:g.count,beat,queue:g.phase==='finale'?0:g.queued,speed:g.lead.speed,stride:g.lead.stride})
  for(const e of g.events){
    if(e.kind==='join'){
      msg=names[e.data]+' joins on '+instruments[e.data].toLowerCase()
@@ -346,13 +395,20 @@ function scene(dt,beat,reduced){
    }
  }
  g.events.length=0
- paintWorld(canvas,g,cam,beat,time,dt,reduced,room.skin,stick,$('layer').checked,lag*60)
+ paintWorld(canvas,g,cam,beat,time,dt,reduced,g.costume||room.skin,stick,$('layer').checked,lag*60)
  const beatIndex=Math.floor(beat)%4
  if($('lightsBeat').dataset.beat!=beatIndex){
    $('lightsBeat').dataset.beat=beatIndex
    Array.from($('lightsBeat').children).forEach((el,i)=>el.classList.toggle('on',reduced||i===beatIndex))
  }
  hud()
+ if(g.phase==='lost'){finish();return}
+ if(g.concert && (beat>=endBeat||g.concert.time>13)){
+    g.concert=null
+    play(g.mix())
+    g.tour.resume()
+    hud()
+ }
  if(g.phase==='finale' && (beat>=endBeat||g.showTime>13)){timeDone=true;finish()}
 }
 function frame(now){
@@ -378,6 +434,7 @@ else if(location.search==='') {
 }
 if(location.search==='?band')show('room')
 if(location.search==='?map')show('chart')
+if(location.search==='?story')$('story').click()
 if(location.search==='?letters')openLetters()
 requestAnimationFrame(frame)
 

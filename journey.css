@@ -1,0 +1,43 @@
+#travel button{background:var(--ink);color:var(--paper);position:absolute;right:14px;bottom:17px;box-shadow:2px 3px 0 var(--sea);font:800 19px Barlow,sans-serif;padding:8px 15px}
+#travel #talk{bottom:78px;background:var(--gold);color:var(--ink);box-shadow:2px 3px var(--coral)}
+#travel #where{right:113px}
+#travel #rush{touch-action:none;user-select:none;-webkit-user-select:none;min-width:84px}
+#travel #rush[aria-pressed=true]{background:var(--sea);color:var(--ink)}
+#walk:has(#travel:not([hidden])) #startHelp{bottom:105px}
+#liveMap{width:min(99vw,1450px);padding:0;border:0;overflow:hidden;max-height:94dvh}
+#chartSurface{height:min(78dvh,950px);overflow:auto}
+#chartSurface>div{position:relative;width:max(96%,940px);margin:auto}
+#chartSurface img{width:100%;display:block}
+#position{position:absolute;background:var(--coral);border:3px solid var(--paper);border-radius:50%;box-shadow:0 0 0 4px #101629;width:18px;height:18px;transform:translate(-50%,-50%)}
+#closeMap{padding:12px}
+#chapterDoor{width:min(94vw,500px);background:linear-gradient(145deg,#22395b,#101629 56%)}
+#chapterDoor>.back{padding:0;color:var(--sea)}
+#chapterDoor h1{font-size:clamp(38px,6.7vh,58px);transform:rotate(-2deg);text-shadow:2px 3px #a43f34}
+#chapterDoor p{margin:20px 0;line-height:1.43}
+#chapterDoor #orderState{font-size:15px;color:#ade7d8;margin-bottom:8px}
+#chapterDoor .ticket{width:100%}
+#orderActions{display:grid;gap:8px}
+#orderActions textarea,#orderActions input{background:#17213e;color:var(--paper);border:1px solid var(--paper);width:100%;padding:10px;font-family:DM,sans-serif}
+#letters{font-size:18px;padding-left:0;color:var(--gold)}
+#chapterDoor .back{margin-bottom:15px}
+.launch{gap:clamp(6px,1.2vw,22px)}
+#explore{color:var(--sea);font-size:clamp(15px,1.55vw,25px)}
+.launch button{white-space:nowrap}
+#tour,#explore{padding:.4em .15em}
+#tour:hover,#explore:hover{color:var(--gold)}
+#tour{font-size:clamp(19px,1.85vw,33px)}
+@media(max-width:1060px){#go{min-width:auto;padding:14px 18px;font-size:clamp(19px,2.55vw,26px)}#tour,#explore{font-size:clamp(15px,1.85vw,20px)}}
+@media(max-width:650px){
+ #task{max-width:59vw;text-wrap:balance;font-size:17px}
+ #progress{max-width:58vw}
+ #travel button{font-size:16px}
+ #travel #where{right:108px}
+ #chapterDoor p{font-size:15px}
+ #chapterDoor .ticket{font-size:21px}
+ #go{font-size:20px}
+ #tour,#explore{font-size:17px}
+ .launch{gap:13px}
+}
+@media(max-height:540px) and (orientation:landscape){.launch{gap:7px}#go{font-size:17px;padding:10px 13px}#tour,#explore{font-size:15px}}
+@media(max-width:360px){.launch{gap:9px}#go{font-size:17px}#tour,#explore{font-size:15px}#travel button{padding:7px 11px}#travel #where{right:103px}}
+

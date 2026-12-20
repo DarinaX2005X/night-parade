@@ -1,0 +1,83 @@
+#walk.learning #startHelp,
+#walk.learning #prompt { display:none }
+
+.lesson {
+  --accent:var(--coral);
+  --tag:var(--paper);
+  position:absolute;
+  bottom:max(26px,env(safe-area-inset-bottom));
+  left:50%;
+  width:max-content;
+  max-width:min(94%,570px);
+  transform:translateX(-50%) rotate(-.7deg);
+  display:flex;
+  align-items:stretch;
+  color:var(--ink);
+  background:var(--paper);
+  box-shadow:4px 5px 0 var(--accent),5px 7px 0 #0a1225b8;
+  pointer-events:none;
+}
+.lesson[data-voice="Kai"] { --accent:var(--sea); --tag:var(--sea) }
+.lesson-note {
+  min-width:min(372px,55vw);
+  padding:18px 22px 11px;
+  text-align:left;
+}
+.lesson-voice {
+  position:absolute;
+  top:-13px;
+  left:16px;
+  background:var(--ink);
+  color:var(--tag);
+  font:800 18px/1 var(--type);
+  letter-spacing:.045em;
+  text-transform:uppercase;
+  padding:4px 16px 5px 12px;
+  clip-path:polygon(2% 3%,100% 0,95% 92%,0 100%);
+}
+.lesson-voice:before {
+  content:"";
+  display:inline-block;
+  width:9px;
+  height:9px;
+  margin-right:7px;
+  border-radius:50%;
+  background:var(--accent);
+  transform:translateY(-1px);
+}
+.lesson-words { display:block; font-size:16px; line-height:1.26 }
+.lesson-move {
+  display:block;
+  font:800 23px/1.1 var(--type);
+  text-transform:uppercase;
+  margin-top:4px;
+  text-wrap:balance;
+}
+.lesson button {
+  align-self:stretch;
+  width:82px;
+  flex:none;
+  pointer-events:auto;
+  font:800 18px/1 var(--type);
+  white-space:nowrap;
+  border-left:2px dashed #10162959;
+}
+.lesson button span { color:#a72d24; font-size:1.25em }
+.lesson button:hover,.lesson button:focus-visible { background:var(--ink); color:var(--paper) }
+.lesson button:is(:hover,:focus-visible) span { color:var(--gold) }
+@media(max-width:540px) {
+  .lesson { width:92%; bottom:max(24px,env(safe-area-inset-bottom)) }
+  .lesson-note { padding:17px 12px 10px; flex:1 }
+  .lesson-words { font-size:14px }
+  .lesson-move { font-size:19px }
+  .lesson button { width:57px; padding:0 3px; font-size:16px }
+}
+@media(max-height:500px) and (orientation:landscape) {
+  .lesson { bottom:max(8px,env(safe-area-inset-bottom)) }
+  .lesson-note { min-width:0; padding:8px 12px; max-width:80vw }
+  .lesson-voice { position:static; float:left; margin:-2px 5px 0 0; font-size:14px; padding:3px 8px }
+  .lesson-voice:before { display:none }
+  .lesson-words { font-size:13px }
+  .lesson-move { clear:left; font-size:17px; margin-top:5px }
+  .lesson button { width:58px; font-size:15px; padding:0 4px }
+}

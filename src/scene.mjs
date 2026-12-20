@@ -1,7 +1,7 @@
 import {sample} from './turn.mjs'
 import {drawHarbor,drawFront} from './harbor.mjs'
 import {drawPerson} from './cast.mjs'
-import {roads} from './map.mjs'
+import {coreRoads as roads} from './map.mjs'
 import {names,instruments} from './booking.mjs'
 
 const dark='#101629', gold='#ffb43f', cream='#ffe9b1', mint='#72e0c0', red='#ff6049'
@@ -66,16 +66,29 @@ function radar(c,g,w,h){
 export function paintWorld(canvas,g,cam,beat,t,dt,reduced,skin,stick,depth=true,f=1){
  const {c,w,h}=fit(canvas)
  const lead=sample(g.lead,depth?f:1),actors=depth?g.actors.map(a=>sample(a,f)):g.actors, final=g.phase==='finale', playing=final&&lead.arrived
- const view=cam.update({lead,actors,width:w,height:h,dt,phase:g.phase,reduced},depth)
+ const collapse=g.phase==='breaking'||g.phase==='lost', concert=!!g.concert
+ const view=cam.update({lead,actors,width:w,height:h,dt:dt*(g.fast?2.6:1),phase:g.phase,reduced,tour:g.city},depth)
+ if(collapse){
+   const u=reduced?1:Math.min(1,g.bridge.age/.65)
+   const f=u*u*(3-2*u)
+   view.x+=(-235-view.x)*f;view.y+=(667-view.y)*f
+   view.zoom+=(Math.min(w/460,h/555)-view.zoom)*f
+ }
+ if(concert){
+   const f=reduced?1:Math.min(1,g.concert.time/1.15)
+   view.x+=(lead.x-view.x)*f;view.y+=(lead.y+40-view.y)*f
+   view.zoom+=(Math.min(w/535,h/500)-view.zoom)*f
+ }
  const {x,y,zoom:z}=view
  const sx=a=>(a-x)*z+w*.5, sy=a=>(a-y)*z+h*.5
  const pulse=reduced?0:Math.pow(1-beat%1,2)
  c.save()
  c.translate(w/2-x*z,h/2-y*z)
  c.scale(z,z)
- const opts={x,y,w:w/z,h:h/z,t,beat,reduced,depth}
+ const opts={x,y,w:w/z,h:h/z,t,beat,reduced,depth,tour:g.city,shift:g.tour?.shift||0,district:g.district}
  drawHarbor(c,opts)
- if(lead.y<650 && !final && !lead.arrived && g.mode!=='roam'){
+ g.bridge?.paint(c,opts)
+ if(lead.y<650 && !final && !lead.arrived && !g.city && !collapse){
    c.fillStyle='#ffe9b12b'
    c.fillRect(-210,60,420,195)
    c.strokeStyle=cream;c.lineWidth=2/z;c.setLineDash([10,10])
@@ -97,7 +110,7 @@ export function paintWorld(canvas,g,cam,beat,t,dt,reduced,skin,stick,depth=true,
  for (const a of sorted) {
    if(sx(a.x)<-100 || sx(a.x)>w+100 || sy(a.y)<-25 || sy(a.y)>h+160)continue
    const fan=a.kind==='fan',hero=a===conductor
-   if(!fan && !lead.arrived && !g.study){
+   if(!fan && !lead.arrived && !g.study&&!collapse&&!concert){
      c.save()
      c.translate(a.x,a.y)
      c.strokeStyle=colors[a.kind];c.lineWidth=hero?3:1.8
@@ -108,13 +121,17 @@ export function paintWorld(canvas,g,cam,beat,t,dt,reduced,skin,stick,depth=true,
    const real=hero?g.lead:g.actors[a.id-1]
    if(Math.abs(a.dx)>.16)real.turn=a.dx
    const draw=depth?cam.volume.draw:drawPerson
+   const pose=g.bridge?.pose(a)
+   if(pose){c.save();c.globalAlpha*=pose.alpha;c.translate(pose.x,pose.y);c.rotate(pose.angle);c.translate(-a.x,-a.y)}
    draw(c,{...a,dt,zoom:z,dx:Math.abs(a.dx)>.02?a.dx:Math.sign(real.turn||1)*.001,scale:fan?(.84+(a.id%5)*.055):1,skin:hero?skin:'street',
-     beat,t,walk:final&&!hero?0:Math.min(1,a.speed/112),playing:!fan&&(!final||hero||a.arrived),
-     cheer:playing&&a.arrived||fan&&a.queued,reduced})
+     beat,t,walk:collapse||concert||final&&!hero?0:Math.min(1,a.speed/112),playing:!fan&&!collapse&&(!final||hero||a.arrived),
+     cheer:playing&&a.arrived||concert&&a.joined||fan&&(a.queued||collapse&&a.joined),reduced})
+   if(pose)c.restore()
  }
- if(depth)drawFront(c,opts)
+ if(depth)drawFront(c,{...opts,replaceCopper:g.bridge && g.bridge.state!=='safe'})
+ g.bridge?.front(c,opts)
  c.restore()
- if(!final){
+ if(!final&&!collapse&&!concert){
    const size=w<650?15:18
    for(const a of g.players){
      if(g.study||a.joined || Math.abs(a.x-lead.x)>660) continue
@@ -122,10 +139,10 @@ export function paintWorld(canvas,g,cam,beat,t,dt,reduced,skin,stick,depth=true,
      if(u<0||u>w||v<85||v>h)continue
      badge(c,clamp(u,63,w-63),v,names[a.kind]+'  ·  '+instruments[a.kind],colors[a.kind],size)
    }
-   if(g.phase==='play' && !g.study){
+   if(g.phase==='play' && !g.study && !g.lesson && !g.city){
      if(lead.y>=810 && lead.y<=1260 && (g.mode!=='roam'||lead.dy<=0)){
        const cy=clamp(sy(724),102,h*.5)
-       if(lead.x<230)badge(c,clamp(sx(-235),60,w-60),cy,'Narrow bridge',gold,size)
+       if(lead.x<230)badge(c,clamp(sx(-235),60,w-60),cy,g.bridge?'Weak span':'Narrow bridge',g.bridge?'#ff9c78':gold,size)
        if(lead.x>-200)badge(c,clamp(sx(435),60,w-60),cy,'Wide quay',mint,size)
      } else if(lead.y<810){
        const u=sx(0)
@@ -137,8 +154,8 @@ export function paintWorld(canvas,g,cam,beat,t,dt,reduced,skin,stick,depth=true,
    c.save();c.translate(px,py);c.fillStyle=red;c.strokeStyle=cream;c.lineWidth=2
    c.beginPath();c.moveTo(-9,-10);c.lineTo(9,-10);c.lineTo(0,0);c.closePath();c.fill();c.stroke();c.restore()
    }
-   if(g.clock && g.phase==='play' && !g.study)radar(c,g,w,h)
- } else if(playing&&!reduced){
+   if(g.clock && g.phase==='play' && !g.study && !g.lesson && !g.city)radar(c,g,w,h)
+ } else if((playing||concert)&&!reduced){
    for(let i=0;i<78;i++){
      c.save()
      c.translate((i*153.73+t*20*Math.sin(i))%w,(i*374.12+t*(65+i%53))%(h+40)-20)
@@ -147,7 +164,12 @@ export function paintWorld(canvas,g,cam,beat,t,dt,reduced,skin,stick,depth=true,
      c.fillRect(-3,-1.5,8,3);c.restore()
    }
  }
- if(stick&&!final){
+ if(!collapse&&!concert&&!final){
+    const projection={w,h,sx,sy,beat,reduced,t,z,zoom:z}
+    g.guide?.paint(c,projection)
+    g.tour?.paint(c,projection)
+ }
+ if(stick&&!final&&!collapse&&!concert){
    c.save();dot(c,stick.x,stick.y,44,'#10162999');c.strokeStyle=cream;c.lineWidth=2;c.stroke()
    dot(c,stick.x+stick.dx,stick.y+stick.dy,17,cream);c.restore()
  }

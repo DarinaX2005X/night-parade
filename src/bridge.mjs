@@ -250,7 +250,24 @@ function stripe(c,x,y,u,v,colors) {
   return g
 }
 
+let reflection
 function river(c,t) {
+  if(!reflection){
+    reflection=document.createElement('canvas')
+    reflection.width=480
+    reflection.height=508
+    const texture=reflection.getContext('2d',{willReadFrequently:true})
+    texture.scale(2,2)
+    texture.translate(120,1-NORTH)
+    paintWater(texture,0)
+  }
+  c.drawImage(reflection,X-120,NORTH-1,240,254)
+  for(let i=0;i<32;i++){
+    const u=X-77+(i*37%147)+3*Math.sin(i+t*2.4)
+    beam(c,i%3?'#7de8d23b':'#ffa95644',u,NORTH+(i*53%250),8+i%17,1.4)
+  }
+}
+function paintWater(c,t) {
   c.save()
   c.translate(X,NORTH)
   c.beginPath();c.rect(-120,-1,240,4*BAY+2);c.clip()

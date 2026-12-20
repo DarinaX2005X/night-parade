@@ -136,7 +136,7 @@ export function createCrowd({roam=false,fragile=false,city=false,canJoin=()=>tru
   function recruit() {
     for(const a of actors) {
       const fan=a.kind==='fan'
-      if(a.joined || dist(a,lead)>(fan?118:96) || !visible(a,lead) || (!fan&&!canJoin(a.kind))) continue
+      if(a.joined || dist(a,lead)>(fan?118:city?152:96) || !visible(a,lead) || (!fan&&!canJoin(a.kind))) continue
       if(!visible(a,tip)) recordTurn()
       a.joined=true
       const n=fan?fanCount++:bandCount++

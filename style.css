@@ -24,7 +24,7 @@ button:active{transform:translateY(2px)}
 .block img{width:100%;display:block}
 .block p{font-size:clamp(15px,min(1.45vw,2.6vh),24px);line-height:1.43;margin:3.2vh 0 4.5vh;text-shadow:0 2px 5px var(--ink)}
 .launch,nav{display:flex;align-items:center;gap:1.7vw}
-#explore{font-size:clamp(22px,2.95vh,30px)}
+#tour,#explore{font-size:clamp(22px,2.95vh,30px)}
 nav{margin-top:3.4vh;gap:min(1.65vw,27px)}
 nav button{font-size:clamp(17px,1.45vw,23px);padding:0;color:var(--sea)}
 #record{margin-top:10px;font-size:14px}
@@ -83,7 +83,7 @@ input[type=checkbox]{width:23px;height:23px}
 #scrollmap.zoomed img{width:max(150vw,1580px);height:auto;max-width:none;display:block}
 @media(min-aspect-ratio:19/10){#home{background-size:auto 110%;background-position:90% center}.block{margin-left:12vw}}
 @media(max-aspect-ratio:4/3) and (min-aspect-ratio:1/1){#home{background-size:auto 100%;background-position:75% center}#home:before{content:'';position:absolute;inset:0;background:linear-gradient(90deg,#101629de,transparent 67%)}.block{width:44vw;margin-left:4.3vw}}
-@media(max-width:840px){.ticket{min-width:0;font-size:23px}.launch{gap:10px}#explore{font-size:20px}nav{gap:18px}.block p{font-size:15px}.choices button{font-size:17px}.console p{font-size:14px}.console{padding:32px 22px}#hud{inset:12px 10px auto;gap:6px}#goal{padding:6px 9px}#task{font-size:19px}#progress{font-size:12px}#pause,#countbox{height:44px;min-width:44px;padding:0 7px;font-size:24px}#startHelp{padding:11px 14px}#startHelp b,#prompt,#lastSong{font-size:18px}#startHelp span{font-size:13px}.chartTop{font-size:13px;padding:6px}.chartTop button{white-space:nowrap;font-size:16px}}
+@media(max-width:840px){.ticket{min-width:0;font-size:23px}.launch{gap:10px}#tour,#explore{font-size:20px}nav{gap:18px}.block p{font-size:15px}.choices button{font-size:17px}.console p{font-size:14px}.console{padding:32px 22px}#hud{inset:12px 10px auto;gap:6px}#goal{padding:6px 9px}#task{font-size:19px}#progress{font-size:12px}#pause,#countbox{height:44px;min-width:44px;padding:0 7px;font-size:24px}#startHelp{padding:11px 14px}#startHelp b,#prompt,#lastSong{font-size:18px}#startHelp span{font-size:13px}.chartTop{font-size:13px;padding:6px}.chartTop button{white-space:nowrap;font-size:16px}}
 @media(max-aspect-ratio:1/1){
  #home{background-position:94% top;background-size:auto 59%;align-items:end;justify-content:center}
  #home:before{content:'';position:absolute;inset:0;background:linear-gradient(transparent 32%,#10162991 45%,var(--ink) 59%)}
@@ -166,7 +166,7 @@ input[type=checkbox]{width:23px;height:23px}
 #home nav button:nth-child(even):hover svg{transform:translateY(-4px) rotate(6deg)}
 #home nav button:active svg{transform:translateY(2px)}
 #home nav #band:hover svg{transform:rotate(-25deg)}
-#home nav #letters svg{color:#ffb43f}
+#home nav #story svg{color:#ffb43f}
 @media(min-aspect-ratio:1/1) and (max-width:1080px){
  #home nav button{font-size:clamp(11px,1.52vw,16px);gap:5px}
  #home nav{width:108%}
@@ -227,5 +227,5 @@ dialog#mail{width:min(500px,94vw);padding-top:14px}
 @media(prefers-reduced-motion:reduce){#home nav svg,#settings input:before,#settings input:after{transition:none!important}}
 #arrangement{margin-top:12px}
 #arrangement button{font-size:17px;min-height:40px}
-@media(min-width:1800px){.block p{font-size:min(1.4vw,2.55vh)}.launch .ticket{font-size:min(1.8vw,3.4vh)}#explore{font-size:min(1.62vw,3vh)}}
+@media(min-width:1800px){.block p{font-size:min(1.4vw,2.55vh)}.launch .ticket{font-size:min(1.8vw,3.4vh)}#tour,#explore{font-size:min(1.62vw,3vh)}}
 @media(max-aspect-ratio:1/1){#mail h1{font-size:clamp(31px,10.25vw,50px)}}
