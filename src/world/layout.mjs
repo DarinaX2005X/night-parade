@@ -208,7 +208,7 @@ for(const h of houses) {
   const rect=[x-ux/2,y-uy/2,x+ux/2,y+uy/2]
   if(taken(rect,8)||onRoad(rect,40)||waters.some(o=>overlaps(rect,o.rect,10))) continue
   occupy(rect)
-  backs.push({x,y,w:ux,d:uy,h:h.h+70+rnd()*210,district:h.district,seed:h.seed^99,kind:['slab','spire','tank','dome','slab','gable'][Math.floor(rnd()*6)]})
+  backs.push({house:h.id,x,y,w:ux,d:uy,h:h.h+70+rnd()*210,district:h.district,seed:h.seed^99,kind:['slab','spire','tank','dome','slab','gable'][Math.floor(rnd()*6)]})
 }
 
 // Where a road crosses water: the part of it that is a deck.

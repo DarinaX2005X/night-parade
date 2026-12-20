@@ -32,8 +32,8 @@ export const ringTint={perfect:'#ffd873',good:'#ff8f6b',off:'#7c86e0',
 // house seed. sky runs from the zenith to the horizon.
 export const districts={
   moon:{
-    sky:['#0d0d30','#262470','#6b3f9c'],haze:'#5a3d96',glow:'#f0784e',water:'#0e4f66',
-    ground:['#3d3f78','#5a4c92'],
+    sky:['#080d33','#1c2f86','#4f46ac'],haze:'#3b4aa4',glow:'#f2744a',water:'#0e5a70',
+    ground:['#3c4b8c','#5b5aa6'],
     walls:['#d8523f','#2b7f86','#e79a3c','#5d4aa6','#c9486a','#3b5aa8'],
     trim:['#ffe2b0','#f6c98a','#bfe9d8'],roof:['#2b2a5e','#4a2a5a','#23506a'],
     shutter:['#1f9b94','#f4523f','#ffb43f','#304068','#8c2443'],

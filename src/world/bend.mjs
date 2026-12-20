@@ -34,7 +34,8 @@ export const uniforms={
   uRim:{value:new T.Color(light.rim)},
   uHaze:{value:new T.Color('#5a3d96')}, // horizon away from the moon
   uGlow:{value:new T.Color('#f0784e')}, // horizon under the moon
-  uFog:{value:new T.Vector4(1/2500,1.7,.94,0)} // density, power, most, low mist
+  uCut:{value:new T.Vector4(0,60,0,0)}, // who must stay visible, w = on
+  uFog:{value:new T.Vector4(1/2150,2.5,.94,0)} // density, power, most, low mist
 }
 
 export const bendVertex=/* glsl */`
@@ -45,14 +46,17 @@ vec3 npBend(vec3 p){ vec2 d=p.xz-uFocus.xz; p.y-=uSign*uBend*dot(d,d); return p;
 export const fieldFragment=/* glsl */`
 uniform float uTime, uBeat;
 uniform vec3 uEye, uMoon, uRim, uHaze, uGlow;
-uniform vec4 uFog, uFieldRect;
+uniform vec4 uFog, uFieldRect, uCut;
+float npDither(vec2 p){ vec2 q=floor(mod(p,4.)); float a=mod(q.x+q.y*2.,4.)*4.+mod(q.y*3.+q.x,4.); return (a+.5)/16.; }
 uniform sampler2D uField;
 uniform vec4 uRing[${RINGS}];
 uniform vec4 uRingTint[${RINGS}];
 vec4 npField(vec2 p){
   vec2 u=(p-uFieldRect.xy)*uFieldRect.z+.5;
   vec2 e=smoothstep(vec2(0.),vec2(.06),u)*smoothstep(vec2(0.),vec2(.06),1.-u);
-  return texture2D(uField,u)*(e.x*e.y*uFieldRect.w);
+  vec4 f=texture2D(uField,u)*(e.x*e.y*uFieldRect.w);
+  f.rgb/=1.+max(f.r,max(f.g,f.b))*.42; // light piles up softly
+  return f;
 }
 // Light a ring lays on a point. The crest is narrow, the wake behind it long.
 vec3 npRings(vec3 p){
@@ -111,7 +115,7 @@ gl_Position=projectionMatrix*mvPosition;
  */
 export function bendMaterial(material,options={}) {
   if(material.userData.np) return material
-  const {rim=1,sleep=0,glow=1,haze=true,head='',vhead='',vertex='',albedo='',emit='',after='',extra={}}=options
+  const {rim=1,sleep=0,glow=1,haze=true,clear=rim===1,head='',vhead='',vertex='',albedo='',emit='',after='',extra={}}=options
   const before=material.onBeforeCompile, key=material.customProgramCacheKey?.bind(material)
   material.userData.np=true
   material.onBeforeCompile=function(shader,renderer) {
@@ -124,7 +128,8 @@ export function bendMaterial(material,options={}) {
     if(vertex) shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n'+vertex)
     let f=shader.fragmentShader
       .replace('#include <common>','#include <common>\nvarying vec3 vNp;\n'+fieldFragment+head)
-    if(albedo) f=f.replace('#include <color_fragment>','#include <color_fragment>\n'+albedo)
+    // Anyone who walks right past the lens thins out instead of filling it.
+    f=f.replace('#include <color_fragment>','#include <color_fragment>\n'+(clear?'if(uCut.w>.5&&smoothstep(62.,120.,length(vNp-uEye))<npDither(gl_FragCoord.xy)) discard;\n':'')+albedo)
     if(emit) f=f.replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n'+emit)
     if(lit) f=f.replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
       vec3 npN=normalize((vec4(normal,0.)*viewMatrix).xyz);
@@ -143,7 +148,7 @@ export function bendMaterial(material,options={}) {
       ${sleep?`{
         float npA=clamp(npField(vNp.xz).a,0.,1.);
         float npL=dot(outgoingLight,vec3(.3,.55,.15));
-        vec3 npS=mix(outgoingLight,npL*vec3(.62,.66,1.5),.62)*.86;
+        vec3 npS=mix(outgoingLight,npL*vec3(.50,.74,1.75)+vec3(.0,.002,.012),.74);
         outgoingLight=mix(outgoingLight,npS,(1.-npA)*${sleep.toFixed(3)});
       }`:''}
       ${after}
@@ -152,7 +157,7 @@ export function bendMaterial(material,options={}) {
     shader.fragmentShader=f
   }
   material.customProgramCacheKey=function() {
-    return (key?key():'')+'|np'+rim+'|'+sleep+'|'+glow+'|'+haze+'|'+(options.name??head.length+'.'+albedo.length+'.'+emit.length+'.'+vertex.length+'.'+after.length)
+    return (key?key():'')+'|np'+rim+'|'+sleep+'|'+glow+'|'+haze+clear+'|'+(options.name??head.length+'.'+albedo.length+'.'+emit.length+'.'+vertex.length+'.'+after.length)
   }
   return material
 }
