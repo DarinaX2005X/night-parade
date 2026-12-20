@@ -1,75 +1,153 @@
 # Night Parade
 
-![Night Parade](art/name.svg)
+[![Mara the drummer in a sleeping harbour street, with the title Night Parade and a button that says Start the parade](docs/screens/title.webp)](https://night-parade-zec.vercel.app/)
 
-**Lead a street band through Bellwater. Every turn changes the song.**
+**The city is asleep and you have a drum.** Night Parade is a 3D music game for the browser. Hit the drum on the beat and a ring of light runs down the street. Windows open, lamps catch, and people come out in their coats and follow you.
 
-Games & Entertainment · Overpay Open for Business
+It also does something for a real person. Write one line to someone, and the band turns it into a song under their window. You pay in shielded Zcash, so it can stay a secret who sent it.
 
-Run **`node server.mjs`** with Node 22.23.5 and open [the game](http://127.0.0.1:4212/). Choose **Start parade** and hold ↑. Walk near Kai to hear the double bass enter. At the water, steer right if you want to bring a big crowd.
+**[Play in the browser](https://night-parade-zec.vercel.app/)** · free, no account, no wallet · Games & Entertainment · Overpay Open for Business
 
-**Current build** · The game, local story and seven connected districts run without an account, payment or API key. Server adapters implement testnet receipt checks and metered Overpay dialogue. Both adapters passed local contract tests. A live Overpay diagnostic delivered a validated Inez reply for $0.000124. Shielded customer checkout and the full paid-chapter flow still need a live test.
+![The same street twice: dark and blue on the left, lit and full of people on the right](docs/screens/wake.webp)
 
 ## 1. Team
 
-Darina ([@DarinaX2005X](https://github.com/DarinaX2005X)) · Project owner and creative direction. Development, art, music, writing, test design and documentation used substantial AI assistance. The same local project contains both game and server.
+[Darina](https://github.com/DarinaX2005X) led the idea, game direction, design, integration and testing.
+
+<details>
+<summary>What was built during Build Weekend, and credits</summary>
+
+The whole project was made on December 20, 2026. The first version in this repository was a flat drawn street, and the [history](https://github.com/DarinaX2005X/night-parade/commits/main) shows how it was replaced by the present 3D game.
+
+Claude and Codex assisted with research, code, 3D models, music, writing, testing and documentation. Nothing in the city, the cast or the score comes from an asset pack. Buildings, people and instruments are modelled in code, and every sound is synthesised in the browser.
+
+Reused work: [three.js](https://threejs.org/) r180 ([MIT](art/THREE-LICENSE.txt)), the fonts Ranchers, Sansita and the handwriting face ([licences](art/ui-fonts-LICENSE.txt)), Barlow Condensed for the shop signs ([licence](art/barlow-condensed-LICENSE.txt)), and [zecd](https://zecd.org/) as the payment wallet. esbuild is used only to make the production build.
+
+</details>
 
 ## 2. Project description
 
-A music game for people who want to make an arrangement by playing together with a fictional band. Who you find, where you walk, what you promise and which people reach the venue determine the performance.
+You are Mara, and you have one borrowed hour before the first shift. The street behind you is awake and the street ahead is still dark.
 
-| Choose | What to try |
+| | |
 |---|---|
-| **Start parade** | Play the guided opening with no deadline. On the regular bill, reach Moon Shell with twelve listeners before the curtain. A weak bridge bends under a heavy procession. Turn back at the warning or take the broad quay. |
-| **City tour** | Open the tour book and choose three different stages. Gather the crew, answer street calls, stop near the venue and decide who opens. Each shift changes the city. Rehearsals and carts cost fictional marks. |
-| **Story chapter** | Choose the free story. Find Inez near Copper Bridge and promise her the opening. Find Sol to the east. At the Shell, keep your promise or give Sol the cue. Play again and listen to how Inez remembers it. |
-| **Free walk** | Explore all seven districts, including the winding house, covered passages and salt works. |
-| **Soundcheck** | Change Mara's costume, see a turn close up, layer instruments and play earned answers. The silent Motion Test compares the two renderers on the same turn. |
+| ![The band playing on the Moon Shell stage in front of a crowd](docs/screens/stage.webp) | ![Inez the trumpeter listening to Mara, with three answers and a free line to type](docs/screens/inez.webp) |
+| **Keep time.** A good rhythm widens the ring, adds parts to the song and brings more people. On stage you play back what each musician gives you. | **Talk people round.** Inez wants the first note, and she remembers if you promised it and gave it to someone else. Pick an answer or type your own. |
+| ![A chalk board that names the stage, and a choice between chalk and a wax seal](docs/screens/booking.webp) | ![Mara dressed as a firebird in the wardrobe](docs/screens/firebird.webp) |
+| **Pay in chalk or under a seal.** The Registrar wants to know who funds the parade, and he reads the public board. Chalk is free, and his clerks will be waiting. A seal keeps them guessing. | **Dress the band.** 46 pieces to wear. Nine are free, 33 are earned and four are sold for shielded ZEC. None of them changes a score. |
 
-[Street atlas](art/atlas.svg) · [Crossing physics](docs/BRIDGE.md) · [Original score](docs/MUSIC.md) · [Street sounds](docs/SOUND.md)
+There are seven districts to wake, 16 street scenes with different endings, 20 ranks, 37 achievements and three new small jobs every day. The band has powers too: Kai's bass makes a crowd march in step, so [Copper Bridge](docs/screens/bridge.webp) holds instead of dropping everyone in the canal.
+
+**Who pays, and for what.** A serenade is a gift for someone you know. You write the line and choose the mood and who leads. An AI model writes the lyrics and the melody, the game checks them, and the band plays them. The other person gets a link, opens it, and the parade is already coming down their street. They need no account and no knowledge of the game.
 
 ## 3. Zcash integration
 
-The optional product is a personal edition of **Last Ferry, One Promise**. The test configuration quotes 0.01 TAZ. **Testnet coins have no monetary value.** The free edition uses written conversations. A confirmed order gives access to personal dialogue with the three musicians through one server-side Overpay service. They can suggest invitations, rehearsals, the opening solo and route changes. The engine checks each suggestion again when the player accepts. A model has no payment authority.
+**Why shielded.** A serenade is often a secret. An ordinary payment would leave a public record from the sender to the shop at the moment the song appeared. With a shielded payment the chain shows only that some transaction happened.
 
-- [Checkout](server/payment.mjs) creates an order-specific shielded testnet request and checks a watch-only zecd wallet for the receiver, memo, amount, active chain, pool and confirmation depth. [Wallet requirements and trust](docs/PAYMENT.md).
-- [Chapter ledger](server/api.mjs) records a single grant per payment output and a separate random nonce per conversation. A chapter has a $0.12 provider budget and up to twelve metered turns. Each turn reserves two cents before dispatch and settles against the reported cost. Ambiguous charges keep their reservation until reconciliation.
-- [Dialogue](server/inference.mjs) sends the typed line, selected character and limited game facts only after opt-in. Overpay retains the submitted text with the provider order. The game does not send wallet details, receipt IDs or the rest of the save. The seller can still associate its own orders with requests. [Inference and privacy boundaries](docs/INFERENCE.md).
+1. The shop makes a new address and memo for each order and shows them as a [ZIP 321](https://zips.z.cash/zip-0321) request with a QR code.
+2. A watch-only [zecd](https://zecd.org/) wallet reads the chain. It holds a viewing key and cannot spend.
+3. The order is paid after three blocks, about a minute on testnet, if the address, memo, amount and shielded pool all match and no other order has used that note.
+4. The song is written, or the outfit is unlocked, once.
 
-A recovery code is a bearer credential. Anyone with it can use the remaining allowance. Protect it like a password. Restoring access does not move a local band history. Clearing browser data without keeping the code can prevent access. The separate **Night Letters** study, accessible inside Story chapter, uses fictional observations and never submits an order.
+| Who | Can learn | Cannot learn |
+|---|---|---|
+| Anyone reading the chain | That a shielded transaction happened, with its time and fee | Sender, recipient, amount, memo |
+| The shop's database | Orders, states and costs | The line, the name, the song, or which order made it |
+| Overpay and the model | The sender's line, with the name replaced | The name, the payment, the link |
+| The person who gets the link | The song and what the sender's own words give away | The sender, the order, the payment |
+
+The operator handles the line in the clear while the song is being made, so you trust the operator not to record it. [The full account of payments, privacy and limits](docs/PAYMENT.md).
+
+**In the game itself** the choice between chalk and a seal teaches the difference between a public and a shielded payment by its consequences. It uses play money and needs no wallet.
+
+**AI through Overpay.** Every song and every typed conversation goes through [Overpay's inference API](https://overpay.com/docs/services/inference), from the server only, with a spending cap per order, per day and in total. The model proposes and the game decides: an answer outside the allowed actions is ignored, and a song that cannot be played is repaired or refused. [Prompts, checks, models and real costs](docs/INFERENCE.md).
 
 ## 4. Installation
 
-Use Node 22.23.5, including its built-in SQLite module, and a current browser with Canvas 2D and Web Audio. No npm packages or build step are required. An experimental SQLite warning on Node 22 is expected. For the optional Python tests install NumPy and Playwright, with Google Chrome available locally.
+You need [Node.js](https://nodejs.org/) 22 or newer and a current desktop or mobile browser with WebGL 2.
+
+```sh
+git clone https://github.com/DarinaX2005X/night-parade.git
+cd night-parade
+```
+
+The game has no runtime packages to install.
 
 ## 5. Running the project
 
-Run `node server.mjs` from the root. The HTTP listener binds to 127.0.0.1 on port 4212. The normal launch needs no credentials. The server exposes only game files from its allowlist. Keep the service, ledger and credentials private. Do not serve the repository with an unrestricted static server.
+```sh
+node server.mjs
+```
 
-Use arrows, WASD or a continuous drag. Release to stop. Press Escape to pause, R to restart a walk and E to speak when a musician is near. Hold Shift or Hurry to travel quickly in the open city. The tutorial can be skipped and replayed in Settings. Turning off the layered street view selects the original paper figures.
+Open http://127.0.0.1:4212/ and press **Start the parade**.
 
-For an authorized operator test only, follow [testnet setup](docs/PAYMENT.md) and [Overpay setup](docs/INFERENCE.md). The server requires `NP_ZCASH_NETWORK=testnet`, `NP_ZECD_COOKIE_FILE`, `OVERPAY_ENABLED=1` and `OVERPAY_TOKEN` together. Keep the cookie outside the checkout and the token in the server environment. Enabling real inference consumes credits even with a testnet customer payment. No mainnet mode is provided.
+| | Keyboard and mouse | Touch |
+|---|---|---|
+| Drum | Space, or click the drum | Tap the drum |
+| Walk | WASD or arrows, Shift to hurry | Left half of the screen |
+| Look | Drag the right half, wheel, Q and F, C for another view, V to reset | Right half, pinch |
+| Talk, answer | E, then the numbers | Tap |
+| Band powers | 1, 2, 3 | Their buttons |
+
+The game is complete this way. The shop says it is closed until payments and AI are configured.
+
+<details>
+<summary>Turn on testnet payments, AI and the production build</summary>
+
+**Payments** need Linux or WSL2. No Zcash node is required.
+
+```sh
+bash tools/testnet.sh setup     # downloads zecd, checks its hash, makes a merchant account
+bash tools/testnet.sh run       # starts the watch-only wallet
+NP_ZCASH_NETWORK=testnet NP_ZECD_COOKIE_FILE=$HOME/night-parade-testnet/watch/.cookie node server.mjs
+```
+
+**AI** needs your own [Overpay developer key](https://overpay.com/docs/kickstart) with a small limit. Add `OVERPAY_ENABLED=1` and `OVERPAY_TOKEN` to the server's environment.
+
+**Production build** bundles everything into a few files in `dist/`.
+
+```sh
+npm ci
+npm run build
+NP_SITE=dist node server.mjs
+```
+
+[Hosting notes](docs/PAYMENT.md#hosting)
+
+</details>
 
 ## 6. Testing
 
 ```sh
+npm ci
 node --test tests/*.mjs
-python tests/music.py --tour
-python tests/music.py --mix
-python tests/foley.py
-python tests/play.py
 ```
 
-The last command needs the running local server on 4212. It uses timed keyboard input in Chrome. [Checks and observed outcomes](docs/VERIFICATION.md) separate real play, simulation, offline audio renders and adapter fixtures. No external account is required for those tests.
+All 235 tests should pass in under a minute. They need no wallet, key, network or money.
 
-## 7. Limitations
+| What they cover | Where |
+|---|---|
+| Every ending of every scene, saves, rewards that cannot be claimed twice, a player who presses everything | `tests/game-*.mjs` |
+| Wrong amount or memo, an unshielded payment, paying twice, a reorganised chain, a restart in the middle | `tests/payment.mjs`, `tests/api.mjs`, `tests/store.mjs` |
+| The AI service going away and coming back, one player's refused text not affecting others, bad model output, instructions hidden in a message | `tests/outage.mjs`, `tests/song.mjs`, `tests/inference.mjs` |
+| Keys, stick, camera, sound, outfits and what the public build may contain | the rest |
 
-The local game models bands, crowds and architecture on authored street surfaces. Its 2.5D bodies are animated projected parts. The simulation has soft separation, approximate hand and foot contact, and visible overlap in dense queues. The current campaign has seven venues, a repeating three-show tour, one story chapter and a small wardrobe. Progress and character memory use browser storage. No cloud save or multiplayer.
+`node tools/game-nights.mjs 10` plays ten minutes as four kinds of player and prints what each one met. `node tools/check.mjs` asks Overpay through the shop's own code with your key.
 
-A local SQLite ledger under `.data` holds the chapter and request references. It needs a persistent backup for restoration. A trusted watch-only server is required. This development service has no public hosting, multi-tenant deployment or independent security audit. No real buyer, guest artist, profit or measured retention is claimed.
+In the running game, **Settings → Service status** shows whether payments and AI are working right now, with the real reason when they are not.
 
-## 8. Demo and provenance
+## 7. Project limitations
 
-[Play locally](http://127.0.0.1:4212/) · [Open the story](http://127.0.0.1:4212/?story) · [Compare motion](http://127.0.0.1:4212/?motion)
+- Payments work on the Zcash testnet only. Testnet coins have no value, and no real sale is claimed.
+- A serenade link opens for anyone who has it. The sender can withdraw it.
+- The word checks on a message catch plain insults, threats and contact details. They miss slang and most languages other than English. The sender hears the song before sharing it.
+- The payment wallet runs on one computer. When it is off, the shop closes and the game goes on.
+- Progress is kept in the browser. Clearing its data removes it. There is no cloud save.
+- Frame rate was measured on one laptop with Intel Iris Xe graphics, where it holds 60 frames a second at 2560×1600 with 95 people on the street. Phones were checked at phone size in a desktop browser, not on a handset.
+- The code has had no independent security audit.
 
-No public demo or submission has been made. The initial Low Moon study and the production work began on December 20, 2026. The first repository revision preserved that study. Later revisions added the tour, voices, physics, server and checks. Illustrations and synthesized music were made for this game. No third-party recordings. Barlow Condensed is distributed under [its licence](art/barlow-condensed-LICENSE.txt).
+## 8. Demo
+
+[Play Night Parade](https://night-parade-zec.vercel.app/)
+
+[Rules, state and events of the game](docs/GAME.md) · [How the song works](docs/SOUND.md) · [Payments and privacy](docs/PAYMENT.md) · [AI through Overpay](docs/INFERENCE.md)

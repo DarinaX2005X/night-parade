@@ -61,6 +61,7 @@
 .coach kbd{margin:0 2px;vertical-align:1px} .coach.in{animation:lift .35s var(--slip)} @keyframes lift{0%{opacity:0;transform:translateY(14px)}}
 
 .slips{position:absolute;left:var(--edge);top:calc(var(--edget) + 78px);display:flex;flex-direction:column;gap:12px;max-width:min(330px,70vw)}
+.talking .slips{opacity:0;pointer-events:none}
 .slip{display:flex;align-items:center;gap:12px;padding:9px 18px 10px 12px;animation:slipin .34s var(--slip);transform-origin:0 50%;width:max-content;max-width:100%}
 #np .slip .icon{width:34px;height:34px} .slip b{display:block;font:400 20px/1.05 var(--shout)} .slip span span{display:block;font-size:15px;line-height:1.25;margin-top:2px}
 #np .slip .word{font-size:16px!important;white-space:nowrap}
