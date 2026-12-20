@@ -10,8 +10,7 @@ body{background:radial-gradient(circle at 34% 16%,#ffb02e 0 min(150px,15vw),#f47
 .vignette{position:absolute;inset:0;pointer-events:none;background:linear-gradient(#10162900 46%,#101629c7 88%,#101629ee);transition:opacity .5s} .title:not([data-scene=title]) .vignette{opacity:.28} .title:not([data-scene]) .vignette{opacity:1}
 .opening{position:relative;height:100vh;height:100svh;display:grid;align-items:end;justify-items:center;padding:0 24px 52px}
 .marquee{display:grid;justify-items:center;gap:11px;width:100%}
-.wordmark{display:block;overflow:visible;width:100%;height:auto} #np .opening h1{width:min(900px,70vw,118vh);transform:rotate(-1.4deg);margin-bottom:2px} .tall{display:none}
-.ch{transform:translateY(calc(var(--beat,0)*-7px));transform-box:fill-box;transform-origin:50% 100%} .title .ch:nth-child(even){transform:translateY(calc(var(--beat,0)*-13px)) rotate(calc(var(--beat,0)*1.2deg))}
+.wordmark{display:block;position:relative;width:100%} .ch{position:absolute;display:block} .ch svg{display:block;width:100%;height:auto;overflow:visible;transform-origin:50% 100%;will-change:transform} #np .opening h1{width:min(900px,70vw,118vh);transform:rotate(-1.4deg);margin-bottom:2px} .tall{display:none}
 .sheet-in .ch{animation:lettered .52s var(--light) backwards;animation-delay:calc(var(--i)*38ms + .1s)} @keyframes lettered{0%{transform:translateY(170px) rotate(12deg);opacity:0}}
 #np .title.sheet-out{transform:none;transition:opacity .3s .1s;opacity:0} .title.sheet-out .marquee{transform:translateY(64vh) rotate(3deg);transition:transform .34s cubic-bezier(.6,0,.9,.5)}
 #np .tagline{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 14px;font:400 clamp(20px,2.1vw,27px)/1.2 var(--say);text-align:center;text-shadow:0 2px 12px #101629} .tagline b{font:400 1.12em/1.1 var(--shout);color:var(--gold)}
@@ -20,7 +19,7 @@ body{background:radial-gradient(circle at 34% 16%,#ffb02e 0 min(150px,15vw),#f47
 #np .more{position:absolute;left:50%;bottom:10px;translate:-50% 0;z-index:4;transition:opacity .2s;font-size:16px!important}
 .back .more{display:none!important}
 
-.part{position:relative;min-height:100vh;display:grid;padding:9vh max(28px,calc(50vw - 600px))}
+.part{content-visibility:auto;contain-intrinsic-size:auto 110vh;position:relative;min-height:100vh;display:grid;padding:9vh max(28px,calc(50vw - 600px))}
 #np .say{padding:26px 32px 30px;display:grid;gap:12px;width:min(430px,100%)} #np .say h2{font-size:clamp(34px,3.7vw,48px)} #np .say p{font-size:19px;line-height:1.44}
 .drumming{grid-template-columns:1fr auto;align-items:end;gap:30px;min-height:130vh;padding-bottom:7vh} .drumming .say{align-self:end;position:sticky;bottom:7vh}
 #np .bigdrum{position:sticky;bottom:4vh;align-self:end;margin-right:-34px;touch-action:manipulation} .bigdrum canvas{display:block}

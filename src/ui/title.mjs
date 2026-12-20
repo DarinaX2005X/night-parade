@@ -12,12 +12,26 @@ import {districts} from '../districts.mjs'
 import {itemById,placeOf,tagArt,howTo} from './goods.mjs'
 
 // The name in cut letters. `lines` is 1 for a wide sheet and 2 for a tall one.
+// Every letter is a picture of its own, painted once. The beat only moves it.
 export function wordmark(lines=1) {
-  const spot=lines===1?['translate(-112 8)','translate(752 -195)']:['translate(-22 8)','translate(0 8)']
-  const letter=(d,x,y,i,fillWith)=>{ const p=(a,t='')=>`<path fill-rule="evenodd" d="${d}" ${a} ${t?`transform="${t}"`:''}/>`
-    return `<g class="ch" style="--i:${i}"><g transform="translate(${x??0} ${y??0})">${p('fill="#0a0f20" stroke="#0a0f20" stroke-width="14" stroke-linejoin="round"','translate(10 15)')}${p('fill="#f4523f" stroke="#f4523f" stroke-width="5"','translate(6 10)')}${p('fill="#101629" stroke="#101629" stroke-width="8" stroke-linejoin="round"')}${p(`fill="${fillWith}"`)}</g></g>` }
-  const a=nightLetters.map((d,i)=>letter(d,0,0,i,'#ffefc4')).join(''), b=paradeLetters.map((l,i)=>letter(l.d,l.x,l.y,i+5,'#ffb43f')).join('')
-  return svg(`<g transform="${spot[0]}">${a}</g><g transform="${spot[1]}">${b}</g>`,lines===1?'-14 -14 1690 242':'-14 -14 944 442','wordmark')
+  const [w,hgt,first,second]=lines===1?[1690,242,[-98,22],[766,-181]]:[944,442,[-8,22],[14,22]]
+  const cut=(d,x,y,i,ink)=>{
+    const n=d.match(/-?\d+(?:\.\d+)?/g).map(Number), xs=n.filter((_,k)=>k%2===0), ys=n.filter((_,k)=>k%2)
+    const l=Math.min(...xs)-9, t=Math.min(...ys)-9, bw=Math.max(...xs)+20-l, bh=Math.max(...ys)+26-t
+    const p=(a,m='')=>`<path fill-rule="evenodd" d="${d}" ${a} ${m&&`transform="${m}"`}/>`
+    const pic=svg(p('fill="#0a0f20" stroke="#0a0f20" stroke-width="14" stroke-linejoin="round"','translate(10 15)')+p('fill="#f4523f" stroke="#f4523f" stroke-width="5"','translate(6 10)')+p('fill="#101629" stroke="#101629" stroke-width="8" stroke-linejoin="round"')+p(`fill="${ink}"`),`${l} ${t} ${bw} ${bh}`)
+    return h('span.ch',{style:{'--i':i,left:(l+x)/w*100+'%',top:(t+y)/hgt*100+'%',width:bw/w*100+'%'}},pic)
+  }
+  return h('span.wordmark',{'aria-hidden':'true',style:{'aspect-ratio':`${w}/${hgt}`}},
+    nightLetters.map((d,i)=>cut(d,first[0],first[1],i,'#ffefc4')),paradeLetters.map((l,i)=>cut(l.d,(l.x??0)+second[0],(l.y??0)+second[1],i+5,'#ffb43f')))
+}
+// The letters jump on the beat. The browser's compositor runs the jump, so a
+// resting title asks nothing of the page. Once a second it is set to the music.
+function bounce(root,still) {
+  const moves=still?[]:[...root.querySelectorAll('.ch svg')].map((e,i)=>e.animate([{transform:`translateY(${i%2?-11:-6}px) rotate(${i%2?1.2:0}deg)`,easing:'cubic-bezier(.1,.7,.3,1)'},{transform:'none',offset:.6},{transform:'none'}],{duration:60000/112,iterations:Infinity}))
+  let set=-9, on=true
+  return {at(beat,now) { if(!on||now-set<1) return; set=now; const ms=(((beat%1)+1)%1)*60000/112; for(const m of moves) { const d=Math.abs((m.currentTime??0)%(60000/112)-ms); if(d>24&&d<60000/112-24) m.currentTime=ms } },
+    run(v) { if(on===v) return; on=v; set=-9; for(const m of moves) v?m.play():m.pause() },stop() { for(const m of moves) m.cancel() }}
 }
 
 export function title(ctx,{at=null}={}) {
@@ -110,7 +124,7 @@ export function title(ctx,{at=null}={}) {
   // The camera goes where the reader is.
   function stage(name) {
     if(scene===name) return
-    scene=name; el.dataset.scene=name
+    scene=name; el.dataset.scene=name; jump?.run(name==='title')
     if(name==='title') { lead.dx=.32; lead.dy=.95; ctx.world?.shot?.('title') }
     if(name==='drum') { other.close?.(); if(lead.y<1300) other.tools.parade.jump({x:0,y:1560},[]); ctx.world?.shot?.(null) }
     if(name==='kai') { const k=other.state.band.find(m=>m.kind==='bass'); if(!k.joined) { other.tools.parade.jump({x:k.x-58,y:k.y+46},[]); other.step(.016,{x:0,y:0,beat:beatNow}); other.call() } ctx.world?.shot?.('talk') }
@@ -120,16 +134,18 @@ export function title(ctx,{at=null}={}) {
   const eye=new IntersectionObserver(list=>{ for(const e of list) if(e.isIntersecting) stage(e.target.dataset.scene) },{root:scroller,rootMargin:'-49% 0px -49% 0px'})
   for(const s of scroller.children) eye.observe(s)
 
-  let size=''
+  // Sizes are read once, and again only when the window changes.
+  let tall=innerHeight
+  const fit=()=>{ tall=innerHeight; const w=Math.round(clamp(innerWidth*.3,236,390)); canvas.style.width=canvas.style.height=w+'px'; drum.layout(w,w,true) }
+  fit(); addEventListener('resize',fit)
+  const jump=bounce(opening,ctx.settings.still)
   return {el,show,attach() { const now=scene; scene=''; stage(now) },shot:'title',focus:start,back:()=>{},
     key(e) { if(e.code==='Space'&&!e.target.closest('button')) { e.preventDefault(); if(scene==='drum') stickIt(e); else if(scene==='title') go() } },
     update(_,f) {
-      const phase=((f.beat%1)+1)%1
-      put(el,'--beat',Math.exp(-phase*5).toFixed(2)); put(el,'--odd',Math.floor(f.beat)%2?'1':'0')
-      const w=Math.round(clamp(innerWidth*.3,236,390)); if(size!==w) { size=w; canvas.style.width=canvas.style.height=w+'px'; drum.layout(w,w,true) }
+      if(scene==='title') jump.at(f.beat,f.t)
       if(scene==='drum') { drum.draw({beat:f.beat,dt:f.dt,groove:other.state.groove,tier:other.state.tier,reduced:ctx.settings.still}); if(++ticked%12===0) put(woken,'text',String(other.state.awake.reduce((n,a)=>n+(a>=1?1:0),0))) }
       if(scene==='kai') voices.update(other.state)
-      if(scene==='away') { const r=ending.getBoundingClientRect(), k=clamp(1-r.top/innerHeight); put(colour,'--open',(k*105).toFixed(0)+'%') }
+      if(scene==='away') { const r=ending.getBoundingClientRect(), k=clamp(1-r.top/tall); put(colour,'--open',(k*105).toFixed(0)+'%') }
     },
-    close() { eye.disconnect(); ctx.cast?.dress?.('mara',p.equipped?.mara??'mara-ferry') }}
+    close() { eye.disconnect(); removeEventListener('resize',fit); jump.stop(); ctx.cast?.dress?.('mara',p.equipped?.mara??'mara-ferry') }}
 }

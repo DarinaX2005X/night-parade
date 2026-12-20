@@ -11,7 +11,7 @@ export function createSettings() {
   const v={
     music:limit(raw.music,0,100,85), street:limit(raw.street,0,100,80), nudge:limit(raw.nudge,-200,200,0),
     still:typeof raw.still==='boolean'?raw.still:null, buzz:raw.buzz!==false, large:raw.large===true,
-    taught:{walk:raw.taught?.walk===true,drum:raw.taught?.drum===true}, read:Array.isArray(raw.read)?raw.read.slice(0,400):[]
+    taught:{walk:raw.taught?.walk===true,drum:raw.taught?.drum===true,look:raw.taught?.look===true}, read:Array.isArray(raw.read)?raw.read.slice(0,400):[]
   }
   const watchers=new Set()
   const changed=()=>{ write(PREFS,v); for(const f of watchers) f(self) }
@@ -20,7 +20,7 @@ export function createSettings() {
     get still() { return v.still??calm.matches }, get taught() { return v.taught },
     set(name,value) { v[name]=value; changed() },
     learn(name) { v.taught[name]=true; changed() },
-    again() { v.taught={walk:false,drum:false}; changed() },
+    again() { v.taught={walk:false,drum:false,look:false}; changed() },
     // Things the player has already looked at in the wardrobe and journal.
     seen:id=>v.read.includes(id), see(id) { if(!v.read.includes(id)) { v.read.push(id); write(PREFS,v) } },
     watch(f) { watchers.add(f); f(self); return ()=>watchers.delete(f) }

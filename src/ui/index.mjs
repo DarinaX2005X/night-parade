@@ -63,7 +63,7 @@ export function mount(root,{game=null,world=null,cast=null,sound=null,server=cre
   const alarm=h('p.sr',{role:'alert'})
   const el=h('div',{id:'np'},play,hud.el,speech.el,desk,alarm)
   root.append(el)
-  const tally={hits:0,walked:0}
+  const tally={hits:0,walked:0,yaw:0,keys:false}
 
   function leave() {
     const bye=state?.talk?.options?.find(o=>o.id==='bye'||o.id==='later')
@@ -74,6 +74,7 @@ export function mount(root,{game=null,world=null,cast=null,sound=null,server=cre
   play.append(stick)
   // While someone is talking, any number answers and Enter picks up the pen.
   function keys(e) {
+    tally.keys=true
     if(e.ctrlKey||e.metaKey||e.altKey) return
     const typing=e.target?.closest?.('input,textarea')
     if(current) {
@@ -161,25 +162,31 @@ export function mount(root,{game=null,world=null,cast=null,sound=null,server=cre
   addEventListener('resize',hud.resize)
 
   // A few words for someone who has never held the sticks. Each goes away for
-  // good once they have done the thing.
+  // good once they have done the thing. The words follow the last device used.
+  let wheel=null
   function coach(s) {
     if(s.talk||s.set) { hud.coach(''); return }
-    if(s.hint!==undefined) { hud.coach(s.hint?(s.hint.text??s.hint):''); return }
-    const touch=matchMedia('(pointer:coarse)').matches
-    if(!settings.taught.walk) {
-      if(input.moving) tally.walked+=frame.dt
-      if(tally.walked>1.2) settings.learn('walk')
-      hud.coach(touch?'Slide your left thumb to walk':'Walk with the arrow keys, or drag the street')
-    } else if(!settings.taught.drum) {
-      if(tally.hits>=4) settings.learn('drum')
-      hud.coach(touch?'Hit the drum when the two moons meet':'Press [Space] when the two moons meet')
-    } else hud.coach('')
+    const device=input.device==='keys'&&matchMedia('(pointer:coarse)').matches&&!tally.keys?'touch':input.device, say=(keys,touch,pad)=>hud.coach({keys,touch,pad}[device]??keys)
+    const {taught}=settings, v=input.settings.values
+    if(input.moving) tally.walked+=frame.dt
+    if(!taught.walk&&tally.walked>1.2) settings.learn('walk')
+    if(!taught.drum&&tally.hits>=4) settings.learn('drum')
+    wheel??=v.distance
+    if(!taught.look&&(Math.abs(tally.yaw)>.35||v.distance!==wheel)) settings.learn('look')
+    if(s.hint) {
+      const key={drum:'[Space] ',walk:'[W] [A] [S] [D] ',bass:'[1] ',brass:'[2] ',keys:'[3] '}[s.hint.key]??''
+      say(key+s.hint.text,s.hint.text,s.hint.text)
+    } else if(!taught.walk) say('[W] [A] [S] [D] or the arrows to walk. You can also drag on the left half of the street','Slide your left thumb to walk','Walk with the left stick')
+    else if(!taught.drum) say('Press [Space] when the two moons meet','Hit the drum when the two moons meet','Press A when the two moons meet')
+    else if(!taught.look) say('Turn the view with [Q] and [F]. The wheel brings it closer','Slide your right thumb to look around','Look around with the right stick')
+    else hud.coach('')
   }
 
   const ui={
     el,ctx,hand:input,open,close,toStreet,settings,onpause:null,ready:null,
     read(dt,now) {
       const out=input.read(dt,now), at=out.stick
+      tally.yaw=out.view.yaw
       put(stick,'hidden',!at)
       if(at) { put(stick,'transform',`translate(${at.x.toFixed(0)}px,${at.y.toFixed(0)}px)`); put(knob,'transform',`translate(${at.dx.toFixed(0)}px,${at.dy.toFixed(0)}px)`); put(stick,'.hurry',!!at.hurry) }
       put(el,'.lefty',!!input.settings.values.lefty)

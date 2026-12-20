@@ -75,7 +75,6 @@ export function window(ctx,{id=null,song:given=null,preview=false}={}) {
     after.hidden=true; sung=-2; el.classList.remove('over')
     playing=performance(ctx,song,{beat(_,{line,t,pass}) {
       air?.set(clamp(t/12)*.6+(pass>1?.4:0))
-      el.style.setProperty('--pulse',Math.exp(-((t%1+1)%1)*4).toFixed(2))
       const now=pass?line:-1
       if(now===sung) return
       sung=now
