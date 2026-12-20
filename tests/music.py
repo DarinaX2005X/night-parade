@@ -14,11 +14,12 @@ parser.add_argument('--listen', action='store_true')
 parser.add_argument('--mix', action='store_true', help='Also test with adjacent Foley module')
 parser.add_argument('--letters', action='store_true', help='Run only the two Night Letters tests')
 parser.add_argument('--tour', action='store_true', help='Test districts, commitments, rehearsal and collapse')
+parser.add_argument('--street', action='store_true', help='Test calls, delayed taps, verdicts and re-entry')
 args = parser.parse_args()
 js = """
 async ({musicSrc,fxSrc,mode,rate,save}) => {
   const load = code=>import(URL.createObjectURL(new Blob([code],{type:'text/javascript'})));
-  const {createMusic}=await load(musicSrc);
+  const {createMusic,exchangeBeats}=await load(musicSrc);
   const withFx = mode==='mix';
   const {createFoley}=withFx ? await load(fxSrc) : {};
   const B=60/112;
@@ -92,6 +93,17 @@ async ({musicSrc,fxSrc,mode,rate,save}) => {
         muted=s.broken;
       }
     }
+    if(mode.startsWith('street-')) {
+      const kind=mode.slice(7);
+      const pattern=exchangeBeats[kind];
+      // First a musician who has not joined, then a call in the full band.
+      Object.assign(s,{brass:beat>=16,keys:beat>=16,bass:beat>=16,crowd:beat>=16?22:0,previews:{}});
+      s.strike=pattern.filter(n=>beat>=6+n+.13).length;
+      if(beat>=1.54 && beat<10.06) s.exchange={id:6,kind,start:2,phase:'call'};
+      if(beat>=10.06 && beat<10.24) s.exchange={id:6,kind,start:11,phase:'answer'};
+      if(beat>=17.52 && beat<26.08) s.exchange={id:7,kind,start:18,phase:'call'};
+      if(beat>=26.08 && beat<26.26) s.exchange={id:7,kind,start:27,phase:'decline'};
+    }
     m.update(s);
     fx?.update(s);
     if(withFx) {
@@ -163,6 +175,33 @@ def check_letter(mode,rate,audio):
         print(mode,'bar',bar+1,np.round(levels,3))
         assert min(levels)>.008
 
+def check_street(mode,rate,audio):
+    pcm=np.frombuffer(audio,dtype='<i2').reshape(-1,2).mean(axis=1)/32768
+    beat=rate*60/112
+    # Fixture offsets and concert pitches independent of the exported chart.
+    times,call,answer={
+      'street-bass': ([0,1,2,3],[38,45,50,43],[38,43,49,43]),
+      'street-brass':([0,.5,1,3],[69,74,77,74],[69,74,79,73]),
+      'street-keys': ([0,1.5,2.5,3],[77,74,67,62],[77,73,67,61])
+    }[mode]
+    def clip(t,start,end):
+        return pcm[round(t*beat+start*rate):round(t*beat+end*rate)]
+    def power(t,midi):
+        # The split tuning of Sol's held F produces a beat minimum near
+        # 90 ms. Measure the sustained portion after that initial swell.
+        x=clip(t,.127,.215) if mode=='street-keys' and midi==77 else clip(t,.046,.134)
+        w=np.hanning(len(x))
+        phase=2j*np.pi*440*2**((midi-69)/12)*np.arange(len(x))/rate
+        return 2*abs(sum(x*w*np.exp(phase)))/sum(w)
+    for base,notes in ((2,call),(11,answer)):
+        energies=[power(base+t,n) for t,n in zip(times,notes)]
+        print(mode,base,'note strengths',np.round(energies,3))
+        assert min(energies)>.009
+    taps=[max(abs(clip(6+t,.069,.145))) for t in times]
+    guides=[max(abs(clip(22+t,0,.05))) for t in times]
+    print('late taps',np.round(taps,3),'guide only',np.round(guides,3))
+    assert min(taps)>.095 and min(guides)>.018 and max(guides)<.15
+
 with sync_playwright() as p:
     b=p.chromium.launch(channel='chrome',args=['--autoplay-policy=no-user-gesture-required','--disable-background-networking'])
     print('Chrome',b.version)
@@ -172,10 +211,12 @@ with sync_playwright() as p:
         modes=['brass','keys']
     if args.tour:
         modes=['tour-'+s for s in ('brass','keys','bass','drum','missing','rehearsal','broken')]
+    if args.street:
+        modes=['street-'+s for s in ('bass','brass','keys')]
     levels={}
     trace={}
     for mode in modes:
-        save=args.letters or (args.listen and (args.tour or mode in ['route','mix','reed']))
+        save=args.letters or args.street or (args.listen and (args.tour or mode in ['route','mix','reed']))
         rate=44100 if mode=='full' else 48000
         data=page.evaluate(js, dict(musicSrc=(root/'src/music.mjs').read_text(encoding='utf-8-sig'),
             fxSrc=(root/'src/foley.mjs').read_text(encoding='utf-8-sig') if mode=='mix' else '',
@@ -194,7 +235,11 @@ with sync_playwright() as p:
         levels[mode]=rms
         if args.tour:
             trace[mode]=np.array(data['trace']).reshape(50,256)/32767
-        if mode=='tour-broken':
+        if args.street:
+            assert data['finish']==49 and min(peaks[30:46])>.055 and peaks[-1]<.001
+            assert np.mean(rms[22:26])<np.mean(rms[29:32])*.3
+            check_street(mode,rate,base64.b64decode(data['audio']))
+        elif mode=='tour-broken':
             assert peaks[10]>.02 and max(peaks[11:])<.0001
         elif mode=='restart':
             assert max(peaks[16:])<1e-6 and peaks[13]>.06

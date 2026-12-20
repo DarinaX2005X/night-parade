@@ -2,6 +2,20 @@
 
 Promise Inez the opening, bring Sol to the Moon Shell and listen through the little silence after her last high note. The accordion answers in the space she left. Try the same route with Sol opening. The handoff runs the other way.
 
+## Echo a player on the street
+
+In City tour or Story, approach a musician and choose **Echo**. Listen for four notes. A pair of brush strokes passes the turn to you. Tap the drum or press Space to copy the rhythm. The quiet clicks mark where the notes belong. The deeper drum sounds when you actually tap, even if you are late.
+
+| Musician | What to copy | Beat offsets from the first note |
+| --- | --- | --- |
+| Kai | Four steady bass plucks | 0, 1, 2, 3 |
+| Inez | Three quick trumpet notes, a breath, one last note | 0, ½, 1, 3 |
+| Sol | Hold the first reed note, then bring the last two taps close together | 0, 1½, 2½, 3 |
+
+The musician has four beats and Mara has four. A match brings both parts together for one more bar, with a bell on the last stroke. A missed answer leaves two retreating rim taps before the street music returns. The other player can exchange a phrase before joining. That moment of music makes no commitment on their behalf.
+
+The lights, input windows and audio share `exchangeBeats`. Each exchange has an ID, player, phase and continuous starting beat. The game counts strikes and decides the outcome. The score adapts the notes to the chord under each attack, briefly turns down the walking band and leaves the song clock running. A new exchange or the curtain releases the previous phrase.
+
 ## What your choices sound like
 
 The first bar of a committed show belongs to one player. For just over two seconds, even the marching rhythm steps aside. The audience can still clap.
@@ -54,10 +68,11 @@ Original AI-assisted music, arrangements and synthesis for Night Parade. All pit
 Use Python with NumPy, Playwright and local Chrome. No server or account is required.
 
 - `python tests/music.py --tour` compares the waveform of each opening bar, checks the absent-player fallback, compares two routes through the six outer districts, checks their return to Low Moon, and measures rehearsal and bridge failure.
+- `python tests/music.py --street` checks all three calls across chord changes, delayed taps, a successful duet before recruitment, a second call over the full band, unanswered guide marks, a decline and the return to the regular song.
 - `python tests/music.py --letters` checks energy at each expected pitch through the clue, live replies and stage reprises.
 - `python tests/music.py --mix` checks the regular chart, a withdrawal and return, late curtain call, hot restart, live context suspension and a scripted mix with street effects.
 - Add `--listen` to write local stereo WAVs under tests. In the tour takes the solo starts at 17.14 seconds.
 
 Chrome 159.0.8154.108 rendered the isolated tour in stereo at 48 kHz. The largest absolute sample was 0.6234 of full scale. At full danger the measured per-beat RMS fell to 40% of the matching unstrained take. After failure between beats ten and eleven, the sample peak stayed under 0.0001 from beat eleven onward. The letter takes also peaked at 0.6234. The standard mixed take, including street sounds at the default settings, peaked at 0.4622.
 
-An agent auditioned mono excerpts from the renders. The four openings were distinct, the horn left an audible gap before the accordion reply, and the score fell away cleanly on collapse. These checks cover the score in isolation. They do not establish phone latency, real gameplay timing, recognition by players or the balance on a particular speaker.
+An agent auditioned mono excerpts from the renders. The four openings were distinct, the horn left an audible gap before the accordion reply, and the score fell away cleanly on collapse. In the street tests the late drum attacks were audible after the guide clicks. The backing stayed quiet across the handoff and returned after the verdict. These checks cover the score in isolation. They do not establish phone latency, real gameplay timing, recognition by players or the balance on a particular speaker.

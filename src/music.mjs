@@ -6,6 +6,18 @@ const offset = n => (n + ((n & 1) ? .18 : 0)) / 4;
 const pitch = key => 440 * 2 ** ((key - 69) / 12);
 const names = ['bass', 'brass', 'keys'];
 const limit = x => Math.max(0, Math.min(1, x || 0));
+// The input windows, light cues and music use the same quarter-note clock.
+export const exchangeBeats = Object.freeze({
+  bass:Object.freeze([0,1,2,3]),
+  brass:Object.freeze([0,.5,1,3]),
+  keys:Object.freeze([0,1.5,2.5,3])
+});
+// Pitch indices into the current chord and lengths in beats.
+const calls = {
+  bass: {notes:[0,2,4,2], lengths:[.72,.58,.84,.56]},
+  brass:{notes:[2,4,6,4], lengths:[.32,.32,1.12,.58]},
+  keys: {notes:[6,4,2,0], lengths:[1.2,.66,.34,.65]}
+};
 const tune = [
   [[2,69,1],[3,74,2,1.1],[6,77,3,1,'lift'],[10,76,1],[11,74,3]],
   [[1,70,2],[4,67,5,.95,'fall'],[11,62,1,.7],[12,65,1,.84],[14,67,1]],
@@ -157,6 +169,7 @@ export function createMusic(ctx, destination) {
   // The collapse must silence the reflections along with the stage.
   const safety = gain(master);
   const mix = gain(safety);
+  const backing = gain(mix);
   const send = gain(safety,.13);
   const hall = ctx.createConvolver();
   hall.buffer = kit.hall;
@@ -165,16 +178,17 @@ export function createMusic(ctx, destination) {
   function strip(position) {
     const p = ctx.createStereoPanner();
     p.pan.value = position;
-    p.connect(mix);
+    p.connect(backing);
     const f = lowpass(p,14000);
     return {input:gain(f,0),pan:p.pan,tone:f.frequency,last:-1,position};
   }
   const band = {bass:strip(-.09),brass:strip(-.22),keys:strip(.26)};
-  const drums = gain(mix);
+  const drums = gain(backing);
   const playing = new Set();
   let origin, timer, stopped = false, next = 0, curtain = Infinity;
   let zone = 'lane', lift = 0, crossing, letter;
   let district, lastVisit, opener, soloist, rehearsal = false, strain = 0, broken = false;
+  let exchange, strikeCount = 0;
   const beat = () => origin == null ? 0 : (ctx.currentTime-origin)/B;
   function update(s) {
     if (stopped) return;
@@ -190,6 +204,7 @@ export function createMusic(ctx, destination) {
       strain = danger;
     }
     if (curtain===Infinity) {
+      streetTurn(s.exchange,s.strike);
       district = Object.hasOwn(districts,s.district) ? s.district : undefined;
       if (district && district!=='moon') lastVisit = district;
       opener = s.opener==='drum' || names.includes(s.opener) ? s.opener : undefined;
@@ -244,8 +259,7 @@ export function createMusic(ctx, destination) {
     osc.connect(out);
     queue(osc,t,end);
   }
-  function pluck(t,key,d,v) {
-    const out = band.bass.input;
+  function pluck(t,key,d,v,out=band.bass.input) {
     const g = gain(out,0), hz = pitch(key);
     const f = lowpass(g,1920);
     f.frequency.setValueAtTime(1920,t);
@@ -258,8 +272,7 @@ export function createMusic(ctx, destination) {
     tone(f,'bass',hz,t,t+d+.094,34);
     hit(out,'wood',t,.036*v,.43+key*.003);
   }
-  function trumpet(t,key,d,v,art) {
-    const out = band.brass.input;
+  function trumpet(t,key,d,v,art,out=band.brass.input) {
     const g = gain(out,0), hz = pitch(key);
     const f = lowpass(g,560);
     const stop = t+d*.87;
@@ -277,8 +290,8 @@ export function createMusic(ctx, destination) {
     tone(f,'brass',hz,t,end,art==='lift'?-147:-43,art);
     hit(f,'air',t,.105);
   }
-  function squeeze(t,key,d,v,solo=false) {
-    const g = gain(band.keys.input,0), hz = pitch(key);
+  function squeeze(t,key,d,v,solo=false,out=band.keys.input) {
+    const g = gain(out,0), hz = pitch(key);
     const a = (solo ? .096 : .045)*v;
     const stop = t+d*.91, end = stop+(d>.6 ? .25 : .078);
     g.gain.setValueAtTime(0,t);
@@ -288,6 +301,86 @@ export function createMusic(ctx, destination) {
     g.gain.exponentialRampToValueAtTime(.0001,end);
     tone(g,'keys',hz*.997,t,end,-6);
     tone(g,'reed',hz*1.005,t+.003,end,9);
+  }
+  // Street duets have a separate channel. The musician can play a full
+  // phrase at arm's length without joining the walking band or its finale.
+  function drumReply(t,key,v,out=mix) {
+    const rate = pitch(key-12)/181;
+    hit(out,'skin',t,.245*v,rate);
+    hit(out,'wood',t,.062*v,rate*.81);
+    hit(out,'foot',t,.082*v,1.09);
+  }
+  function endTurn(restore=true) {
+    if (!exchange) return;
+    const now = ctx.currentTime;
+    exchange.out.gain.setTargetAtTime(0,now,.019);
+    backing.gain.cancelScheduledValues(now);
+    if (restore) backing.gain.setTargetAtTime(1,now,.065);
+    exchange = undefined;
+  }
+  function streetTurn(cue,strike) {
+    if (origin==null) {
+      exchange = cue ? {pending:cue} : undefined;
+      strikeCount = strike || 0;
+      return;
+    }
+    if (Number.isFinite(strike)) {
+      if (exchange?.phase==='call' && strike>strikeCount) {
+        // The game judges timing. Even a late or extra tap gets its own hit.
+        const idx = Math.min(3,exchange.hits++);
+        drumReply(ctx.currentTime,exchange.pitches[idx],1);
+      }
+      strikeCount = strike;
+    }
+    if (!cue) {
+      // A verdict can be a one-frame signal. Let it finish on audio time.
+      if (exchange?.phase==='call' || (exchange && beat()>=exchange.end)) endTurn();
+      return;
+    }
+    const {id,kind,phase,start} = cue;
+    if (exchange?.id===id && exchange?.phase===phase) return;
+    if (!names.includes(kind) || !Number.isFinite(start) || !['call','answer','decline'].includes(phase)) return;
+    endTurn(false);
+    const now = ctx.currentTime, out = gain(mix);
+    const at = n=>origin+(start+n)*B;
+    const length = phase==='call' ? 8 : phase==='answer' ? 4 : 1.25;
+    const pattern = exchangeBeats[kind], {notes,lengths} = calls[kind];
+    const pitches = pattern.map((n,i)=>colors[Math.floor((start+n)/4)%4][notes[i]]);
+    exchange = {id,kind,phase,out,pitches,hits:0,end:start+length};
+    backing.gain.setTargetAtTime(phase==='answer' ? .22 : .105,Math.max(now,at(0)-.085),.023);
+    // Leave time for the verdict on the next simulation tick without a
+    // premature rush of backing instruments in the gap between turns.
+    const release = at(length)+(phase==='call' ? .125 : -.04);
+    backing.gain.setTargetAtTime(1,Math.max(now,release),.112);
+    if (phase==='decline') {
+      // Leave the beat open, with only a pair of retreating rim knocks.
+      hit(out,'wood',Math.max(now,at(0)),.095,.84);
+      hit(out,'wood',Math.max(now,at(.5)),.056,.61);
+      return;
+    }
+    for (let i=0;i<4;i++) {
+      const t = Math.max(now,at(pattern[i])), key = pitches[i];
+      const d = B*Math.min(lengths[i],4-((start+pattern[i])%4));
+      if (kind==='bass') pluck(t,key-24,d,.88,out);
+      if (kind==='brass') trumpet(t,key,d,1.21,i===2 ? 'lift' : undefined,out);
+      if (kind==='keys') {
+        squeeze(t,key,d,1.14,true,out);
+        if (i===0) squeeze(t+.007,key-12,d,.76,false,out);
+      }
+      if (phase==='answer') {
+        drumReply(t+.009,key,.76,out);
+        if (i===3) hit(out,'bell',t+.005,.098,.86);
+      } else {
+        // A light shell tap repeats each target during Mara's turn. Only
+        // the player's own stroke supplies the body of the drum.
+        const guide = Math.max(now,at(pattern[i]+4));
+        hit(out,'wood',guide,.099,pitch(key-12)/202);
+      }
+    }
+    if (phase==='call') {
+      hit(out,'sand',Math.max(now,at(3.69)),.115,.53);
+      hit(out,'sand',Math.max(now,at(3.84)),.16,.76);
+    }
   }
   function parade(t,i,bar,show) {
     const play = (sample,v,rate=1,lag=0) => hit(drums,sample,t+lag,v,rate);
@@ -457,12 +550,18 @@ export function createMusic(ctx, destination) {
   function start() {
     if (origin!=null || stopped) return;
     origin = ctx.currentTime;
+    if (exchange?.pending && !broken) {
+      const cue = exchange.pending;
+      exchange = undefined;
+      streetTurn(cue,strikeCount);
+    }
     if (!broken) timer = setInterval(pump,38);
     pump();
   }
   function finale() {
     if (curtain===Infinity && !stopped && !broken) {
       if (origin==null) start();
+      endTurn();
       if (opener) soloist = opener==='drum' || band[opener].last===1 ? opener : 'drum';
       curtain = 16*(1+Math.floor(beat()/4));
       const at = origin+curtain*B/4;
