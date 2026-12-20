@@ -5,6 +5,7 @@ import * as T from '../three.mjs'
 import {mount} from '../ui/index.mjs'
 import {createServer} from '../ui/server.mjs'
 import {createGame} from '../game/index.mjs'
+import {createThings} from '../world/things.mjs'
 import {createBeat} from './clock.mjs'
 import {createView,person} from './view.mjs'
 import {createTalk} from './street-talk.mjs'
@@ -19,7 +20,7 @@ function run(name,f) { try { return f() } catch(e) { if(!told.has(name)) { told.
 const part=async(name,load)=>{ try { return await load() } catch(e) { console.error(name+' did not load',e); return null } }
 
 const game=createGame(), server=createServer(), talk=createTalk(server)
-let world=null, cast=null, sound=null, singing=null
+let world=null, things=null, cast=null, sound=null, singing=null
 const beat=createBeat(()=>sound), view=createView()
 // The title can be read and pressed while the street is still being built.
 const ui=mount(root,{game,server})
@@ -32,6 +33,7 @@ async function build() {
   try { next=w.createWorld(canvas,{houses:game.houses,lamps:game.lamps}) } catch(e) { console.error(e); ui.open('trouble',{code:'webgl'}); return }
   cast??=run('Cast',()=>c?.createCast({bendMaterial:bend.bendMaterial,palette}))??null
   if(cast) next.setCast(cast)
+  things=run('Things',()=>createThings(next))
   next.resize(innerWidth,innerHeight,devicePixelRatio||1)
   next.serenade=song=>{ singing=song }
   const lead=(ui.show?.game??game).state.lead
@@ -141,6 +143,7 @@ function frame(now) {
     if(cast) for(const e of events) cast.event(e)
     if(!ui.paused) world.setView(hand.view)
     if(shot==='talk'&&s.talkAt) clearView(s)
+    run('Things',()=>things?.update(s,{dt,beat:b,t,reduced:ui.settings.still}))
     world.render(s,{dt,beat:b,t,reduced:ui.settings.still,events})
   })
   run('Paper',()=>ui.update(show?game.state:s,show?[]:events,{dt,beat:b,t}))
