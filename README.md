@@ -1,5 +1,7 @@
 # Night Parade
 
+**[Watch the full demo on YouTube · 1080p](https://www.youtube.com/watch?v=dIkW66bV-nY)**
+
 [![Mara the drummer in a sleeping harbour street, with the title Night Parade and a button that says Start the parade](docs/screens/title.webp)](https://night-parade-zec.vercel.app/)
 
 **The city is asleep and you have a drum.** Night Parade is a 3D music game for the browser. Hit the drum on the beat and a ring of light runs down the street. Windows open, lamps catch, and people come out in their coats and follow you.
@@ -171,6 +173,8 @@ In the running game, **Settings → Service status** shows whether payments and 
 - The code has had no independent security audit.
 
 ## 8. Demo
+
+[Watch the full demo on YouTube in 1080p](https://www.youtube.com/watch?v=dIkW66bV-nY)
 
 [Play Night Parade](https://night-parade-zec.vercel.app/). Everything is switched on there, and nothing needs an account.
 
